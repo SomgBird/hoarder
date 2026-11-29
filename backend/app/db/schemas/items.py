@@ -23,10 +23,12 @@ from .parts import (
     TitleRead,
 )
 from .reference import FormatRead, FranchiseRead, GenreRead, ItemTypeRead, LanguageRead, TagRead
+from .item_layouts import ItemLayoutRead, ItemLayoutWrite
 
 
 class ItemRead(ItemBase, _Read):
     id: int
+    page_layout: ItemLayoutRead | None = None
     item_type: ItemTypeRead
     format: Optional[FormatRead] = None
     selected_language: Optional[LanguageRead] = None
@@ -60,6 +62,7 @@ class ItemRead(ItemBase, _Read):
 
 
 class ItemCreate(ItemBase, _Strict):
+    page_layout: ItemLayoutWrite | None = None
     format_id: int | None = None
     selected_language_code: str | None = None
     languages: List[ItemLanguageCreate] = []
@@ -78,6 +81,7 @@ class ItemUpdate(_Strict):
     """Partial update. Omitted = leave alone; a list = replace the whole collection.
     `details` is partial too, and its type_name must match the item's current type."""
 
+    page_layout: ItemLayoutWrite | None = PField(default=None, description="Omit to keep the layout; null restores the default page.")
     release_date: date | None = None
     cover_image_path: str | None = None
     icon_image_path: str | None = None

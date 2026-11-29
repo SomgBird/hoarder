@@ -18,7 +18,7 @@ from app.config import (
     ALLOWED_IMAGE_TYPES, COVERS_DIR, COVERS_URL_PREFIX, COPY_PHOTOS_DIR, COPY_PHOTOS_URL_PREFIX,
     ICONS_DIR, ICONS_URL_PREFIX, MAX_COVER_PIXELS, MEDIA_DIR, MEDIA_URL_PREFIX,
 )
-from app.db.models import ArticleGalleryEntry, CustomPageGalleryEntry, CopyPhoto, Item
+from app.db.models import ArticleGalleryEntry, CustomPageGalleryEntry, ItemLayoutGalleryEntry, CopyPhoto, Item
 from app.errors import AppError
 
 logger = logging.getLogger(__name__)
@@ -177,7 +177,7 @@ def _generated_image(path: str | None) -> tuple[str, Path] | None:
 
 
 def _image_in_use(session: Session, path: str, source: Path) -> bool:
-    for entry in (ArticleGalleryEntry, CustomPageGalleryEntry):
+    for entry in (ArticleGalleryEntry, CustomPageGalleryEntry, ItemLayoutGalleryEntry):
         gallery = select(entry.id).where(entry.path == path).limit(1)
         if session.exec(gallery).first() is not None:
             return True

@@ -141,10 +141,10 @@ Version 0.4 delivered the display controls and Help system. The remaining ideas 
 
 **Arrange and theme an item**
 
-- [ ] Open the item’s layout in Page Editor. Move a built-in section such as **Owned copies** above **Description**, including by keyboard. Insert a collector’s note, gallery or link between sections.
-- [ ] Preview the page, choose a theme for it and save. Reopen the item in Explorer and compare it with the preview. Open another item and check that it uses its own appearance. Cancel a second layout or theme edit and reopen the saved version.
-- [ ] Edit or remove an authored block independently of the catalog record. Add a copy in Copy Editor and verify that the repositioned **Owned copies** section shows it on the next visit.
-- [ ] Open an older item without a saved layout and see the usual sections in their original positions. Open an older article and see its existing text, gallery and links in order.
+- [x] Open the item’s layout in Page Editor. Move a built-in section such as **Owned copies** above **Description**, including by keyboard. Insert a collector’s note, gallery or link between sections.
+- [x] Preview the page, choose a theme for it and save. Reopen the item in Explorer and compare it with the preview. Open another item and check that it uses its own appearance. Cancel a second layout or theme edit and reopen the saved version.
+- [x] Edit or remove an authored block independently of the catalog record. Add a copy in Copy Editor and verify that the repositioned **Owned copies** section shows it on the next visit.
+- [x] Open an older item without a saved layout and see the usual sections in their original positions. Open an older article and see its existing text, gallery and links in order.
 - [ ] **Release demo.** Build an exhibit linking an article and franchise. Move its gallery above the text and reopen it. On a book, move **Owned copies** above **Description**, insert a note between them and apply a theme. Reopen the book in Explorer, remove the note in Page Editor and verify the section order, cover and catalog details.
 
 ## 0.10 Vertical-slice demo

@@ -10,6 +10,8 @@ import { Box, FieldInput, InfoTable, RowsEditor } from "./FormControls";
 import { CreditsEditor } from "./CreditsEditor";
 import { saveExistingItem, saveNewItem } from "./saveNewItem";
 import { ImageUpload } from "./ImageUpload";
+import { ItemLayoutEditor } from "../ItemLayoutEditor";
+import { defaultItemLayout, draftBlocks, writeBlocks, type DraftItemLayout } from "../itemLayout";
 import { ReferenceContext, useReferenceData } from "./referenceData";
 import {
   BARCODE_FIELDS,
@@ -47,6 +49,10 @@ export function PageEditorWorkspace({ initialData, existingItem, onClose, onSave
   const [barcodes, setBarcodes] = useState<Values[]>(initialForm?.barcodes ?? []);
   const [authorCredits, setAuthorCredits] = useState<Values[]>(initialForm?.authorCredits ?? []);
   const [companyCredits, setCompanyCredits] = useState<Values[]>(initialForm?.companyCredits ?? []);
+  const [layout, setLayout] = useState<DraftItemLayout>(() => existingItem?.page_layout
+    ? { theme: existingItem.page_layout.theme, blocks: draftBlocks(existingItem.page_layout.blocks) } : defaultItemLayout());
+  const [layoutChanged, setLayoutChanged] = useState(false);
+  const [layoutPicking, setLayoutPicking] = useState(false);
 
   const [status, setStatus] = useState<"idle" | "creating" | "updating" | "uploading" | "saved">("idle");
   // A successful write is a checkpoint if a later image upload needs a retry.
@@ -77,7 +83,7 @@ export function PageEditorWorkspace({ initialData, existingItem, onClose, onSave
   };
 
   const save = async () => {
-    if (status !== "idle" || coverError || iconError || references.loading || references.error || references.pending) return;
+    if (status !== "idle" || layoutPicking || coverError || iconError || references.loading || references.error || references.pending) return;
     setValidationErrors([]);
     if (!itemType) {
       setError("Item type is required.");
@@ -89,6 +95,10 @@ export function PageEditorWorkspace({ initialData, existingItem, onClose, onSave
     setStatus(savedItem ? "uploading" : existingItem ? "updating" : "creating");
     let itemSaved = savedItem !== null;
     try {
+      const createPayload = existingItem ? null : buildItemCreate(form);
+      const updatePayload = existingItem && initialForm ? buildItemUpdate(form, initialForm) : null;
+      const payload = updatePayload ?? createPayload;
+      if (payload && layoutChanged) payload.page_layout = { theme: layout.theme, blocks: writeBlocks(layout.blocks) };
       const remember = (item: ItemRead) => {
         itemSaved = true;
         setSavedItem(item);
@@ -98,9 +108,9 @@ export function PageEditorWorkspace({ initialData, existingItem, onClose, onSave
         if (kind === "cover") setCoverFile(null);
         else { setIconFile(null); setAutoGenerateIcon(false); }
       };
-      const saved = existingItem && initialForm
-        ? await saveExistingItem(existingItem.id, buildItemUpdate(form, initialForm), coverFile, savedItem, remember, uploading, iconFile, uploaded, generateIconFromCover)
-        : await saveNewItem(buildItemCreate(form), coverFile, savedItem, remember, uploading, iconFile, uploaded, generateIconFromCover);
+      const saved = existingItem && updatePayload
+        ? await saveExistingItem(existingItem.id, updatePayload, coverFile, savedItem, remember, uploading, iconFile, uploaded, generateIconFromCover)
+        : await saveNewItem(createPayload!, coverFile, savedItem, remember, uploading, iconFile, uploaded, generateIconFromCover);
       setSavedItem(saved);
       setStatus("saved");
       onSaved?.(saved);
@@ -201,6 +211,12 @@ export function PageEditorWorkspace({ initialData, existingItem, onClose, onSave
             </div>
           </EditorPanel>
         </fieldset>
+        <fieldset disabled={locked || savedItem !== null} className={styles.field_group}>
+          <EditorPanel title="Layout" active={active}>
+            <ItemLayoutEditor layout={layout} onChange={(next) => { setLayout(next); setLayoutChanged(true); }}
+              item={imageItem} active={active === "Layout"} disabled={locked || savedItem !== null} onPickingChange={setLayoutPicking} />
+          </EditorPanel>
+        </fieldset>
         <fieldset disabled={locked} className={styles.field_group}>
           <EditorPanel title="Images" active={active}>
             <div className={styles.columns}>
@@ -239,7 +255,7 @@ export function PageEditorWorkspace({ initialData, existingItem, onClose, onSave
         ))}</ul>}
       </div>}
       <div className={styles.actions}>
-        <Button className={styles.save} onClick={save} disabled={locked || !!coverError || !!iconError || references.loading || !!references.error}>
+        <Button className={styles.save} onClick={save} disabled={locked || layoutPicking || !!coverError || !!iconError || references.loading || !!references.error}>
           <Save variant="16x16_4" aria-hidden="true" />{saveLabel}
         </Button>
         <Button onClick={onClose} disabled={busy}>{savedItem ? "Close" : "Cancel"}</Button>

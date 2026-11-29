@@ -1,4 +1,4 @@
-import { Addrbook, FileFont, FileText, FolderFile, Wangimg128 } from "@react95/icons";
+import { Addrbook, FileFont, FileText, FileSettings, FolderFile, Wangimg128 } from "@react95/icons";
 import type { ReactNode } from "react";
 import { PropertyPanel, PropertyTabs } from "@components/PropertyTabs/PropertyTabs";
 import styles from "./PageEditorWorkspace.module.css";
@@ -8,6 +8,7 @@ const sections = [
   { title: "Catalog", icon: FolderFile },
   { title: "Languages", icon: FileFont },
   { title: "Credits", icon: Addrbook },
+  { title: "Layout", icon: FileSettings },
   { title: "Images", icon: Wangimg128 },
 ] as const;
 

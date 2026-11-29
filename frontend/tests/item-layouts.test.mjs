@@ -1,0 +1,156 @@
+import "./helpers/register-source-loader.mjs";
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, test } from "node:test";
+import { JSDOM } from "jsdom";
+import { act, createElement as h } from "react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { existingItem } from "./fixtures/item.mjs";
+
+const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "http://localhost", pretendToBeVisual: true });
+for (const key of ["window", "document", "HTMLElement", "HTMLInputElement", "Event", "MouseEvent", "KeyboardEvent"]) {
+  globalThis[key] = key === "window" ? dom.window : dom.window[key];
+}
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+const { createRoot } = await import("react-dom/client");
+const { PageEditor } = await import("../src/pages/PageEditor/PageEditor.tsx");
+const { PageEditorWorkspace } = await import("../src/pages/PageEditor/PageEditorWorkspace/PageEditorWorkspace.tsx");
+const { CollectionView } = await import("../src/pages/CollectionView/CollectionView.tsx");
+const { defaultItemLayout, previewLayout } = await import("../src/pages/PageEditor/itemLayout.ts");
+let root, container, item, sibling, writes, failSave;
+const originalFetch = globalThis.fetch;
+beforeEach(() => {
+  item = { ...structuredClone(existingItem), page_layout: null };
+  sibling = { ...structuredClone(existingItem), id: 43, display_title: "Other book", page_layout: null };
+  writes = []; failSave = false;
+  container = document.createElement("div"); document.body.append(container); root = createRoot(container);
+  globalThis.fetch = async (url, options = {}) => {
+    const path = new URL(url).pathname;
+    if (path === "/items/42" && options.method === "PATCH" || path === "/items/" && options.method === "POST") {
+      const payload = JSON.parse(options.body); writes.push(payload);
+      if (failSave) return Response.json({ detail: "Layout save failed" }, { status: 503 });
+      if (payload.page_layout) item.page_layout = { ...payload.page_layout, blocks: payload.page_layout.blocks.map((block) => block.kind === "link"
+        ? { ...block, target_title: "Field guide" } : block) };
+      if (payload.description !== undefined) item.description = payload.description;
+      return Response.json(item);
+    }
+    if (path === "/items/42") return Response.json(item);
+    if (path === "/items/43") return Response.json(sibling);
+    if (path === "/items/itemlist") return Response.json({ items: [item, sibling].map(({ id, display_title }) => ({ id, title: display_title })), total: 2, limit: 20, offset: 0 });
+    if (path === "/articles/") return Response.json([{ id: 7, title: "Field guide" }]);
+    if (path === "/media/") return Response.json(["front", "back"].map((name) => ({ name: `${name}.png`, relative_path: `copies/${name}.png`,
+      path: `/media/copies/${name}.png`, size_bytes: 100, copy_photos: [] })));
+    const resource = path.split("/").at(-1);
+    return Response.json({ languages: [{ id: 1, code: "en", name: "English" }, { id: 2, code: "ru", name: "Russian" }],
+      franchises: [{ id: 7, name: "Existing franchise" }], formats: [{ id: 3, name: "Hardcover" }], genres: [{ id: 5, name: "Fantasy" }],
+      tags: [{ id: 8, name: "One, two" }], "barcode-types": [{ id: 10, name: "EAN" }],
+      "author-roles": [{ id: 12, name: "Writer" }], "company-roles": [{ id: 14, name: "Publisher" }] }[resource] ?? []);
+  };
+});
+afterEach(async () => { await act(() => root.unmount()); container.remove(); globalThis.fetch = originalFetch; });
+const app = (path) => h(MemoryRouter, { initialEntries: [path] }, h(Routes, null,
+  h(Route, { path: "/page-editor", element: h(PageEditor) }), h(Route, { path: "/collection-view", element: h(CollectionView) })));
+const render = (path) => act(async () => { root.render(app(path)); });
+const find = (selector, label, scope = container) => [...scope.querySelectorAll(selector)].find((node) => node.textContent.trim() === label);
+const button = (label, scope = container) => find("button", label, scope);
+const click = (node) => act(async () => { assert.ok(node, "Expected clickable element"); node.click(); });
+const type = (node, value) => act(async () => {
+  const prototype = node instanceof dom.window.HTMLTextAreaElement ? dom.window.HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+  Object.getOwnPropertyDescriptor(prototype, "value").set.call(node, value); node.dispatchEvent(new Event("input", { bubbles: true }));
+});
+const choose = (node, value) => act(async () => { node.value = value; node.dispatchEvent(new Event("change", { bubbles: true })); });
+const layoutTab = () => click(container.querySelector("#editor-tab-Layout"));
+const editorColumn = (column = "main") => container.querySelector(`ol[aria-label="${column} column blocks"]`);
+const blocks = (column = "main") => [...editorColumn(column).children];
+const view = (scope = container) => scope.querySelector("[data-page-theme]");
+const order = (scope = container) => [...view(scope).querySelector(".left_column").children].map((node) => node.dataset.pageBlock);
+const openEditor = () => click(button("Edit", container.querySelector('[aria-label="Explorer commands"]')));
+
+test("older item pages keep their original sections and columns without introducing a layout", async () => {
+  await render("/collection-view?itemId=42");
+  assert.equal(view().dataset.pageTheme, "classic");
+  assert.deepEqual(order(), ["info", "description", "copies"]);
+  assert.deepEqual([...view().querySelector(".right_column").children].map((node) => node.dataset.pageBlock), ["cover", "languages", "barcodes"]);
+  assert.match(view().textContent, /320/);
+  assert.equal(view().querySelector('img[alt="Original title"]').getAttribute("src").endsWith("/media/covers/cover.png"), true);
+  await openEditor(); await click(button("Save"));
+  assert.equal(writes.length, 1); assert.equal("page_layout" in writes[0], false);
+  assert.equal(item.page_layout, null);
+});
+
+test("layout reorders built-in sections by keyboard, previews a note and theme, retries, cancels and keeps copies live", async () => {
+  await render("/page-editor?itemId=42"); await layoutTab();
+  const copies = blocks()[2].querySelector('[role="group"]');
+  await act(async () => { copies.focus(); copies.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", altKey: true, bubbles: true, cancelable: true })); });
+  assert.match(blocks()[1].textContent, /Owned copies/);
+  assert.equal(button("Remove block", blocks()[1]).disabled, true);
+  await click(button("Add text", editorColumn().parentElement));
+  await type(blocks()[3].querySelector("textarea"), "Collector's\n\nnote.");
+  await click(button("Move up", blocks()[3]));
+  await choose(container.querySelector("#item-page-theme"), "paper");
+  const preview = container.querySelector('[aria-label="Item page preview"]');
+  const expected = order(preview);
+  assert.deepEqual(expected.filter((id) => ["info", "copies", "description"].includes(id)), ["info", "copies", "description"]);
+  assert.equal(view(preview).dataset.pageTheme, "paper");
+  assert.match(preview.textContent, /Collector's\n\nnote/);
+  await click(find("a", "Existing franchise", preview));
+  assert.ok(container.querySelector("#editor-panel-Layout")); // preview link never leaves the draft
+  failSave = true; await click(button("Save"));
+  assert.match(container.querySelector('[role="alert"]').textContent, /Layout save failed/);
+  assert.equal(container.querySelector("#item-page-theme").value, "paper");
+  failSave = false; await click(button("Save"));
+  assert.deepEqual(writes[0], writes[1]); assert.deepEqual(Object.keys(writes[1]), ["page_layout"]);
+  assert.deepEqual(order(), expected); assert.equal(view().dataset.pageTheme, "paper");
+  const saved = structuredClone(item.page_layout);
+  item.owned_copies = [{ id: 2, notes: "Freshly added copy", condition: null, photos: [] }];
+  await click(container.querySelector('[aria-label="Refresh"]'));
+  assert.match(view().textContent, /Freshly added copy/); assert.deepEqual(order(), expected);
+  await openEditor(); await layoutTab();
+  await choose(container.querySelector("#item-page-theme"), "midnight");
+  await click(button("Remove block", blocks()[2]));
+  await click(button("Cancel"));
+  assert.equal(writes.length, 2); assert.deepEqual(item.page_layout, saved);
+  assert.equal(view().dataset.pageTheme, "paper"); assert.match(view().textContent, /Collector's/);
+  await openEditor(); await layoutTab();
+  await click(button("Remove block", blocks()[2])); await click(button("Save"));
+  assert.deepEqual(order(), ["info", "copies", "description"]);
+  assert.match(view().textContent, /Original description/); assert.match(view().textContent, /320/);
+  const input = [...container.querySelectorAll("input")].find((node) => node.value.startsWith("collection://"));
+  await type(input, "collection://item/43");
+  await act(async () => input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
+  assert.equal(view().dataset.pageTheme, "classic"); assert.deepEqual(order(), ["info", "description", "copies"]);
+});
+
+test("item layouts reuse galleries and link selection, preserve both columns and save independent blocks", async () => {
+  item.page_layout = previewLayout(defaultItemLayout());
+  await render("/page-editor?itemId=42"); await layoutTab();
+  await click(button("Add gallery", editorColumn().parentElement));
+  await click(button("Add images…", blocks()[3]));
+  const inputs = blocks()[3].querySelectorAll('input[type="checkbox"]');
+  await click(inputs[0]); await click(inputs[1]); await click(button("Add selected", blocks()[3]));
+  await type(blocks()[3].querySelector('textarea[aria-label="Caption for image 1"]'), "Front detail");
+  await click(button("Move to side column", blocks()[3]));
+  assert.equal(blocks("sidebar").length, 4);
+  await click(button("Add link", editorColumn().parentElement));
+  await click(button("Choose link…", blocks()[3]));
+  await choose(container.querySelector("#page-link-kind"), "article");
+  await click(button("Field guide (#7)", blocks()[3]));
+  await click(button("Save"));
+  assert.equal(find("a", "Field guide", view()).getAttribute("href"), "/collection-view?articleId=7");
+  assert.equal(view().querySelectorAll(".right_column figure").length, 2);
+  assert.match(view().querySelector(".right_column").textContent, /Front detail/);
+  const gallery = item.page_layout.blocks.find((block) => block.kind === "gallery");
+  assert.equal(gallery.column, "sidebar"); assert.deepEqual(gallery.entries.map(({ path }) => path), ["/media/copies/front.png", "/media/copies/back.png"]);
+});
+
+test("new items can save a chosen layout and authored text with their first catalog write", async () => {
+  let saved;
+  await act(async () => root.render(h(MemoryRouter, null, h(PageEditorWorkspace, {
+    initialData: { pageType: "item", itemType: "book", title: "New book" }, onClose() {}, onSaved(value) { saved = value; },
+  }))));
+  await layoutTab(); await choose(container.querySelector("#item-page-theme"), "midnight");
+  await click(button("Add text", editorColumn().parentElement)); await type(blocks()[3].querySelector("textarea"), "New note");
+  await click(button("Create"));
+  assert.equal(writes[0].page_layout.theme, "midnight");
+  assert.equal(writes[0].page_layout.blocks.filter((block) => block.kind === "section").length, 6);
+  assert.equal(saved.page_layout.blocks.find((block) => block.kind === "text").text, "New note");
+});

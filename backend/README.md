@@ -33,6 +33,7 @@ app/
       barcodes.py       Barcodes and barcode types
       ownership.py     Owned copies, conditions, and photos
       custom_pages.py  Standalone pages, ordered blocks, and gallery references
+      item_layouts.py  Per-item section placement, authored blocks, and page themes
     schemas/           API validation and response schemas
       base.py          Common validation and serialization settings
       reference.py     Reference payloads and responses
@@ -81,6 +82,22 @@ are validated in the same transaction as the page write.
 Custom galleries participate in shared-image cleanup alongside article galleries,
 copy attachments and item images. The article API and its existing block IDs and
 addresses are unchanged. Startup adds the custom-page tables to older collections.
+
+## Item layouts
+
+Item reads include `page_layout`, which is null for older or uncustomized items.
+Create or PATCH an item with `page_layout: {theme, blocks}` to save its presentation
+in the same transaction as its catalog edits. Omit it on PATCH to keep the saved
+layout, or send null to restore the default. Themes are `classic`, `paper` and
+`midnight`, stored with the collection independently of browser desktop settings.
+
+The ordered blocks reuse custom-page UUIDs and text/gallery/link payloads and add
+`column` (`main` or `sidebar`, default `main`). A `section` block has a UUID and a
+`section` value: `info`, `description`, `copies`, `cover`, `languages` or `barcodes`.
+Keep each of these six sections exactly once. They reference live catalog data;
+no item metadata or owned copies are copied into the layout. Item-layout gallery
+references protect originals from cleanup, including when another owner removes
+its reference. Deleting an item removes its layout and cleans only unused images.
 
 To add an item subtype, add its table to `models/details.py`, its create/read
 schemas and discriminated union entries to `schemas/details.py`, and its registry

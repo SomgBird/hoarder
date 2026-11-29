@@ -1,5 +1,5 @@
 """Transactional item creation, updates, and deletion."""
-from sqlalchemy import delete as sa_delete
+from sqlalchemy import delete as sa_delete, text
 from sqlmodel import Session
 
 from app.db.models import Franchise, Item
@@ -25,10 +25,13 @@ from .relations import (
     _build_tags,
     _build_titles,
 )
+from .item_layouts import set_layout, layout_image_paths
 
 
 def create_item(session: Session, data: ItemCreate) -> ItemRead:
     try:
+        if data.page_layout is not None:
+            session.execute(text("BEGIN IMMEDIATE"))
         type_name = data.details.type_name
         item_type = get_item_type(session, type_name)
         spec = _SUBTYPES[type_name]
@@ -60,6 +63,9 @@ def create_item(session: Session, data: ItemCreate) -> ItemRead:
         detail = spec.model(item=item, **detail_values)
         session.add(item)
         session.add(detail)
+        if data.page_layout is not None:
+            session.flush()
+            set_layout(session, item.id, data.page_layout)
         session.commit()
         item_id = item.id
     except Exception:
@@ -70,6 +76,8 @@ def create_item(session: Session, data: ItemCreate) -> ItemRead:
 
 def update_item(session: Session, item_id: int, data: ItemUpdate) -> ItemRead:
     """Partial update. Omitted fields are untouched; a list replaces the whole collection."""
+    if "page_layout" in data.model_fields_set:
+        session.execute(text("BEGIN IMMEDIATE"))
     item = _load_item(session, item_id)
     item_type = item.item_type
     sent = data.model_fields_set  # tells "omitted" apart from "explicit null"
@@ -113,6 +121,8 @@ def update_item(session: Session, item_id: int, data: ItemUpdate) -> ItemRead:
             else:
                 for column, value in values.items():
                     setattr(detail, column, value)
+        if "page_layout" in sent:
+            previous_images.update(set_layout(session, item_id, data.page_layout))
         session.commit()
     except Exception:
         session.rollback()
@@ -129,6 +139,7 @@ def delete_item(session: Session, item_id: int) -> None:
     previous_images = {
         item.cover_image_path, item.icon_image_path,
         *(photo.file_path for copy in item.owned_copies for photo in copy.photos),
+        *layout_image_paths(session, item_id),
     }
     try:
         # Subtype rows have no ORM link back to the item, so clear them explicitly.

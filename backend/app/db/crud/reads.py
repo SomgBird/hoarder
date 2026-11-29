@@ -62,7 +62,10 @@ def _load_item(session: Session, item_id: int) -> Item:
 
 
 def _to_read(session: Session, item: Item) -> ItemRead:
+    from .item_layouts import read_layout
+
     read = ItemRead.model_validate(item)
+    read.page_layout = read_layout(session, item.id)
     spec = _SUBTYPES.get(item.item_type.name)
     if spec is not None:
         detail = session.get(spec.model, item.id)

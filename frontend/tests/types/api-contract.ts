@@ -73,3 +73,13 @@ export function customBlockText(block: CustomBlockRead): string {
   if (block.kind === "gallery") return block.entries.map(({ caption }) => caption).join("; ");
   return block.text;
 }
+
+export const savedItemLayout: ItemUpdate = { page_layout: { theme: "paper", blocks: [
+  { id: "a", kind: "section", section: "copies", column: "main" },
+  { id: "b", kind: "text", text: "Collector note", column: "sidebar" },
+] } };
+export const defaultItemPage: ItemUpdate = { page_layout: null };
+// @ts-expect-error Item page themes must come from the persisted layout contract.
+export const arbitraryTheme: ItemUpdate = { page_layout: { theme: "desktop-theme", blocks: [] } };
+// @ts-expect-error Only named live catalog sections are allowed.
+export const unknownSection: components["schemas"]["SectionBlock"] = { id: "a", kind: "section", section: "unknown" };

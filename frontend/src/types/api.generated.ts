@@ -1151,6 +1151,7 @@ export interface components {
              * @default []
              */
             languages?: components["schemas"]["ItemLanguageCreate"][];
+            page_layout?: components["schemas"]["ItemLayoutWrite"] | null;
             /** Release Date */
             release_date?: string | null;
             /** Selected Language Code */
@@ -1184,6 +1185,27 @@ export interface components {
             ui: boolean | null;
             /** Voice */
             voice: boolean | null;
+        };
+        /** ItemLayoutRead */
+        ItemLayoutRead: {
+            /** Blocks */
+            blocks: (components["schemas"]["SectionBlockRead"] | components["schemas"]["LayoutTextBlockRead"] | components["schemas"]["LayoutGalleryBlockRead"] | components["schemas"]["LayoutLinkBlockRead"])[];
+            /**
+             * Theme
+             * @enum {string}
+             */
+            theme: "classic" | "paper" | "midnight";
+        };
+        /** ItemLayoutWrite */
+        ItemLayoutWrite: {
+            /** Blocks */
+            blocks: (components["schemas"]["SectionBlock"] | components["schemas"]["LayoutTextBlock"] | components["schemas"]["LayoutGalleryBlock"] | components["schemas"]["LayoutLinkBlock"])[];
+            /**
+             * Theme
+             * @default classic
+             * @enum {string}
+             */
+            theme?: "classic" | "paper" | "midnight";
         };
         /** ItemLinkCreate */
         ItemLinkCreate: {
@@ -1262,6 +1284,7 @@ export interface components {
             languages: components["schemas"]["ItemLanguageRead"][];
             /** Owned Copies */
             owned_copies: components["schemas"]["OwnedCopyRead"][];
+            page_layout: components["schemas"]["ItemLayoutRead"] | null;
             /** Release Date */
             release_date: string | null;
             selected_language: components["schemas"]["LanguageRead"] | null;
@@ -1325,6 +1348,8 @@ export interface components {
             is_owned?: boolean | null;
             /** Languages */
             languages?: components["schemas"]["ItemLanguageCreate"][] | null;
+            /** @description Omit to keep the layout; null restores the default page. */
+            page_layout?: components["schemas"]["ItemLayoutWrite"] | null;
             /** Release Date */
             release_date?: string | null;
             /** Selected Language Code */
@@ -1378,6 +1403,141 @@ export interface components {
             id: number;
             /** Name */
             name: string;
+        };
+        /** LayoutGalleryBlock */
+        LayoutGalleryBlock: {
+            /**
+             * Column
+             * @default main
+             * @enum {string}
+             */
+            column?: "main" | "sidebar";
+            /** Entries */
+            entries: components["schemas"]["GalleryEntryWrite"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "gallery";
+        };
+        /** LayoutGalleryBlockRead */
+        LayoutGalleryBlockRead: {
+            /**
+             * Column
+             * @enum {string}
+             */
+            column: "main" | "sidebar";
+            /** Entries */
+            entries: components["schemas"]["GalleryEntryRead"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "gallery";
+        };
+        /** LayoutLinkBlock */
+        LayoutLinkBlock: {
+            /**
+             * Column
+             * @default main
+             * @enum {string}
+             */
+            column?: "main" | "sidebar";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "link";
+            /** Target Id */
+            target_id: number;
+            /**
+             * Target Kind
+             * @enum {string}
+             */
+            target_kind: "item" | "article" | "franchise";
+        };
+        /** LayoutLinkBlockRead */
+        LayoutLinkBlockRead: {
+            /**
+             * Column
+             * @enum {string}
+             */
+            column: "main" | "sidebar";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "link";
+            /** Target Id */
+            target_id: number;
+            /**
+             * Target Kind
+             * @enum {string}
+             */
+            target_kind: "item" | "article" | "franchise";
+            /** Target Title */
+            target_title: string | null;
+        };
+        /** LayoutTextBlock */
+        LayoutTextBlock: {
+            /**
+             * Column
+             * @default main
+             * @enum {string}
+             */
+            column?: "main" | "sidebar";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "text";
+            /** Text */
+            text: string;
+        };
+        /** LayoutTextBlockRead */
+        LayoutTextBlockRead: {
+            /**
+             * Column
+             * @enum {string}
+             */
+            column: "main" | "sidebar";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "text";
+            /** Text */
+            text: string;
         };
         /** LegoSetDetailsCreate */
         LegoSetDetailsCreate: {
@@ -1547,6 +1707,53 @@ export interface components {
             id: number;
             /** Scale */
             scale: string;
+        };
+        /** SectionBlock */
+        SectionBlock: {
+            /**
+             * Column
+             * @default main
+             * @enum {string}
+             */
+            column?: "main" | "sidebar";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "section";
+            /**
+             * Section
+             * @enum {string}
+             */
+            section: "info" | "description" | "copies" | "cover" | "languages" | "barcodes";
+        };
+        /** SectionBlockRead */
+        SectionBlockRead: {
+            /**
+             * Column
+             * @enum {string}
+             */
+            column: "main" | "sidebar";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "section";
+            /**
+             * Section
+             * @enum {string}
+             */
+            section: "info" | "description" | "copies" | "cover" | "languages" | "barcodes";
         };
         /** TagRead */
         TagRead: {
