@@ -32,6 +32,7 @@ app/
       details.py       Item subtype tables
       barcodes.py       Barcodes and barcode types
       ownership.py     Owned copies, conditions, and photos
+      custom_pages.py  Standalone pages, ordered blocks, and gallery references
     schemas/           API validation and response schemas
       base.py          Common validation and serialization settings
       reference.py     Reference payloads and responses
@@ -59,6 +60,27 @@ registers every table and relationship with SQLModel metadata.
 Routers handle HTTP concerns; CRUD modules own database queries and transactions.
 Lookup and relation builders only flush, leaving commits and rollbacks to the
 calling operation.
+
+## Custom pages
+
+`GET /custom-pages/` lists saved titles. `POST /custom-pages/` creates a page with
+`title`, `blocks` and an optional UUID `request_id`. Reuse that request ID and the
+same block IDs when retrying a create. `GET /custom-pages/{id}` reopens it;
+`PUT /custom-pages/{id}` replaces its title and complete ordered block sequence.
+An empty sequence is allowed. Explorer uses `collection://custom/{id}`.
+
+Each block has an editor-assigned UUID `id` and a `kind`: `text` with `text`,
+`gallery` with a nonempty ordered `entries` list of media `path` and `caption`,
+or `link` with `target_kind` (`item`, `article`, or `franchise`) and `target_id`.
+Types may repeat in any order. Reordering and editing retain block IDs; a block
+cannot belong to two pages. Link responses include the current `target_title`,
+or null when its record is unavailable. An unchanged unavailable link can still
+be saved while editing the rest of the page. New targets and image references
+are validated in the same transaction as the page write.
+
+Custom galleries participate in shared-image cleanup alongside article galleries,
+copy attachments and item images. The article API and its existing block IDs and
+addresses are unchanged. Startup adds the custom-page tables to older collections.
 
 To add an item subtype, add its table to `models/details.py`, its create/read
 schemas and discriminated union entries to `schemas/details.py`, and its registry

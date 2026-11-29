@@ -2,7 +2,7 @@ import type {
   AuthorCreditCreate, CompanyCreditCreate, ItemCreate, ItemDetailsRead,
   ItemListPage, ItemRead, ItemType, ItemUpdate,
 } from "../../src/types/index";
-import type { paths } from "../../src/types/api.generated";
+import type { components, paths } from "../../src/types/api.generated";
 
 export const minimalItem: ItemCreate = {
   details: { type_name: "book" },
@@ -55,4 +55,21 @@ export function serializedFields(item: ItemRead): string {
 type ListResponse = paths["/items/itemlist"]["get"]["responses"][200]["content"]["application/json"];
 export function listResponse(page: ItemListPage): ListResponse {
   return page;
+}
+
+type CustomPageWrite = components["schemas"]["CustomPageWrite"];
+type CustomBlockRead = components["schemas"]["CustomPageRead"]["blocks"][number];
+export const customSequence: CustomPageWrite = { title: "Exhibit", blocks: [
+  { id: "a", kind: "text", text: "First" },
+  { id: "b", kind: "link", target_kind: "article", target_id: 7 },
+  { id: "c", kind: "text", text: "Second" },
+] };
+// @ts-expect-error Links require a supported destination kind.
+export const unsupportedTarget: CustomPageWrite["blocks"][number] = { id: "a", kind: "link", target_kind: "custom", target_id: 7 };
+// @ts-expect-error Block identity is required for safe save retries.
+export const unidentifiedBlock: CustomPageWrite["blocks"][number] = { kind: "text", text: "Draft" };
+export function customBlockText(block: CustomBlockRead): string {
+  if (block.kind === "link") return block.target_title ?? "Unavailable";
+  if (block.kind === "gallery") return block.entries.map(({ caption }) => caption).join("; ");
+  return block.text;
 }

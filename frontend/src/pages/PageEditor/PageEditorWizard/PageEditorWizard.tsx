@@ -10,7 +10,6 @@ import type { PageData } from "../pageTypes";
 import { FranchiseStep } from "./FranchiseStep";
 import {
   DetailsStep,
-  NotImplementedStep,
   ReviewStep,
   TypeStep,
 } from "./PageEditorWizardSteps";
@@ -37,27 +36,17 @@ export function PageEditorWizard({ initialType = "item", onFinish }: PageEditorW
 
   const steps: WizardStep[] = [
     { title: "Page type", content: <TypeStep {...stepProps} /> },
-    ...(data.pageType !== "custom"
-      ? [
-          {
-            title: data.pageType === "franchise" ? "Franchise" : "Details",
-            content: data.pageType === "franchise" ? <FranchiseStep {...stepProps} /> : <DetailsStep {...stepProps} />,
-            validate: () => {
-              if (data.pageType === "franchise") return data.franchise ? null : "Choose a franchise.";
-              if (!data.title.trim()) return "Title is required.";
-              if (data.pageType === "item" && !data.itemType) return "Item type is required.";
-              return null;
-            },
-          },
-          { title: "Review", content: <ReviewStep {...stepProps} /> },
-        ]
-      : [
-          {
-            title: "Not available",
-            content: <NotImplementedStep {...stepProps} />,
-            nextDisabled: true,
-          },
-        ]),
+    {
+      title: data.pageType === "franchise" ? "Franchise" : "Details",
+      content: data.pageType === "franchise" ? <FranchiseStep {...stepProps} /> : <DetailsStep {...stepProps} />,
+      validate: () => {
+        if (data.pageType === "franchise") return data.franchise ? null : "Choose a franchise.";
+        if (!data.title.trim()) return "Title is required.";
+        if (data.pageType === "item" && !data.itemType) return "Item type is required.";
+        return null;
+      },
+    },
+    { title: "Review", content: <ReviewStep {...stepProps} /> },
   ];
 
   if (!open) return <PageEditorWindow>

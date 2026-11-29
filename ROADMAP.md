@@ -133,11 +133,11 @@ Version 0.4 delivered the display controls and Help system. The remaining ideas 
 
 **Build an exhibit**
 
-- [ ] Choose **Custom page** in Page Editor, give it a title and save it as a standalone page discoverable from Explorer.
-- [ ] Add and edit text and gallery blocks using the controls introduced for articles. Allow more than one block of the same kind.
-- [ ] Add link blocks targeting a catalog item, an article or a franchise page. Show the target title and open the chosen record.
-- [ ] Move blocks up and down, including by keyboard. Remove a block while preserving the linked record or source image.
-- [ ] Save the block sequence and reopen it for editing. Cancel a pending reorder or removal to retain the saved layout.
+- [x] Choose **Custom page** in Page Editor, give it a title and save it as a standalone page discoverable from Explorer.
+- [x] Add and edit text and gallery blocks using the controls introduced for articles. Allow more than one block of the same kind.
+- [x] Add link blocks targeting a catalog item, an article or a franchise page. Show the target title and open the chosen record.
+- [x] Move blocks up and down, including by keyboard. Remove a block while preserving the linked record or source image.
+- [x] Save the block sequence and reopen it for editing. Cancel a pending reorder or removal to retain the saved layout.
 
 **Arrange and theme an item**
 

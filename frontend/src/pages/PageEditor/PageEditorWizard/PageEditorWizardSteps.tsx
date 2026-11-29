@@ -54,8 +54,3 @@ export function ReviewStep({ data }: StepProps) {
     </dl>
   </>;
 }
-
-export function NotImplementedStep({ data }: StepProps) {
-  const label = pageTypes.find((type) => type.value === data.pageType)?.label;
-  return <p>{label} is planned for a future release. Choose Back to select another page type.</p>;
-}

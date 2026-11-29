@@ -13,8 +13,8 @@
 
 .caption { background-image: var(--editor-caption); }
 .articleFields, .galleryFields { min-width: 0; margin: 10px 8px; padding: 6px 10px 12px; }
-.articleFields label { display: block; margin: 6px 0 3px; }
-.articleFields input { width: 100%; box-sizing: border-box; }
+.articleFields label:not(.imageResult) { display: block; margin: 6px 0 3px; }
+.articleFields input:not([type="checkbox"]):not([type="radio"]) { width: 100%; box-sizing: border-box; }
 
 .galleryLabel { display: block; margin-bottom: 3px; }
 .galleryInput { width: 100%; box-sizing: border-box; }
@@ -48,3 +48,7 @@
 .galleryEntry:last-child { padding-bottom: 0; }
 .galleryEntry img, .imageResult img { object-fit: contain; }
 .galleryEntry .captionInput { min-height: 0; }
+.pageBlocks { list-style: none; margin: 0; padding: 0; }
+.blockControls { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0; }
+.blockControls:focus-visible { outline: 1px dotted currentColor; outline-offset: 2px; }
+.blockStatus { padding: 0 8px; }

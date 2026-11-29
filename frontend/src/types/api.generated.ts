@@ -39,6 +39,42 @@ export interface paths {
         patch: operations["update_article_articles__article_id__patch"];
         trace?: never;
     };
+    "/custom-pages/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Pages */
+        get: operations["list_pages_custom_pages__get"];
+        put?: never;
+        /** Create Page */
+        post: operations["create_page_custom_pages__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/custom-pages/{page_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Page */
+        get: operations["get_page_custom_pages__page_id__get"];
+        /** Update Page */
+        put: operations["update_page_custom_pages__page_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/franchise-pages/": {
         parameters: {
             query?: never;
@@ -792,6 +828,101 @@ export interface components {
              */
             request_id: string;
         };
+        /** CustomGalleryBlock */
+        CustomGalleryBlock: {
+            /** Entries */
+            entries: components["schemas"]["GalleryEntryWrite"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "gallery";
+        };
+        /** CustomGalleryBlockRead */
+        CustomGalleryBlockRead: {
+            /** Entries */
+            entries: components["schemas"]["GalleryEntryRead"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "gallery";
+        };
+        /** CustomPageCreate */
+        CustomPageCreate: {
+            /** Blocks */
+            blocks: (components["schemas"]["CustomTextBlock"] | components["schemas"]["CustomGalleryBlock"] | components["schemas"]["PageLinkBlock"])[];
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id?: string;
+            /** Title */
+            title: string;
+        };
+        /** CustomPageRead */
+        CustomPageRead: {
+            /** Blocks */
+            blocks: (components["schemas"]["CustomTextBlockRead"] | components["schemas"]["CustomGalleryBlockRead"] | components["schemas"]["PageLinkBlockRead"])[];
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+        };
+        /** CustomPageSummary */
+        CustomPageSummary: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+        };
+        /** CustomPageWrite */
+        CustomPageWrite: {
+            /** Blocks */
+            blocks: (components["schemas"]["CustomTextBlock"] | components["schemas"]["CustomGalleryBlock"] | components["schemas"]["PageLinkBlock"])[];
+            /** Title */
+            title: string;
+        };
+        /** CustomTextBlock */
+        CustomTextBlock: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "text";
+            /** Text */
+            text: string;
+        };
+        /** CustomTextBlockRead */
+        CustomTextBlockRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "text";
+            /** Text */
+            text: string;
+        };
         /** FigurineDetailsCreate */
         FigurineDetailsCreate: {
             /** Scale Id */
@@ -1361,6 +1492,48 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** PageLinkBlock */
+        PageLinkBlock: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "link";
+            /** Target Id */
+            target_id: number;
+            /**
+             * Target Kind
+             * @enum {string}
+             */
+            target_kind: "item" | "article" | "franchise";
+        };
+        /** PageLinkBlockRead */
+        PageLinkBlockRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "link";
+            /** Target Id */
+            target_id: number;
+            /**
+             * Target Kind
+             * @enum {string}
+             */
+            target_kind: "item" | "article" | "franchise";
+            /** Target Title */
+            target_title: string | null;
+        };
         /** ReferenceCreate */
         ReferenceCreate: {
             /** Item Type */
@@ -1553,6 +1726,125 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ArticleRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_pages_custom_pages__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomPageSummary"][];
+                };
+            };
+        };
+    };
+    create_page_custom_pages__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomPageCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomPageRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_page_custom_pages__page_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                page_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomPageRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_page_custom_pages__page_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                page_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomPageWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomPageRead"];
                 };
             };
             /** @description Validation Error */

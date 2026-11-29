@@ -1,18 +1,19 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { articleService, type ArticleSummary } from "@services/articleService";
+import { customPageService, type CustomPageSummary } from "@services/customPageService";
 import { franchisePageService, type FranchisePageSummary } from "@services/franchisePageService";
 import { ExplorerLink } from "../ExplorerLink";
 import { ErrorPage } from "./ErrorPage";
 import styles from "./ExplorerMessage.module.css";
 
 export function AuthoredPages() {
-  const [pages, setPages] = useState<{ articles: ArticleSummary[]; franchises: FranchisePageSummary[] } | null>(null);
+  const [pages, setPages] = useState<{ articles: ArticleSummary[]; franchises: FranchisePageSummary[]; custom: CustomPageSummary[] } | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
     const controller = new AbortController();
-    Promise.all([articleService.list(controller.signal), franchisePageService.list(controller.signal)]).then(([articles, franchises]) => {
-      if (!controller.signal.aborted) setPages({ articles, franchises });
+    Promise.all([articleService.list(controller.signal), franchisePageService.list(controller.signal), customPageService.list(controller.signal)]).then(([articles, franchises, custom]) => {
+      if (!controller.signal.aborted) setPages({ articles, franchises, custom });
     }).catch((cause: unknown) => {
       if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Request failed.");
     });
@@ -31,8 +32,13 @@ export function AuthoredPages() {
       {pages.franchises.length === 0 ? <p>No franchise pages yet.</p>
         : <ul>{pages.franchises.map(({ id, title }) =>
           <li key={id}><ExplorerLink to={{ page: "franchise", id }}>{title}</ExplorerLink></li>)}</ul>}
+      <h2>Custom pages</h2>
+      {pages.custom.length === 0 ? <p>No custom pages yet.</p>
+        : <ul>{pages.custom.map(({ id, title }) =>
+          <li key={id}><ExplorerLink to={{ page: "custom", id }}>{title}</ExplorerLink></li>)}</ul>}
     </>}
     <p><Link to="/page-editor?new=article">Create an article…</Link></p>
     <p><Link to="/page-editor?new=franchise">Write a franchise introduction…</Link></p>
+    <p><Link to="/page-editor?new=custom">Create a custom page…</Link></p>
   </section>;
 }

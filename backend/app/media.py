@@ -18,7 +18,7 @@ from app.config import (
     ALLOWED_IMAGE_TYPES, COVERS_DIR, COVERS_URL_PREFIX, COPY_PHOTOS_DIR, COPY_PHOTOS_URL_PREFIX,
     ICONS_DIR, ICONS_URL_PREFIX, MAX_COVER_PIXELS, MEDIA_DIR, MEDIA_URL_PREFIX,
 )
-from app.db.models import ArticleGalleryEntry, CopyPhoto, Item
+from app.db.models import ArticleGalleryEntry, CustomPageGalleryEntry, CopyPhoto, Item
 from app.errors import AppError
 
 logger = logging.getLogger(__name__)
@@ -177,9 +177,10 @@ def _generated_image(path: str | None) -> tuple[str, Path] | None:
 
 
 def _image_in_use(session: Session, path: str, source: Path) -> bool:
-    gallery = select(ArticleGalleryEntry.id).where(ArticleGalleryEntry.path == path).limit(1)
-    if session.exec(gallery).first() is not None:
-        return True
+    for entry in (ArticleGalleryEntry, CustomPageGalleryEntry):
+        gallery = select(entry.id).where(entry.path == path).limit(1)
+        if session.exec(gallery).first() is not None:
+            return True
     aliases = (path, path.removeprefix(f"{MEDIA_URL_PREFIX}/"))
     for column in (Item.cover_image_path, Item.icon_image_path, CopyPhoto.file_path):
         query = select(column).where(column.collate("NOCASE").in_(aliases)).distinct()
