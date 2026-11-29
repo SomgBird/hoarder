@@ -15,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.testclient import TestClient
 from PIL import Image
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.pool import StaticPool
+from sqlalchemy.pool import NullPool, StaticPool
 from sqlmodel import Session, SQLModel, create_engine, select
 
 from app.database import create_db_and_tables, get_session
@@ -585,7 +585,7 @@ class ItemApiTests(unittest.TestCase):
         from app.db.crud.copies import create_copy
         from app.db.schemas.parts import OwnedCopyCreate
 
-        disk = create_engine(f"sqlite:///{self.directory.name}/copies.db")
+        disk = create_engine(f"sqlite:///{self.directory.name}/copies.db", poolclass=NullPool)
         self.addCleanup(disk.dispose)
         SQLModel.metadata.create_all(disk)
         with Session(disk) as session:

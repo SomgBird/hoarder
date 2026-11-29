@@ -59,7 +59,7 @@ class MediaApiTests(unittest.TestCase):
     def test_lists_images_in_all_subfolders_and_serves_the_original_files(self):
         contents = {
             "root.png": self.image("root.png"),
-            "covers/Обложка #1?.PNG": self.image("covers/Обложка #1?.PNG"),
+            "covers/Обложка #1%.PNG": self.image("covers/Обложка #1%.PNG"),
             "icons/nested/icon.ico": self.image("icons/nested/icon.ico", ico=True),
         }
         response = self.client.get("/media/")
@@ -76,18 +76,27 @@ class MediaApiTests(unittest.TestCase):
                 with Image.open(BytesIO(original.content)) as image:
                     self.assertEqual(image.ico.sizes(), {(16, 16), (32, 32), (64, 64)})
         self.assertIn("%23", files[0]["path"])
-        self.assertIn("%3F", files[0]["path"])
+        self.assertIn("%25", files[0]["path"])
 
-    def test_ignores_non_images_hidden_files_and_symlinks(self):
+    def test_ignores_non_images_and_hidden_files(self):
         self.image("visible.png")
         self.image(".hidden.png")
         self.image(".hidden/private.png")
         (self.root / "notes.txt").write_text("notes")
         (self.root / "upload.tmp").write_bytes(b"unfinished upload")
         (self.root / "directory.png").mkdir()
+        self.assertEqual([file["relative_path"] for file in self.client.get("/media/").json()], ["visible.png"])
+
+    def test_ignores_symlinks_when_supported(self):
+        self.image("visible.png")
         outside = Path(self.directory.name) / "outside.png"
         outside.write_bytes(b"outside")
-        (self.root / "outside-link.png").symlink_to(outside)
+        try:
+            (self.root / "outside-link.png").symlink_to(outside)
+        except OSError as error:
+            if getattr(error, "winerror", None) == 1314:
+                self.skipTest("Creating symlinks requires Windows Developer Mode or administrator privileges.")
+            raise
         (self.root / "inside-link.png").symlink_to(self.root / "visible.png")
         self.assertEqual([file["relative_path"] for file in self.client.get("/media/").json()], ["visible.png"])
 

@@ -30,6 +30,14 @@ def create_db_and_tables() -> None:
         block_columns = inspect(connection).get_columns("article_block")
         if "item_id" not in {column["name"] for column in block_columns}:
             connection.exec_driver_sql("ALTER TABLE article_block ADD COLUMN item_id INTEGER")
+        if inspect(connection).has_table("gallery_entry"):
+            # The parallel 0.7 implementation stored the same entries under a
+            # different table/column name. Move them once, preserving block IDs.
+            connection.exec_driver_sql("""
+                INSERT INTO article_gallery_entry (block_id, position, path, caption)
+                SELECT block_id, position, file_path, caption FROM gallery_entry
+            """)
+            connection.exec_driver_sql("DROP TABLE gallery_entry")
         columns = {column["name"] for column in inspect(connection).get_columns("item")}
         if "date_added" not in columns:
             connection.exec_driver_sql("ALTER TABLE item ADD COLUMN date_added DATE")

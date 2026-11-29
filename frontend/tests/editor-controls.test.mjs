@@ -116,6 +116,74 @@ const type = (node, value) => act(async () => {
 const section = (title) => [...container.querySelectorAll("fieldset")].find((node) => node.querySelector(":scope > legend")?.textContent === title);
 const tab = (title) => container.querySelector(`[role="tab"][id="editor-tab-${title}"]`);
 
+test("article galleries select existing copy images, retry, reorder, cancel and open the saved original", async () => {
+  const article = { id: 7, title: "Photo notes", blocks: [
+    { id: 11, kind: "text", text: "Original text" },
+    { id: 12, kind: "item-link", item_id: 42, item_title: "Original title" },
+  ] };
+  let failMedia = true;
+  const baseFetch = globalThis.fetch;
+  const images = ["front", "back"].map((name) => ({ name: `${name}.png`, relative_path: `copies/${name}.png`,
+    path: `/media/copies/${name}.png`, size_bytes: 100, copy_photos: [{ copy_id: 3, name: `${name}.png`, description: `${name} wear` }] }));
+  globalThis.fetch = async (url, options = {}) => {
+    const path = new URL(url).pathname;
+    if (path === "/media/") return failMedia
+      ? Response.json({ detail: "Images failed" }, { status: 500 }) : Response.json(images);
+    if (path === "/articles/7") {
+      if (options.method === "PATCH") {
+        savedPayload = JSON.parse(options.body);
+        if (failUpdate) return Response.json({ detail: "Save failed" }, { status: 500 });
+        article.blocks = [...article.blocks.filter((block) => block.kind !== "gallery"),
+          ...(savedPayload.gallery.length ? [{ id: 13, kind: "gallery", entries: savedPayload.gallery }] : [])];
+      }
+      return Response.json(article);
+    }
+    return baseFetch(url, options);
+  };
+  await render(routed("/page-editor?articleId=7"));
+  await click(button("Add images…"));
+  assert.match(container.querySelector('[role="alert"]').textContent, /Images failed/);
+  assert.equal(button("Save article").disabled, true);
+  failMedia = false;
+  await click(button("Retry"));
+  await type(container.querySelector("#article-image-search"), "front wear");
+  const choices = () => container.querySelector('[aria-label="Collection images"]');
+  assert.equal(choices().querySelectorAll("li").length, 1);
+  assert.match(choices().textContent, /Copy #3/);
+  await click(choices().querySelector('input[type="checkbox"]'));
+  await type(container.querySelector("#article-image-search"), "back");
+  await click(choices().querySelector('input[type="checkbox"]'));
+  await click(button("Add selected"));
+  const captions = () => [...section("Gallery").querySelectorAll('textarea[aria-label^="Caption for image"]')];
+  await type(captions()[0], "Front <wear>");
+  await type(captions()[1], "Back caption");
+  await click(container.querySelector('[aria-label="Move image 2 up"]'));
+  assert.deepEqual(captions().map((input) => input.value), ["Back caption", "Front <wear>"]);
+  failUpdate = true;
+  await click(button("Save article"));
+  assert.match(container.querySelector('[role="alert"]').textContent, /Save failed/);
+  assert.equal(captions().length, 2);
+  failUpdate = false;
+  await click(button("Save article"));
+  assert.deepEqual(savedPayload, { gallery: [
+    { path: images[1].path, caption: "Back caption" }, { path: images[0].path, caption: "Front <wear>" },
+  ] });
+  assert.deepEqual([...container.querySelectorAll("figcaption")].map((node) => node.textContent), ["Back caption", "Front <wear>"]);
+  await click(container.querySelector('[aria-label="Open gallery image 1: Back caption"]'));
+  assert.match(document.querySelector('[aria-label="Full size image"] img').src, /copies\/back.png$/);
+  await click(document.querySelector('[aria-label="Close image"]'));
+  await click(editButton());
+  await click(container.querySelector('[aria-label="Remove image 1"]'));
+  await click(button("Cancel"));
+  assert.equal(container.querySelectorAll("figcaption").length, 2);
+  await click(editButton());
+  await click(container.querySelector('[aria-label="Remove image 1"]'));
+  await click(button("Save article"));
+  assert.deepEqual(savedPayload.gallery, [{ path: images[0].path, caption: "Front <wear>" }]);
+  assert.equal(container.querySelector("figcaption").textContent, "Front <wear>");
+  assert.equal(container.querySelector("article p").textContent, "Original text");
+});
+
 test("property tabs support arrow keys and keep a reference draft when switching away", async () => {
   await render(createElement(PageEditorWorkspace, { initialData: { pageType: "item", itemType: "book", title: "Example" }, onClose() {} }));
   const panel = () => container.querySelector('[role="tabpanel"]:not([hidden])');

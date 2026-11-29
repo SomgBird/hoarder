@@ -1,7 +1,7 @@
 from typing import Literal
 from uuid import UUID, uuid4
 
-from pydantic import Field, PositiveInt, field_validator
+from pydantic import AliasChoices, Field, PositiveInt, field_validator
 from pydantic.json_schema import SkipJsonSchema
 
 from .base import NonBlank, _Read, _Strict
@@ -18,7 +18,10 @@ class ItemLinkCreate(_Strict):
 
 
 class GalleryEntryWrite(_Strict):
-    path: str = Field(description="The path of an existing image returned by GET /media/.")
+    path: str = Field(
+        description="The path of an existing image returned by GET /media/.",
+        validation_alias=AliasChoices("path", "file_path"),
+    )
     caption: str = ""
 
 
