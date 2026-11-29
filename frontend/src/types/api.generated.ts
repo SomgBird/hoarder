@@ -487,7 +487,7 @@ export interface components {
         /** ArticleCreate */
         ArticleCreate: {
             /** Blocks */
-            blocks: (components["schemas"]["TextBlockCreate"] | components["schemas"]["ItemLinkCreate"] | components["schemas"]["GalleryCreate"])[];
+            blocks: (components["schemas"]["TextBlockCreate"] | components["schemas"]["ItemLinkCreate"] | components["schemas"]["GalleryBlockCreate"])[];
             /**
              * Request Id
              * Format: uuid
@@ -499,7 +499,7 @@ export interface components {
         /** ArticleRead */
         ArticleRead: {
             /** Blocks */
-            blocks: (components["schemas"]["TextBlockRead"] | components["schemas"]["ItemLinkRead"] | components["schemas"]["GalleryRead"])[];
+            blocks: (components["schemas"]["TextBlockRead"] | components["schemas"]["ItemLinkRead"] | components["schemas"]["GalleryBlockRead"])[];
             /** Id */
             id: number;
             /** Title */
@@ -516,7 +516,7 @@ export interface components {
         ArticleUpdate: {
             /**
              * Gallery
-             * @description Omit to keep the gallery; an empty list removes it.
+             * @description Omit to keep the saved gallery, or send an empty list to remove it.
              */
             gallery?: components["schemas"]["GalleryEntryWrite"][];
             /**
@@ -821,10 +821,22 @@ export interface components {
             /** Parent Franchise Id */
             parent_franchise_id: number | null;
         };
-        /** GalleryCreate */
-        GalleryCreate: {
+        /** GalleryBlockCreate */
+        GalleryBlockCreate: {
             /** Entries */
             entries: components["schemas"]["GalleryEntryWrite"][];
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "gallery";
+        };
+        /** GalleryBlockRead */
+        GalleryBlockRead: {
+            /** Entries */
+            entries: components["schemas"]["GalleryEntryRead"][];
+            /** Id */
+            id: number;
             /**
              * Kind
              * @constant
@@ -835,8 +847,8 @@ export interface components {
         GalleryEntryRead: {
             /** Caption */
             caption: string;
-            /** File Path */
-            file_path: string;
+            /** Path */
+            path: string;
         };
         /** GalleryEntryWrite */
         GalleryEntryWrite: {
@@ -845,20 +857,11 @@ export interface components {
              * @default
              */
             caption?: string;
-            /** File Path */
-            file_path: string;
-        };
-        /** GalleryRead */
-        GalleryRead: {
-            /** Entries */
-            entries: components["schemas"]["GalleryEntryRead"][];
-            /** Id */
-            id: number;
             /**
-             * Kind
-             * @constant
+             * Path
+             * @description The path of an existing image returned by GET /media/.
              */
-            kind: "gallery";
+            path: string;
         };
         /** GameDetailsCreate */
         GameDetailsCreate: {

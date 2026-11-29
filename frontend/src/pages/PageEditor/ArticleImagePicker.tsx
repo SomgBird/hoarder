@@ -1,52 +1,54 @@
 import { Button, Input } from "@react95/core";
-import { useEffect, useState } from "react";
-import { coverUrl } from "@services";
-import { mediaService } from "@services/mediaService";
-import type { MediaFileRead } from "@types";
-import styles from "./ArticleGallery.module.css";
+import { useState } from "react";
+import { useMediaFiles } from "../../hooks/useMediaFiles";
+import { describeMediaFile } from "@services/mediaService";
+import { coverUrl } from "@services/utils";
+import styles from "./PageEditor.module.css";
+import fields from "./PageEditorWorkspace/PageEditorWorkspace.module.css";
 
 export function ArticleImagePicker({ onChoose, onCancel }: {
-  onChoose: (files: MediaFileRead[]) => void;
+  onChoose: (paths: string[]) => void;
   onCancel: () => void;
 }) {
-  const [result, setResult] = useState<{ files?: MediaFileRead[]; error?: string }>();
-  const [attempt, setAttempt] = useState(0);
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState<string[]>([]);
-  useEffect(() => {
-    const controller = new AbortController();
-    mediaService.list(controller.signal).then((files) => {
-      if (!controller.signal.aborted) setResult({ files });
-    }).catch((cause: unknown) => {
-      if (!controller.signal.aborted) setResult({ error: cause instanceof Error ? cause.message : "Could not load images." });
-    });
-    return () => controller.abort();
-  }, [attempt]);
-  const label = (file: MediaFileRead) => [file.relative_path, ...file.copy_photos.map((photo) =>
-    `${photo.name ?? ""} Copy #${photo.copy_id} ${photo.description ?? ""}`)].join(" · ");
-  const matches = result?.files?.filter((file) => label(file).toLocaleLowerCase().includes(query.toLocaleLowerCase()));
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const { result, refresh } = useMediaFiles();
 
-  return <div className={styles.picker}>
-    <label htmlFor="gallery-image-search">Find collection images</label>
-    <Input id="gallery-image-search" autoFocus value={query} onChange={(event) => setQuery(event.target.value)} />
-    {!result && <p role="status">Loading images…</p>}
-    {result?.error && <p role="alert">{result.error} <Button type="button"
-      onClick={() => { setResult(undefined); setAttempt((n) => n + 1); }}>Retry</Button></p>}
-    {matches?.length === 0 && <p role="status">{result?.files?.length ? "No matching images." : "No collection images yet. Add photos in Copy Editor first."}</p>}
-    {!!matches?.length && <ul className={styles.choices} aria-label="Collection images">
-      {matches.map((file) => <li key={file.path}>
-        <label>
-          <input type="checkbox" checked={selected.includes(file.path)} onChange={(event) => setSelected((paths) =>
-            event.target.checked ? [...paths, file.path] : paths.filter((path) => path !== file.path))} />
-          <img src={coverUrl(file.path) ?? undefined} alt="" loading="lazy" />
-          <span>{label(file)}</span>
+  function select(path: string, checked: boolean) {
+    setSelected((previous) => {
+      const next = new Set(previous);
+      if (checked) next.add(path);
+      else next.delete(path);
+      return next;
+    });
+  }
+
+  const filter = query.trim().toLocaleLowerCase();
+  const matches = result?.files?.map((file) => {
+    const { name, copies } = describeMediaFile(file);
+    return { file, name, details: copies.length ? copies.join(" / ") : file.relative_path };
+  }).filter(({ file, name, details }) => [file.relative_path, name, details].join(" ").toLocaleLowerCase().includes(filter));
+
+  return <div className={styles.imagePicker}>
+    <label className={styles.galleryLabel} htmlFor="article-image-search">Find collection images</label>
+    <Input id="article-image-search" autoFocus className={styles.galleryInput} value={query}
+      onChange={(event) => setQuery(event.target.value)} />
+    {!result && <p role="status">Loading collection images…</p>}
+    {result?.error && <p role="alert">{result.error} <Button type="button" onClick={refresh}>Retry</Button></p>}
+    {matches?.length === 0 && <p role="status">{filter ? "No matching images." : "No collection images yet."}</p>}
+    {matches && matches.length > 0 && <ul aria-label="Collection images" className={styles.imageResults}>
+      {matches.map(({ file, name, details }) => <li key={file.path}>
+        <label className={styles.imageResult}>
+          <input type="checkbox" checked={selected.has(file.path)} aria-label={`${name} · ${details}`}
+            onChange={(event) => select(file.path, event.currentTarget.checked)} />
+          <img src={coverUrl(file.path) ?? undefined} alt="" width={48} height={40} loading="lazy" />
+          <span>{name}{details !== name && <small>{details}</small>}</span>
         </label>
       </li>)}
     </ul>}
-    <div className={styles.actions}>
-      <Button type="button" disabled={!selected.length} onClick={() => onChoose(selected.flatMap((path) =>
-        result?.files?.find((file) => file.path === path) ?? []))}>Add selected images ({selected.length})</Button>
-      <Button type="button" onClick={onCancel}>Cancel image selection</Button>
+    <div className={fields.inline_actions}>
+      <Button type="button" disabled={!selected.size} onClick={() => onChoose([...selected])}>Add selected</Button>
+      <Button type="button" onClick={onCancel}>Cancel selection</Button>
     </div>
   </div>;
 }

@@ -12,14 +12,19 @@ export function ArticleGallery({ entries }: { entries: Gallery["entries"] }) {
   return <>
     <div className={styles.gallery} aria-label="Article gallery">
       {entries.map((image, index) => <figure key={index}>
-        <button type="button" aria-label={`Open gallery image ${index + 1}${image.caption ? `: ${image.caption}` : ""}`}
-          onClick={() => setOpen(index)} aria-haspopup="dialog">
-          <img src={coverUrl(image.file_path) ?? undefined} alt={image.caption || `Gallery image ${index + 1}`} loading="lazy" />
-        </button>
+        <a href={coverUrl(image.path) ?? undefined} target="_blank" rel="noreferrer"
+          aria-label={`Open gallery image ${index + 1}${image.caption ? `: ${image.caption}` : ""}`}
+          onClick={(event) => {
+            if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            setOpen(index);
+          }} aria-haspopup="dialog">
+          <img src={coverUrl(image.path) ?? undefined} alt={image.caption || `Gallery image ${index + 1}`} loading="lazy" />
+        </a>
         {image.caption && <figcaption>{image.caption}</figcaption>}
       </figure>)}
     </div>
-    {entry && <ImageViewer src={coverUrl(entry.file_path)!} name={`Gallery image ${open! + 1}`}
+    {entry && <ImageViewer src={coverUrl(entry.path)!} name={`Gallery image ${open! + 1}`}
       caption={entry.caption} onClose={() => setOpen(null)} />}
   </>;
 }

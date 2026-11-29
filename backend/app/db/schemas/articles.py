@@ -1,7 +1,7 @@
 from typing import Literal
 from uuid import UUID, uuid4
 
-from pydantic import Field, PositiveInt, field_validator
+from pydantic import AliasChoices, Field, PositiveInt, field_validator
 from pydantic.json_schema import SkipJsonSchema
 
 from .base import NonBlank, _Read, _Strict
@@ -18,11 +18,14 @@ class ItemLinkCreate(_Strict):
 
 
 class GalleryEntryWrite(_Strict):
-    file_path: str
+    path: str = Field(
+        description="The path of an existing image returned by GET /media/.",
+        validation_alias=AliasChoices("path", "file_path"),
+    )
     caption: str = ""
 
 
-class GalleryCreate(_Strict):
+class GalleryBlockCreate(_Strict):
     kind: Literal["gallery"]
     entries: list[GalleryEntryWrite] = Field(min_length=1)
 
@@ -30,14 +33,14 @@ class GalleryCreate(_Strict):
 class ArticleCreate(_Strict):
     request_id: UUID = Field(default_factory=uuid4)
     title: NonBlank
-    blocks: list[TextBlockCreate | ItemLinkCreate | GalleryCreate] = Field(min_length=1, max_length=3)
+    blocks: list[TextBlockCreate | ItemLinkCreate | GalleryBlockCreate] = Field(min_length=1, max_length=3)
 
     @field_validator("blocks")
     @classmethod
     def validate_order(cls, blocks):
         kinds = [block.kind for block in blocks]
-        if kinds not in (["text"], ["text", "item-link"], ["text", "gallery"], ["text", "item-link", "gallery"]):
-            raise ValueError("Use one text block, an optional item link and an optional gallery, in that order.")
+        if kinds[0] != "text" or kinds[1:] not in ([], ["item-link"], ["gallery"], ["item-link", "gallery"]):
+            raise ValueError("Use one text block, then an optional item link, then an optional gallery.")
         return blocks
 
 
@@ -45,11 +48,11 @@ class ArticleUpdate(_Strict):
     title: NonBlank | SkipJsonSchema[None] = None
     text: str | SkipJsonSchema[None] = None
     item_id: PositiveInt | None = Field(default=None, description="Omit to keep the link, null to remove it.")
-    gallery: list[GalleryEntryWrite] | SkipJsonSchema[None] = Field(
-        default=None, description="Omit to keep the gallery; an empty list removes it."
+    gallery: list[GalleryEntryWrite] = Field(
+        default_factory=list, description="Omit to keep the saved gallery, or send an empty list to remove it.",
     )
 
-    @field_validator("title", "text", "gallery")
+    @field_validator("title", "text")
     @classmethod
     def reject_null(cls, value):
         if value is None:
@@ -70,21 +73,21 @@ class ItemLinkRead(_Read):
     item_title: str | None
 
 
+class GalleryEntryRead(_Read):
+    path: str
+    caption: str
+
+
+class GalleryBlockRead(_Read):
+    id: int
+    kind: Literal["gallery"]
+    entries: list[GalleryEntryRead]
+
+
 class ArticleSummary(_Read):
     id: int
     title: str
 
 
-class GalleryRead(_Read):
-    id: int
-    kind: Literal["gallery"]
-    entries: list["GalleryEntryRead"]
-
-
-class GalleryEntryRead(_Read):
-    file_path: str
-    caption: str
-
-
 class ArticleRead(ArticleSummary):
-    blocks: list[TextBlockRead | ItemLinkRead | GalleryRead]
+    blocks: list[TextBlockRead | ItemLinkRead | GalleryBlockRead]

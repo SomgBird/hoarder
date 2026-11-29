@@ -1,9 +1,9 @@
+from io import BytesIO
 import json
 import sqlite3
 import unittest
 from contextlib import closing, contextmanager
 from pathlib import Path
-from io import BytesIO
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from uuid import uuid4
@@ -11,14 +11,15 @@ from uuid import uuid4
 from fastapi.testclient import TestClient
 from PIL import Image
 from sqlmodel import Session, SQLModel, create_engine
+from starlette.routing import Mount
 
-from app.db.models import Item, ItemType, OwnedCopy, Title
+from app.db.models import ArticleGalleryEntry, Item, ItemType, OwnedCopy, Title
 from app.main import app
 
 
 @contextmanager
-def open_collection(path):
-    engine = create_engine(f"sqlite:///{path}")
+def open_collection(path, **engine_options):
+    engine = create_engine(f"sqlite:///{path}", **engine_options)
     try:
         with patch("app.database.engine", engine), patch("app.main.engine", engine), TestClient(app) as client:
             yield client
@@ -29,6 +30,14 @@ def open_collection(path):
 class ArticleTests(unittest.TestCase):
     def setUp(self):
         self.path = Path(self.enterContext(TemporaryDirectory())) / "collection.db"
+        self.media = self.path.parent / "media"
+        photos = self.media / "copies"
+        photos.mkdir(parents=True)
+        self.enterContext(patch("app.media.MEDIA_DIR", self.media))
+        self.enterContext(patch("app.media.COPY_PHOTOS_DIR", photos))
+        self.enterContext(patch("app.routers.media.MEDIA_DIR", self.media))
+        static_files = next(route.app for route in app.routes if isinstance(route, Mount) and route.name == "media")
+        self.enterContext(patch.object(static_files, "all_directories", [self.media]))
         self.body = "  First paragraph.\n\nSecond paragraph with <markup>.  "
         self.payload = {"title": " Field notes ", "blocks": [{"kind": "text", "text": self.body}],
                         "request_id": str(uuid4())}
@@ -64,7 +73,7 @@ class ArticleTests(unittest.TestCase):
 
     def test_collection_with_item_and_copy_gains_articles_on_startup(self):
         engine = create_engine(f"sqlite:///{self.path}")
-        tables = [table for table in SQLModel.metadata.sorted_tables if table.name not in ("article", "article_block")]
+        tables = [table for table in SQLModel.metadata.sorted_tables if not table.name.startswith("article")]
         SQLModel.metadata.create_all(engine, tables=tables)
         with Session(engine) as session:
             item = Item(item_type=ItemType(name="book"), titles=[Title(title_text="Existing book")],
@@ -142,26 +151,216 @@ class ArticleTests(unittest.TestCase):
             for invalid in ({"title": " "}, {"title": None}, {"text": None}, {"item_id": 0}):
                 self.assertEqual(client.patch("/articles/5", json=invalid).status_code, 422)
 
+    def test_gallery_creation_reopens_and_replays_in_a_fresh_collection(self):
+        Image.new("RGB", (2, 2), "red").save(self.media / "Front #1.png")
+        Image.new("RGB", (2, 2), "blue").save(self.media / "Back.png")
+        with open_collection(self.path) as client:
+            back, front = client.get("/media/").json()
+            entries = [{"path": front["path"], "caption": "Front\nBox wear"}, {"path": back["path"]}]
+            self.payload["blocks"].append({"kind": "gallery", "entries": entries})
+            response = client.post("/articles/", json=self.payload)
+            self.assertEqual(response.status_code, 201, response.text)
+            saved = response.json()
+            text, gallery = saved["blocks"]
+            self.assertEqual(gallery["entries"], [entries[0], {**entries[1], "caption": ""}])
+        with open_collection(self.path) as client:
+            address = f"/articles/{saved['id']}"
+            self.assertEqual(client.get(address).json(), saved)
+            self.assertEqual(client.post("/articles/", json=self.payload).json(), saved)
+            entries.reverse()
+            self.assertEqual(client.post("/articles/", json=self.payload).status_code, 409)
+            game = self.create_game(client, "Game")
+            edited = client.patch(address, json={"item_id": game, "gallery": entries}).json()
+            self.assertEqual([block["kind"] for block in edited["blocks"]], ["text", "item-link", "gallery"])
+            self.assertEqual(edited["blocks"][0], text)
+            self.assertEqual(edited["blocks"][2], {**gallery, "entries": gallery["entries"][::-1]})
+            for invalid_path in ("/media/missing.png", "/media/%2E%2E/Back.png", "https://example.com/Back.png"):
+                with self.subTest(path=invalid_path):
+                    invalid = {"title": "Invalid edit", "gallery": [{"path": invalid_path}]}
+                    response = client.patch(address, json=invalid)
+                    self.assertEqual(response.status_code, 422)
+                    self.assertEqual(response.json()["code"], "invalid_reference")
+                    self.assertEqual(client.get(address).json(), edited)
+            self.assertEqual(client.get(front["path"]).content, (self.media / "Front #1.png").read_bytes())
+
+    def test_clearing_a_shared_cover_and_gallery_uses_one_database_connection(self):
+        covers = self.media / "covers"
+        covers.mkdir()
+        image = BytesIO()
+        Image.new("RGB", (2, 2), "red").save(image, format="PNG")
+        with patch("app.media.COVERS_DIR", covers), open_collection(
+            self.path, pool_size=1, max_overflow=0, pool_timeout=0.1,
+        ) as client:
+            game = self.create_game(client, "Game")
+            item_url = f"/items/{game}"
+            cover = client.post(f"{item_url}/cover", files={"file": ("box.png", image.getvalue(), "image/png")})
+            path = cover.json()["cover_image_path"]
+            self.payload["blocks"].append({"kind": "gallery", "entries": [{"path": path}]})
+            article = client.post("/articles/", json=self.payload).json()
+            directory, name = path.rsplit("/", 1)
+            alias = f"{directory}/{name.upper()}"
+            response = client.patch(f"/articles/{article['id']}", json={"gallery": [{"path": alias}]})
+            self.assertEqual(response.status_code, 422, response.text)
+            self.assertEqual(client.patch(item_url, json={"cover_image_path": None}).status_code, 200)
+            self.assertEqual(client.get(path).status_code, 200)
+            # Older copy and item paths can have alternate casing. Preserve
+            # the original only on volumes where that spelling opens it.
+            self.assertEqual(client.patch(item_url, json={"cover_image_path": alias}).status_code, 200)
+            alias_opens_original = (covers / name.upper()).is_file()
+            self.assertEqual(client.patch(f"/articles/{article['id']}", json={"gallery": []}).status_code, 200)
+            self.assertEqual(client.get(path).status_code, 200 if alias_opens_original else 404)
+            self.assertEqual(client.patch(item_url, json={"cover_image_path": None}).status_code, 200)
+            self.assertEqual(client.get(path).status_code, 404)
+
+    def test_gallery_accepts_listed_mixed_case_import_and_preserves_the_file(self):
+        name = f"1-{'A' * 32}.PNG"
+        source = self.media / "copies" / name
+        Image.new("RGB", (2, 2), "blue").save(source)
+        original = source.read_bytes()
+        with open_collection(self.path) as client:
+            listed, = client.get("/media/").json()
+            path = listed["path"]
+            self.payload["blocks"].append({"kind": "gallery", "entries": [{"path": path}]})
+            response = client.post("/articles/", json=self.payload)
+            self.assertEqual(response.status_code, 201, response.text)
+            article = response.json()
+            self.assertEqual(article["blocks"][-1]["entries"][0]["path"], path)
+
+            # Older catalog records can contain a different spelling on a
+            # case-insensitive volume. Clearing one must preserve the import.
+            item_url = f"/items/{self.create_game(client, 'Game')}"
+            self.assertEqual(client.patch(item_url, json={"cover_image_path": path.lower()}).status_code, 200)
+            self.assertEqual(client.patch(item_url, json={"cover_image_path": None}).status_code, 200)
+            self.assertEqual(client.get(path).content, original)
+            self.assertEqual(client.patch(f"/articles/{article['id']}", json={"gallery": []}).status_code, 200)
+            self.assertEqual(client.get(path).content, original)
+
+    def test_upgrade_existing_article_with_link_and_keep_each_photo_until_its_last_reference(self):
+        with open_collection(self.path) as client:
+            game = self.create_game(client, "Game")
+            self.payload["blocks"].append({"kind": "item-link", "item_id": game})
+            saved = client.post("/articles/", json=self.payload).json()
+            photo_files = []
+            for name, color in (("front.png", "red"), ("back.png", "blue")):
+                image = BytesIO()
+                Image.new("RGB", (2, 2), color).save(image, format="PNG")
+                photo_files.append(("files", (name, image.getvalue(), "image/png")))
+            photos_address = f"/items/{game}/copies/with-photos"
+            draft = {"request_id": str(uuid4()), "descriptions": ["Copy front", "Copy back"]}
+            response = client.post(photos_address, data={"draft": json.dumps(draft)}, files=photo_files)
+            self.assertEqual(response.status_code, 200, response.text)
+            copy, = response.json()["owned_copies"]
+            front, back = copy["photos"]
+            entries = [{"path": photo["file_path"], "caption": caption}
+                       for photo, caption in [(back, "Gallery back"), (front, "Gallery front")]]
+            originals = [client.get(entry["path"]) for entry in entries]
+            for original in originals:
+                self.assertEqual(original.status_code, 200)
+
+        # Reproduce the 0.6 schema, which has the same article and copy tables.
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute(f"DROP TABLE {ArticleGalleryEntry.__tablename__}")
+        address = f"/articles/{saved['id']}"
+        with open_collection(self.path) as client:
+            self.assertEqual(client.get(address).json(), saved)
+            response = client.patch(address, json={"gallery": entries})
+            self.assertEqual(response.status_code, 200, response.text)
+            edited = response.json()
+            self.assertEqual(edited["id"], saved["id"])
+            self.assertEqual(edited["blocks"][:2], saved["blocks"])
+            self.assertEqual(edited["blocks"][2]["entries"], entries)
+
+        with open_collection(self.path) as client:
+            self.assertEqual(client.get(address).json(), edited)
+            self.assertEqual(client.patch(address, json={"gallery": entries}).json(), edited)
+            remaining = client.patch(address, json={"gallery": entries[:1]}).json()
+            self.assertEqual(remaining["blocks"], [*saved["blocks"], {**edited["blocks"][2], "entries": entries[:1]}])
+            remove_back = {"copy_id": copy["id"], "request_id": str(uuid4()),
+                           "changes": [{"id": back["id"], "file_path": back["file_path"], "remove": True}]}
+            response = client.post(photos_address, data={"draft": json.dumps(remove_back)})
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertEqual(response.json()["owned_copies"][0]["photos"], [front])
+            self.assertEqual(client.get(front["file_path"]).content, originals[1].content)
+            self.assertEqual(client.get(back["file_path"]).content, originals[0].content)
+            self.assertEqual(client.patch(address, json={"gallery": []}).json(), saved)
+            self.assertEqual(client.get(back["file_path"]).status_code, 404)
+            self.assertEqual(client.get(front["file_path"]).content, originals[1].content)
+
 
 class GalleryTests(unittest.TestCase):
     # Keep the gallery cases separate while reusing collection and item helpers.
     def setUp(self):
         ArticleTests.setUp(self)
-        self.media_root = self.path.parent / "media"
-        self.copies = self.media_root / "copies"
-        self.copies.mkdir(parents=True)
-        for name in ("app.media.MEDIA_DIR", "app.routers.media.MEDIA_DIR"):
-            self.enterContext(patch(name, self.media_root))
-        self.enterContext(patch("app.media.COPY_PHOTOS_DIR", self.copies))
+        self.copies = self.media / "copies"
 
     create_game = ArticleTests.create_game
+
+    def test_merge_migrates_local_gallery_and_accepts_its_draft_field(self):
+        entries = self.images()
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.executescript("""
+                CREATE TABLE article (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, request_id CHAR(32) UNIQUE);
+                CREATE TABLE article_block (id INTEGER PRIMARY KEY, article_id INTEGER REFERENCES article(id),
+                    position INTEGER NOT NULL, kind TEXT NOT NULL, text TEXT NOT NULL, item_id INTEGER,
+                    UNIQUE(article_id, position));
+                CREATE TABLE gallery_entry (id INTEGER PRIMARY KEY, block_id INTEGER REFERENCES article_block(id),
+                    position INTEGER NOT NULL, file_path TEXT NOT NULL, caption TEXT NOT NULL,
+                    UNIQUE(block_id, position));
+                INSERT INTO article VALUES (50, 'Saved locally', '0123456789abcdef0123456789abcdef');
+                INSERT INTO article_block VALUES (80, 50, 0, 'text', 'Original text', NULL);
+                INSERT INTO article_block VALUES (81, 50, 1, 'item-link', '', 999);
+                INSERT INTO article_block VALUES (82, 50, 2, 'gallery', '', NULL);
+            """)
+            for position, entry in enumerate(entries):
+                db.execute("INSERT INTO gallery_entry VALUES (?, 82, ?, ?, ?)",
+                           (position + 1, position, entry["path"], entry["caption"]))
+        with open_collection(self.path) as client:
+            saved = client.get("/articles/50").json()
+            self.assertEqual(saved, {"id": 50, "title": "Saved locally", "blocks": [
+                {"id": 80, "kind": "text", "text": "Original text"},
+                {"id": 81, "kind": "item-link", "item_id": 999, "item_title": None},
+                {"id": 82, "kind": "gallery", "entries": entries}]})
+            for entry in entries:
+                self.assertEqual(client.get(entry["path"]).status_code, 200)
+            # A retry from a browser with the old draft shape remains valid.
+            legacy_entries = [{"file_path": entry["path"], "caption": entry["caption"]} for entry in entries]
+            retried = client.post("/articles/", json={
+                "request_id": "0123456789abcdef0123456789abcdef", "title": "Saved locally", "blocks": [
+                    {"kind": "text", "text": "Original text"}, {"kind": "item-link", "item_id": 999},
+                    {"kind": "gallery", "entries": legacy_entries}],
+            })
+            self.assertEqual(retried.status_code, 201, retried.text)
+            self.assertEqual(retried.json(), saved)
+            response = client.patch("/articles/50", json={"gallery": legacy_entries})
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertEqual(response.json(), saved)
+            legacy_create = {"request_id": str(uuid4()), "title": "Old browser draft", "blocks": [
+                {"kind": "text", "text": ""}, {"kind": "gallery", "entries": legacy_entries}]}
+            created = client.post("/articles/", json=legacy_create)
+            self.assertEqual(created.status_code, 201, created.text)
+            self.assertEqual(client.post("/articles/", json=legacy_create).json(), created.json())
+        with open_collection(self.path) as client:
+            self.assertEqual(client.get("/articles/50").json(), saved)
+            # Cleanup consults migrated galleries when the final copy is gone.
+            from app.media import remove_unused_images
+            engine = create_engine(f"sqlite:///{self.path}")
+            try:
+                with Session(engine) as session:
+                    remove_unused_images(session, [entry["path"] for entry in entries])
+            finally:
+                engine.dispose()
+            for entry in entries:
+                self.assertEqual(client.get(entry["path"]).status_code, 200)
+        with closing(sqlite3.connect(self.path)) as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM article_gallery_entry WHERE block_id = 82").fetchone()[0], 2)
+            self.assertEqual(db.execute("SELECT name FROM sqlite_master WHERE name = 'gallery_entry'").fetchall(), [])
 
     def images(self):
         files = []
         for index, color in enumerate(("red", "blue"), 1):
             path = self.copies / f"1-{index:032x}.png"
             Image.new("RGB", (16, 16), color).save(path)
-            files.append({"file_path": f"/media/copies/{path.name}", "caption": f" {color}\ncaption "})
+            files.append({"path": f"/media/copies/{path.name}", "caption": f" {color}\ncaption "})
         return files
 
     def check_gallery_round_trip(self):
@@ -181,7 +380,7 @@ class GalleryTests(unittest.TestCase):
             # Invalid references roll back the whole edit and never delete valid files.
             for path in ("https://example.com/image.png", "/media/../outside.png", "/media/copies/missing.png",
                          "/media/copies/%2e%2e/secret.png", "/media/copies\\outside.png", "/media/.hidden.png"):
-                response = client.patch(address, json={"title": "Invalid", "gallery": [{"file_path": path}]})
+                response = client.patch(address, json={"title": "Invalid", "gallery": [{"path": path}]})
                 self.assertEqual(response.status_code, 422, response.text)
                 self.assertEqual(client.get(address).json(), saved)
             self.assertEqual(client.patch(address, json={"gallery": None}).status_code, 422)
@@ -241,18 +440,18 @@ class GalleryTests(unittest.TestCase):
             copy = response.json()["owned_copies"][0]
             front, back = copy["photos"]
             payload = {**self.payload, "blocks": [*self.payload["blocks"], {"kind": "gallery", "entries": [
-                {"file_path": photo["file_path"], "caption": photo["description"]} for photo in (front, back)]}]}
+                {"path": photo["file_path"], "caption": photo["description"]} for photo in (front, back)]}]}
             response = client.post("/articles/", json=payload)
             self.assertEqual(response.status_code, 201, response.text)
             saved = response.json()
             self.assertEqual(client.post("/articles/", json=payload).json(), saved)
             self.assertEqual(len(client.get("/articles/").json()), 1)
             self.assertEqual(client.post("/articles/", json={**payload, "title": "Different"}).status_code, 409)
-            client.patch(f"/articles/{saved['id']}", json={"gallery": [{"file_path": back["file_path"], "caption": "Back"}]})
+            client.patch(f"/articles/{saved['id']}", json={"gallery": [{"path": back["file_path"], "caption": "Back"}]})
             self.assertTrue((self.copies / Path(front["file_path"]).name).is_file())
             self.assertEqual(client.delete(f"/items/{item}/copies/{copy['id']}").status_code, 200)
             self.assertFalse((self.copies / Path(front["file_path"]).name).exists())
             self.assertTrue((self.copies / Path(back["file_path"]).name).is_file())
         with open_collection(self.path) as client:
             self.assertEqual(client.get(f"/articles/{saved['id']}").json()["blocks"][-1]["entries"], [
-                {"file_path": back["file_path"], "caption": "Back"}])
+                {"path": back["file_path"], "caption": "Back"}])
