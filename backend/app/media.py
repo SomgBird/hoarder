@@ -3,6 +3,7 @@ from io import BytesIO
 import logging
 from pathlib import Path
 import re
+from urllib.parse import quote, unquote
 from uuid import uuid4
 import warnings
 
@@ -12,14 +13,32 @@ from sqlmodel import Session, select
 
 from app.config import (
     ALLOWED_IMAGE_TYPES, COVERS_DIR, COVERS_URL_PREFIX, COPY_PHOTOS_DIR, COPY_PHOTOS_URL_PREFIX,
-    ICONS_DIR, ICONS_URL_PREFIX, MAX_COVER_PIXELS, MEDIA_URL_PREFIX,
+    ICONS_DIR, ICONS_URL_PREFIX, MAX_COVER_PIXELS, MEDIA_DIR, MEDIA_URL_PREFIX,
 )
-from app.db.models import CopyPhoto, Item
-from app.errors import AppError
+from app.db.models import CopyPhoto, GalleryEntry, Item
+from app.errors import AppError, InvalidReferenceError
 
 logger = logging.getLogger(__name__)
 IMAGE_FILENAME = r"\d+-[0-9a-f]{32}\.(jpg|png|webp|ico)"
 ICON_SIZES = [(16, 16), (32, 32), (64, 64)]
+IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".ico", ".gif", ".bmp", ".svg", ".avif"}
+
+
+def require_collection_image(path: str) -> None:
+    """Accept only canonical URLs of visible image files inside the media library."""
+    relative = unquote(path.removeprefix(f"{MEDIA_URL_PREFIX}/"))
+    parts = relative.split("/")
+    source = MEDIA_DIR.joinpath(*parts)
+    valid = (path == f"{MEDIA_URL_PREFIX}/{quote(relative, safe='/')}"
+             and all(part and not part.startswith(".") and ":" not in part and "\\" not in part for part in parts)
+             and source.suffix.lower() in IMAGE_EXTENSIONS)
+    try:
+        valid = (valid and source.resolve().is_relative_to(MEDIA_DIR.resolve()) and source.is_file()
+                 and not any(parent.is_symlink() for parent in (source, *source.parents) if parent != MEDIA_DIR))
+    except (OSError, ValueError):
+        valid = False
+    if not valid:
+        raise InvalidReferenceError("image", path, "This collection image is unavailable. Choose another image.")
 
 
 def store_cover(item_id: int, content: bytes, content_type: str | None) -> str:
@@ -113,7 +132,7 @@ def _image_location(path: str | None) -> Path | None:
 
 
 def remove_unused_image(session: Session, path: str | None) -> None:
-    """Never delete arbitrary user paths or an image still used by an item or photo."""
+    """Never delete arbitrary user paths or an image still referenced in the collection."""
     if path and not path.startswith("/"):
         path = f"{MEDIA_URL_PREFIX}/{path}"
     source = _image_location(path)
@@ -123,6 +142,8 @@ def remove_unused_image(session: Session, path: str | None) -> None:
     if session.exec(select(Item.id).where(or_(Item.cover_image_path.in_(aliases), Item.icon_image_path.in_(aliases))).limit(1)).first() is not None:
         return
     if session.exec(select(CopyPhoto.id).where(CopyPhoto.file_path.in_(aliases)).limit(1)).first() is not None:
+        return
+    if session.exec(select(GalleryEntry.id).where(GalleryEntry.file_path.in_(aliases)).limit(1)).first() is not None:
         return
     try:
         source.unlink(missing_ok=True)

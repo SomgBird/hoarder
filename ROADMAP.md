@@ -111,9 +111,9 @@ Version 0.4 delivered the display controls and Help system. The remaining ideas 
 
 **Use collection images on a page**
 
-- [ ] Add a gallery to an existing article’s block sequence and reopen it alongside the original text and link. Show existing collection images in the picker so a copy photo can be reused.
-- [ ] Add multiple images and save their display order and captions. Reopen the article and display the gallery in that order.
-- [ ] Remove one gallery entry while retaining the source copy's photo. If a copy attachment is removed first, preserve the file while a gallery still uses it.
+- [x] Add a gallery to an existing article’s block sequence and reopen it alongside the original text and link. Show existing collection images in the picker so a copy photo can be reused.
+- [x] Add multiple images and save their display order and captions. Reopen the article and display the gallery in that order.
+- [x] Remove one gallery entry while retaining the source copy's photo. If a copy attachment is removed first, preserve the file while a gallery still uses it.
 - [ ] **Release demo.** Photograph a game's front and back, add both to an article and reload. Remove the front from the gallery and the back from the copy. Open each photo from its surviving location.
 
 ## 0.8 Franchise pages

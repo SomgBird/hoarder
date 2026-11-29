@@ -8,9 +8,9 @@ from app.database import get_session
 from app.db.models import CopyPhoto
 from app.db.schemas import MediaFileRead
 from app.db.schemas.media import MediaCopyPhotoRead
+from app.media import IMAGE_EXTENSIONS
 
 router = APIRouter(prefix=MEDIA_URL_PREFIX, tags=["media"])
-IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".ico", ".gif", ".bmp", ".svg", ".avif"}
 
 
 @router.get("/", response_model=list[MediaFileRead])

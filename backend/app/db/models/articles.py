@@ -26,3 +26,18 @@ class ArticleBlock(SQLModel, table=True):
     text: str = ""
     # Item numbers are never reassigned. Keep the address when its item is deleted.
     item_id: int | None = None
+    entries: list["GalleryEntry"] = Relationship(
+        sa_relationship_kwargs={"order_by": "GalleryEntry.position", "cascade": "all, delete-orphan"}
+    )
+
+
+class GalleryEntry(SQLModel, table=True):
+    __tablename__ = "gallery_entry"
+    __table_args__ = (UniqueConstraint("block_id", "position"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    block_id: int = Field(foreign_key="article_block.id", ondelete="CASCADE")
+    position: int
+    # Reference the original file independently of its copy attachment.
+    file_path: str = Field(index=True)
+    caption: str = ""

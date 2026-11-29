@@ -3,6 +3,7 @@ import { articleService, type ArticleRead } from "@services/articleService";
 import { ApiError } from "@services/client";
 import { ErrorPage } from "./ErrorPage";
 import { ExplorerLink } from "../ExplorerLink";
+import { ArticleGallery } from "./ArticleGallery";
 import styles from "./ExplorerMessage.module.css";
 
 export function ArticlePage({ id }: { id: number }) {
@@ -29,6 +30,7 @@ export function ArticlePage({ id }: { id: number }) {
     <h1>{article.title}</h1>
     {article.blocks.map((block) => {
       if (block.kind === "text") return <p key={block.id}>{block.text}</p>;
+      if (block.kind === "gallery") return <ArticleGallery key={block.id} entries={block.entries} />;
       if (block.item_title === null) return <p key={block.id}>Item #{block.item_id} is unavailable.</p>;
       return <p key={block.id}><ExplorerLink to={{ page: "item", id: block.item_id }}>
         {block.item_title}

@@ -487,7 +487,7 @@ export interface components {
         /** ArticleCreate */
         ArticleCreate: {
             /** Blocks */
-            blocks: (components["schemas"]["TextBlockCreate"] | components["schemas"]["ItemLinkCreate"])[];
+            blocks: (components["schemas"]["TextBlockCreate"] | components["schemas"]["ItemLinkCreate"] | components["schemas"]["GalleryCreate"])[];
             /**
              * Request Id
              * Format: uuid
@@ -499,7 +499,7 @@ export interface components {
         /** ArticleRead */
         ArticleRead: {
             /** Blocks */
-            blocks: (components["schemas"]["TextBlockRead"] | components["schemas"]["ItemLinkRead"])[];
+            blocks: (components["schemas"]["TextBlockRead"] | components["schemas"]["ItemLinkRead"] | components["schemas"]["GalleryRead"])[];
             /** Id */
             id: number;
             /** Title */
@@ -514,6 +514,11 @@ export interface components {
         };
         /** ArticleUpdate */
         ArticleUpdate: {
+            /**
+             * Gallery
+             * @description Omit to keep the gallery; an empty list removes it.
+             */
+            gallery?: components["schemas"]["GalleryEntryWrite"][];
             /**
              * Item Id
              * @description Omit to keep the link, null to remove it.
@@ -815,6 +820,45 @@ export interface components {
             name: string;
             /** Parent Franchise Id */
             parent_franchise_id: number | null;
+        };
+        /** GalleryCreate */
+        GalleryCreate: {
+            /** Entries */
+            entries: components["schemas"]["GalleryEntryWrite"][];
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "gallery";
+        };
+        /** GalleryEntryRead */
+        GalleryEntryRead: {
+            /** Caption */
+            caption: string;
+            /** File Path */
+            file_path: string;
+        };
+        /** GalleryEntryWrite */
+        GalleryEntryWrite: {
+            /**
+             * Caption
+             * @default
+             */
+            caption?: string;
+            /** File Path */
+            file_path: string;
+        };
+        /** GalleryRead */
+        GalleryRead: {
+            /** Entries */
+            entries: components["schemas"]["GalleryEntryRead"][];
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "gallery";
         };
         /** GameDetailsCreate */
         GameDetailsCreate: {
