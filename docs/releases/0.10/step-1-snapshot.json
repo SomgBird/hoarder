@@ -1,0 +1,111 @@
+{
+  "items": [
+    {
+      "release_date": null,
+      "cover_image_path": "/media/covers/1-dc54b497cdd1490b9b8cd5fb996b8769.png",
+      "icon_image_path": "/media/icons/1-64256ff1e1ee4bd5870e0599a1bc04bb.ico",
+      "is_owned": false,
+      "description": "A fictional coastal exploration game for the disposable 0.10 demo.",
+      "id": 1,
+      "page_layout": null,
+      "item_type": {
+        "id": 2,
+        "name": "game",
+        "description": "Video game"
+      },
+      "format": null,
+      "selected_language": null,
+      "titles": [
+        {
+          "id": 1,
+          "title_text": "Harbor Routes",
+          "short_text": null,
+          "language": {
+            "id": 37,
+            "code": "en",
+            "name": "English"
+          }
+        }
+      ],
+      "languages": [],
+      "genres": [],
+      "franchises": [
+        {
+          "id": 1,
+          "name": "Harbor Routes",
+          "description": null,
+          "parent_franchise_id": null
+        }
+      ],
+      "tags": [],
+      "barcodes": [],
+      "owned_copies": [],
+      "author_credits": [],
+      "company_credits": [],
+      "details": {
+        "type_name": "game",
+        "game_platform": {
+          "id": 1,
+          "name": "PC",
+          "short_name": "PC",
+          "description": null
+        }
+      },
+      "display_title": "Harbor Routes"
+    },
+    {
+      "release_date": null,
+      "cover_image_path": "/media/covers/2-e45a3925bb36460f87a8f1056e69538f.png",
+      "icon_image_path": "/media/icons/2-37961aff901947eda38e2c5cbc9ad49a.ico",
+      "is_owned": false,
+      "description": "A fictional illustrated companion to the Harbor Routes game.",
+      "id": 2,
+      "page_layout": null,
+      "item_type": {
+        "id": 1,
+        "name": "book",
+        "description": "Book"
+      },
+      "format": null,
+      "selected_language": null,
+      "titles": [
+        {
+          "id": 2,
+          "title_text": "Harbor Routes: Field Guide",
+          "short_text": null,
+          "language": {
+            "id": 37,
+            "code": "en",
+            "name": "English"
+          }
+        }
+      ],
+      "languages": [],
+      "genres": [],
+      "franchises": [
+        {
+          "id": 1,
+          "name": "Harbor Routes",
+          "description": null,
+          "parent_franchise_id": null
+        }
+      ],
+      "tags": [],
+      "barcodes": [],
+      "owned_copies": [],
+      "author_credits": [],
+      "company_credits": [],
+      "details": {
+        "type_name": "book",
+        "page_count": 224
+      },
+      "display_title": "Harbor Routes: Field Guide"
+    }
+  ],
+  "media_sha256": {
+    "/media/covers/1-dc54b497cdd1490b9b8cd5fb996b8769.png": "5d7da9318dabca5c07ff8bb6b7ec8180670ea787b843a52ad40615c78a4b48bc",
+    "/media/icons/1-64256ff1e1ee4bd5870e0599a1bc04bb.ico": "1af54a12b2bcef1f97a861e9824b24f5e2f3e946fb133a9ab86f27a9158c4c55",
+    "/media/covers/2-e45a3925bb36460f87a8f1056e69538f.png": "ab94a56e211d5d7c4017736a024da959bfd8418cd1aefcb4932e37cfe4644b57",
+    "/media/icons/2-37961aff901947eda38e2c5cbc9ad49a.ico": "470856a11f8df63cc1c215a2b0f84db1a68a531be8dbe908b98a4d6235287128"
+  }
+}

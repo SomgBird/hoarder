@@ -2,7 +2,7 @@
 
 Hoarder is a personal catalog for games, books and collectibles, with a Windows 95-style interface.
 
-Pre-alpha **0.9** adds standalone custom pages, repeated text/gallery/link blocks, and item layouts with live catalog sections, a preview and per-item themes. The next milestone is the complete collection-and-exhibit walkthrough in 0.10.
+Pre-alpha **0.10** completes the collection-and-exhibit walkthrough: catalog games and books, document individual copies, and connect illustrated articles, franchise pages and custom exhibits. Saved links, photos, layouts and themes survive restart, including on an upgraded older collection. [Release evidence](docs/releases/0.10/README.md) records the walkthrough and final checks. The next task is choosing the first post-pre-alpha collector outcome.
 
 - [Current plan and agent handoff](PLAN.md) — the next task, its acceptance checks and where to resume.
 - [Pre-alpha roadmap](ROADMAP.md) — planned releases, the vertical-slice demo and proposed features.

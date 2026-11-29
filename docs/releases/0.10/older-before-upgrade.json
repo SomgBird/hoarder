@@ -1,0 +1,46 @@
+{
+  "source_revision": "9f08747",
+  "address": "collection://item/1",
+  "item": {
+    "release_date": null,
+    "cover_image_path": "/media/covers/1-33952135bee04739954d5c44f52435fe.png",
+    "icon_image_path": null,
+    "is_owned": false,
+    "description": "Disposable collection created with the actual 0.8 backend.",
+    "id": 1,
+    "item_type": {
+      "id": 1,
+      "name": "book",
+      "description": "Book"
+    },
+    "format": null,
+    "selected_language": null,
+    "titles": [
+      {
+        "id": 1,
+        "title_text": "Harbor Routes: Legacy Atlas",
+        "short_text": null,
+        "language": {
+          "id": 37,
+          "code": "en",
+          "name": "English"
+        }
+      }
+    ],
+    "languages": [],
+    "genres": [],
+    "franchises": [],
+    "tags": [],
+    "barcodes": [],
+    "owned_copies": [],
+    "author_credits": [],
+    "company_credits": [],
+    "details": {
+      "type_name": "book",
+      "page_count": 176
+    },
+    "display_title": "Harbor Routes: Legacy Atlas"
+  },
+  "original_ownership": false,
+  "cover_sha256": "ab94a56e211d5d7c4017736a024da959bfd8418cd1aefcb4932e37cfe4644b57"
+}

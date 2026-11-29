@@ -1,0 +1,281 @@
+{
+  "exhibit": {
+    "id": 1,
+    "title": "Harbor Routes: Collection exhibit",
+    "blocks": [
+      {
+        "id": "6edc7faa-782a-4efb-8653-1029e8edffef",
+        "kind": "gallery",
+        "entries": [
+          {
+            "path": "/media/covers/1-dc54b497cdd1490b9b8cd5fb996b8769.png",
+            "caption": "Harbor Routes PC game cover."
+          },
+          {
+            "path": "/media/copies/1-be3114792e0b43ef8d702431b4cb5a05.png",
+            "caption": "Copy #1 - worn lower-left box corner."
+          }
+        ]
+      },
+      {
+        "id": "60494fb2-ddca-4d15-abbb-3d0a483b1437",
+        "kind": "text",
+        "text": "Explore Harbor Routes through its PC game, companion field guide and individual game copies.\n\nThe copy-notes article documents condition, while the franchise page connects the game and book."
+      },
+      {
+        "id": "da13e6df-f33a-468e-8e2d-200352c3e339",
+        "kind": "link",
+        "target_kind": "article",
+        "target_id": 1,
+        "target_title": "Harbor Routes: Copy notes"
+      },
+      {
+        "id": "b6baba31-c1a6-4847-83b6-328719150610",
+        "kind": "link",
+        "target_kind": "franchise",
+        "target_id": 1,
+        "target_title": "Harbor Routes"
+      }
+    ]
+  },
+  "authored_custom_pages": [
+    {
+      "id": 1,
+      "title": "Harbor Routes: Collection exhibit"
+    }
+  ],
+  "items": [
+    {
+      "release_date": null,
+      "cover_image_path": "/media/covers/1-dc54b497cdd1490b9b8cd5fb996b8769.png",
+      "icon_image_path": "/media/icons/1-64256ff1e1ee4bd5870e0599a1bc04bb.ico",
+      "is_owned": false,
+      "description": "A fictional coastal exploration game for the disposable 0.10 demo.",
+      "id": 1,
+      "page_layout": null,
+      "item_type": {
+        "id": 2,
+        "name": "game",
+        "description": "Video game"
+      },
+      "format": null,
+      "selected_language": null,
+      "titles": [
+        {
+          "id": 1,
+          "title_text": "Harbor Routes",
+          "short_text": null,
+          "language": {
+            "id": 37,
+            "code": "en",
+            "name": "English"
+          }
+        }
+      ],
+      "languages": [],
+      "genres": [],
+      "franchises": [
+        {
+          "id": 1,
+          "name": "Harbor Routes",
+          "description": null,
+          "parent_franchise_id": null
+        }
+      ],
+      "tags": [],
+      "barcodes": [],
+      "owned_copies": [
+        {
+          "id": 1,
+          "notes": "Demo copy A - boxed edition.",
+          "condition": {
+            "condition_type": {
+              "id": 4,
+              "name": "Good",
+              "description": "Normal signs of use"
+            },
+            "notes": "Worn box: split at the lower-left corner."
+          },
+          "photos": [
+            {
+              "id": 1,
+              "file_path": "/media/copies/1-be3114792e0b43ef8d702431b4cb5a05.png",
+              "name": "worn-box.png",
+              "description": "Split lower-left box corner (disposable demo image)."
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "notes": "Demo copy B - spare copy.",
+          "condition": {
+            "condition_type": {
+              "id": 3,
+              "name": "Very Good",
+              "description": "Minor wear"
+            },
+            "notes": null
+          },
+          "photos": []
+        }
+      ],
+      "author_credits": [],
+      "company_credits": [],
+      "details": {
+        "type_name": "game",
+        "game_platform": {
+          "id": 1,
+          "name": "PC",
+          "short_name": "PC",
+          "description": null
+        }
+      },
+      "display_title": "Harbor Routes"
+    },
+    {
+      "release_date": null,
+      "cover_image_path": "/media/covers/2-e45a3925bb36460f87a8f1056e69538f.png",
+      "icon_image_path": "/media/icons/2-37961aff901947eda38e2c5cbc9ad49a.ico",
+      "is_owned": false,
+      "description": "A fictional illustrated companion to the Harbor Routes game.",
+      "id": 2,
+      "page_layout": {
+        "theme": "paper",
+        "blocks": [
+          {
+            "id": "4d207dea-89f6-46a3-8571-a80a86135277",
+            "kind": "section",
+            "section": "info",
+            "column": "main"
+          },
+          {
+            "id": "113fb7bf-ecad-4f1a-b30e-f21e609cf2b2",
+            "kind": "section",
+            "section": "copies",
+            "column": "main"
+          },
+          {
+            "id": "22993f00-3e47-4db0-8f21-b6b35f4b585e",
+            "kind": "text",
+            "text": "Collector note\nRead this field guide alongside the PC game. Keep the illustrated pages with the boxed edition.",
+            "column": "main"
+          },
+          {
+            "id": "cd53b9dc-7e2c-4e28-918d-186458d9da08",
+            "kind": "section",
+            "section": "description",
+            "column": "main"
+          },
+          {
+            "id": "3fbffb5a-392a-4a1f-8aa9-09e17a3af29c",
+            "kind": "section",
+            "section": "cover",
+            "column": "sidebar"
+          },
+          {
+            "id": "21369dec-9651-4a6e-aec0-cc6f11749441",
+            "kind": "section",
+            "section": "languages",
+            "column": "sidebar"
+          },
+          {
+            "id": "cb3a64eb-e7d7-4589-8577-2b3ee9a308cf",
+            "kind": "section",
+            "section": "barcodes",
+            "column": "sidebar"
+          }
+        ]
+      },
+      "item_type": {
+        "id": 1,
+        "name": "book",
+        "description": "Book"
+      },
+      "format": null,
+      "selected_language": null,
+      "titles": [
+        {
+          "id": 2,
+          "title_text": "Harbor Routes: Field Guide",
+          "short_text": null,
+          "language": {
+            "id": 37,
+            "code": "en",
+            "name": "English"
+          }
+        }
+      ],
+      "languages": [],
+      "genres": [],
+      "franchises": [
+        {
+          "id": 1,
+          "name": "Harbor Routes",
+          "description": null,
+          "parent_franchise_id": null
+        }
+      ],
+      "tags": [],
+      "barcodes": [],
+      "owned_copies": [],
+      "author_credits": [],
+      "company_credits": [],
+      "details": {
+        "type_name": "book",
+        "page_count": 224
+      },
+      "display_title": "Harbor Routes: Field Guide"
+    }
+  ],
+  "article": {
+    "id": 1,
+    "title": "Harbor Routes: Copy notes",
+    "blocks": [
+      {
+        "id": 1,
+        "kind": "text",
+        "text": "Harbor Routes is represented here by a PC game and its illustrated field guide.\n\nCopy #1 has a split at the lower-left box corner. The shared image records that detail; copy #2 is graded Very Good."
+      },
+      {
+        "id": 2,
+        "kind": "item-link",
+        "item_id": 1,
+        "item_title": "Harbor Routes"
+      },
+      {
+        "id": 3,
+        "kind": "gallery",
+        "entries": [
+          {
+            "path": "/media/copies/1-be3114792e0b43ef8d702431b4cb5a05.png",
+            "caption": "Copy #1 - split lower-left box corner. Shared with the copy record."
+          }
+        ]
+      }
+    ]
+  },
+  "franchise": {
+    "id": 1,
+    "title": "Harbor Routes",
+    "introduction": "Harbor Routes brings together a coastal exploration game and its illustrated field guide.\n\nThis collection pairs the PC release with the companion book, with copy notes documenting the condition of each game copy.",
+    "members": [
+      {
+        "id": 1,
+        "title": "Harbor Routes",
+        "item_type": "game"
+      },
+      {
+        "id": 2,
+        "title": "Harbor Routes: Field Guide",
+        "item_type": "book"
+      }
+    ]
+  },
+  "media_sha256": {
+    "/media/covers/1-dc54b497cdd1490b9b8cd5fb996b8769.png": "5d7da9318dabca5c07ff8bb6b7ec8180670ea787b843a52ad40615c78a4b48bc",
+    "/media/icons/1-64256ff1e1ee4bd5870e0599a1bc04bb.ico": "1af54a12b2bcef1f97a861e9824b24f5e2f3e946fb133a9ab86f27a9158c4c55",
+    "/media/covers/2-e45a3925bb36460f87a8f1056e69538f.png": "ab94a56e211d5d7c4017736a024da959bfd8418cd1aefcb4932e37cfe4644b57",
+    "/media/icons/2-37961aff901947eda38e2c5cbc9ad49a.ico": "470856a11f8df63cc1c215a2b0f84db1a68a531be8dbe908b98a4d6235287128",
+    "/media/copies/1-be3114792e0b43ef8d702431b4cb5a05.png": "4f2dac5dabe8eb2baf03ea912d0022072d072e7d4b1e9568a74dd48974e8feeb"
+  }
+}
