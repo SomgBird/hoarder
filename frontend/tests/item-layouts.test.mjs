@@ -71,6 +71,8 @@ test("older item pages keep their original sections and columns without introduc
   assert.deepEqual(order(), ["info", "description", "copies"]);
   assert.deepEqual([...view().querySelector(".right_column").children].map((node) => node.dataset.pageBlock), ["cover", "languages", "barcodes"]);
   assert.match(view().textContent, /320/);
+  assert.deepEqual([...view().querySelector('[data-page-block="languages"] tbody tr').children]
+    .map((cell) => cell.textContent), ["Russian", "✓", "✓", ""]);
   assert.equal(view().querySelector('img[alt="Original title"]').getAttribute("src").endsWith("/media/covers/cover.png"), true);
   await openEditor(); await click(button("Save"));
   assert.equal(writes.length, 1); assert.equal("page_layout" in writes[0], false);
@@ -153,4 +155,26 @@ test("new items can save a chosen layout and authored text with their first cata
   assert.equal(writes[0].page_layout.theme, "midnight");
   assert.equal(writes[0].page_layout.blocks.filter((block) => block.kind === "section").length, 6);
   assert.equal(saved.page_layout.blocks.find((block) => block.kind === "text").text, "New note");
+});
+
+test("moving a block between columns retains keyboard focus and allows another keyboard move", async () => {
+  await render("/page-editor?itemId=42"); await layoutTab();
+  const original = blocks()[1].querySelector('[role="group"]');
+  const id = original.dataset.blockId;
+  await act(async () => button("Move to side column", blocks()[1]).focus());
+  await click(button("Move to side column", blocks()[1]));
+  await act(async () => { await new Promise((resolve) => window.requestAnimationFrame(resolve)); });
+  assert.equal(document.activeElement.dataset.blockId, id);
+  assert.ok(editorColumn("sidebar").contains(document.activeElement));
+  await act(async () => document.activeElement.dispatchEvent(new KeyboardEvent("keydown", {
+    key: "ArrowUp", altKey: true, bubbles: true, cancelable: true,
+  })));
+  assert.equal(blocks("sidebar").at(-2).querySelector('[role="group"]').dataset.blockId, id);
+  await click(button("Move to main column", blocks("sidebar").at(-2)));
+  await act(async () => { await new Promise((resolve) => window.requestAnimationFrame(resolve)); });
+  assert.equal(document.activeElement.dataset.blockId, id);
+  assert.ok(blocks().at(-1).contains(document.activeElement));
+  await click(button("Save"));
+  assert.deepEqual(order(), ["info", "copies", "description"]);
+  assert.equal(item.page_layout.blocks.find((block) => block.id === id).column, "main");
 });

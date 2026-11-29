@@ -51,7 +51,7 @@ function ItemView({ item, layout = item.page_layout }: Props) {
     languages: item.languages.length > 0 ? <><h2>Languages</h2>{hasLanguageFlags ? <table>
       <thead><tr><th></th><th>UI</th><th>Text</th><th>Voice</th></tr></thead><tbody>
         {item.languages.map(({ language, ui, text, voice }) => <tr key={language.id}>
-          <td>{language.name}</td><td>{ui ? "?" : ""}</td><td>{text ? "?" : ""}</td><td>{voice ? "?" : ""}</td>
+          <td>{language.name}</td><td>{ui ? "✓" : ""}</td><td>{text ? "✓" : ""}</td><td>{voice ? "✓" : ""}</td>
         </tr>)}
       </tbody></table> : <ul>{item.languages.map(({ language }) => <li key={language.id}>{language.name}</li>)}</ul>}</> : null,
     barcodes: item.barcodes.length > 0 ? <><h2>Barcodes</h2><ul>
