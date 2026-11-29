@@ -2,6 +2,8 @@
 
 # Import every table so SQLModel metadata and string relationships are registered.
 from .articles import Article, ArticleBlock, ArticleGalleryEntry
+from .custom_pages import CustomPage, CustomPageBlock, CustomPageGalleryEntry
+from .item_layouts import ItemLayout, ItemLayoutBlock, ItemLayoutGalleryEntry
 from .links import (
     ItemLanguageLink,
     ItemFranchiseLink,
@@ -57,6 +59,12 @@ from .ownership import (
 
 __all__ = [
     "Article",
+    "CustomPage",
+    "ItemLayout",
+    "ItemLayoutBlock",
+    "ItemLayoutGalleryEntry",
+    "CustomPageBlock",
+    "CustomPageGalleryEntry",
     "ArticleBlock",
     "ArticleGalleryEntry",
     "Author",

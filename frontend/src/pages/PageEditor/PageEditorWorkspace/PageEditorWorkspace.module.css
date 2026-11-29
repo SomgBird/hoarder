@@ -83,6 +83,8 @@
 .statusbar { padding: 3px 7px; border: 1px solid var(--r95-color-borderLightest); border-top-color: var(--r95-color-borderDark); border-left-color: var(--r95-color-borderDark); }
 .notice { padding: 6px 8px 0; max-height: 8em; overflow: auto; }
 .notice ul { margin: 4px 0; }
+.layoutPreview { min-width: 0; border: 2px inset var(--r95-color-borderDark); }
+.layoutPreview h1 { margin: 0.6em 15px; }
 .error { margin: 4px 0; }
 
 @container (max-width: 565px) {

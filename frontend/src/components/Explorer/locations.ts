@@ -1,4 +1,4 @@
-export const RECORD_PAGES = ["item", "article", "franchise"] as const;
+export const RECORD_PAGES = ["item", "article", "franchise", "custom"] as const;
 export type RecordPage = (typeof RECORD_PAGES)[number];
 
 export type ExplorerLocation =
@@ -11,7 +11,7 @@ export function toUrl(loc: ExplorerLocation): string {
   switch (loc.page) {
     case "home": return "collection://home";
     case "pages": return "collection://pages";
-    case "item": case "article": case "franchise": return `collection://${loc.page}/${loc.id}`;
+    case "item": case "article": case "franchise": case "custom": return `collection://${loc.page}/${loc.id}`;
     case "error": return loc.url;
   }
 }
@@ -20,7 +20,7 @@ export function collectionPath(loc: ExplorerLocation): string {
   switch (loc.page) {
     case "home": return "/collection-view";
     case "pages": return "/collection-view?page=pages";
-    case "item": case "article": case "franchise": return `/collection-view?${loc.page}Id=${loc.id}`;
+    case "item": case "article": case "franchise": case "custom": return `/collection-view?${loc.page}Id=${loc.id}`;
     case "error": return `/collection-view?${new URLSearchParams({ address: loc.url })}`;
   }
 }

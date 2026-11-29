@@ -2,13 +2,13 @@
 
 Pre-alpha ends when a collector can catalog a game and a book from the same franchise, document individual copies, and build an illustrated exhibit that connects their items and authored pages. The exhibit must still work after restarting Hoarder. The owner chose this collection and authoring workflow on 2026-11-21. Marketplace tracking comes later.
 
-[0.8 Franchise pages](#08-franchise-pages) is complete. The next release is [0.9 Custom pages and item layouts](#09-custom-pages-and-item-layouts). [PLAN.md](PLAN.md) holds the active task and handoff. Checked boxes record implemented features. For new work, check a box when its described behavior works and record the verification in the handoff. Check off the release demo after completing it through the app.
+[0.9 Custom pages and item layouts](#09-custom-pages-and-item-layouts) is complete. The next release is [0.10 Vertical-slice demo](#010-vertical-slice-demo). [PLAN.md](PLAN.md) holds the active task, release evidence and handoff. Checked boxes record implemented features. For new work, check a box when its described behavior works and record the verification in the handoff. Check off the release demo after completing it through the app.
 
 | Baseline | Planned releases | Finish line |
 | --- | --- | --- |
-| [0.1 Book demo](#01-book-demo) · [0.2 Item catalog](#02-item-catalog) · [0.3 Collection browsing](#03-collection-browsing) · [0.4 Appearance and Help](#04-appearance-and-help) · [0.5 Owned copies](#05-owned-copies) · [0.6 Articles](#06-articles) · [0.7 Photos and galleries](#07-photos-and-galleries) · [0.8 Franchise pages](#08-franchise-pages) | [0.9 Custom pages and item layouts](#09-custom-pages-and-item-layouts) | [0.10 Vertical-slice demo](#010-vertical-slice-demo) · [Later backlog](#later-backlog) |
+| [0.1 Book demo](#01-book-demo) · [0.2 Item catalog](#02-item-catalog) · [0.3 Collection browsing](#03-collection-browsing) · [0.4 Appearance and Help](#04-appearance-and-help) · [0.5 Owned copies](#05-owned-copies) · [0.6 Articles](#06-articles) · [0.7 Photos and galleries](#07-photos-and-galleries) · [0.8 Franchise pages](#08-franchise-pages) · [0.9 Custom pages and item layouts](#09-custom-pages-and-item-layouts) | [0.10 Vertical-slice demo](#010-vertical-slice-demo) | Pass the complete 0.10 walkthrough, then consider the [later backlog](#later-backlog). |
 
-About reads the application version from [VERSION](VERSION). The [session handoff](PLAN.md#session-handoff) records the working branch and baseline. Versions 0.9 and 0.10 are proposed milestones.
+About reads the application version from [VERSION](VERSION), currently `0.9.0-pre-alpha`. The [session handoff](PLAN.md#session-handoff) records the working branch and baseline. Version 0.10 is the remaining pre-alpha milestone.
 
 ## 0.1 Book demo
 
@@ -133,19 +133,19 @@ Version 0.4 delivered the display controls and Help system. The remaining ideas 
 
 **Build an exhibit**
 
-- [ ] Choose **Custom page** in Page Editor, give it a title and save it as a standalone page discoverable from Explorer.
-- [ ] Add and edit text and gallery blocks using the controls introduced for articles. Allow more than one block of the same kind.
-- [ ] Add link blocks targeting a catalog item, an article or a franchise page. Show the target title and open the chosen record.
-- [ ] Move blocks up and down, including by keyboard. Remove a block while preserving the linked record or source image.
-- [ ] Save the block sequence and reopen it for editing. Cancel a pending reorder or removal to retain the saved layout.
+- [x] Choose **Custom page** in Page Editor, give it a title and save it as a standalone page discoverable from Explorer.
+- [x] Add and edit text and gallery blocks using the controls introduced for articles. Allow more than one block of the same kind.
+- [x] Add link blocks targeting a catalog item, an article or a franchise page. Show the target title and open the chosen record.
+- [x] Move blocks up and down, including by keyboard. Remove a block while preserving the linked record or source image.
+- [x] Save the block sequence and reopen it for editing. Cancel a pending reorder or removal to retain the saved layout.
 
 **Arrange and theme an item**
 
-- [ ] Open the item’s layout in Page Editor. Move a built-in section such as **Owned copies** above **Description**, including by keyboard. Insert a collector’s note, gallery or link between sections.
-- [ ] Preview the page, choose a theme for it and save. Reopen the item in Explorer and compare it with the preview. Open another item and check that it uses its own appearance. Cancel a second layout or theme edit and reopen the saved version.
-- [ ] Edit or remove an authored block independently of the catalog record. Add a copy in Copy Editor and verify that the repositioned **Owned copies** section shows it on the next visit.
-- [ ] Open an older item without a saved layout and see the usual sections in their original positions. Open an older article and see its existing text, gallery and links in order.
-- [ ] **Release demo.** Build an exhibit linking an article and franchise. Move its gallery above the text and reopen it. On a book, move **Owned copies** above **Description**, insert a note between them and apply a theme. Reopen the book in Explorer, remove the note in Page Editor and verify the section order, cover and catalog details.
+- [x] Open the item’s layout in Page Editor. Move a built-in section such as **Owned copies** above **Description**, including by keyboard. Insert a collector’s note, gallery or link between sections.
+- [x] Preview the page, choose a theme for it and save. Reopen the item in Explorer and compare it with the preview. Open another item and check that it uses its own appearance. Cancel a second layout or theme edit and reopen the saved version.
+- [x] Edit or remove an authored block independently of the catalog record. Add a copy in Copy Editor and verify that the repositioned **Owned copies** section shows it on the next visit.
+- [x] Open an older item without a saved layout and see the usual sections in their original positions. Open an older article and see its existing text, gallery and links in order.
+- [x] **Release demo.** Build an exhibit linking an article and franchise. Move its gallery above the text and reopen it. On a book, move **Owned copies** above **Description**, insert a note between them and apply a theme. Reopen the book in Explorer, remove the note in Page Editor and verify the section order, cover and catalog details.
 
 ## 0.10 Vertical-slice demo
 

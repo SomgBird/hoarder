@@ -52,7 +52,7 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
       <h2>Navigating</h2>
       <p>Use Back and Forward to revisit pages opened in Explorer. Home returns to the collection welcome page. Refresh reloads the current page and collection list.</p>
       <p>Copy the address shown while an item is open, for example <code>collection://item/42</code>. To revisit it, paste it into Explorer’s <strong>Address</strong> field and press Enter. Renaming the item keeps its address.</p>
-      <p>Choose <strong>Authored pages</strong> on Home or enter <code>collection://pages</code> to browse saved articles and franchise pages.</p>
+      <p>Choose <strong>Authored pages</strong> on Home or enter <code>collection://pages</code> to browse saved articles, franchise pages and custom pages.</p>
       <p>On an item page, select a franchise name to open its page with the introduction and current member list. Select a member to open its item page, then choose Back to return.</p>
       <p>If Explorer says <strong>Cannot find page</strong>, check the address format. If it says <strong>Item not found</strong>, check the number or search Collection Manager by title. <strong>Home</strong> opens the collection welcome page, also available at <code>collection://home</code>.</p>
       <h2>Working with a page</h2>
@@ -77,20 +77,21 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
     </>, related: ["explorer", "filters"],
   },
   "new-item": {
-    introduction: "The New Page Wizard opens Page Editor for an item, article, or franchise page.",
+    introduction: "The New Page Wizard opens Page Editor for an item, article, franchise page or custom page.",
     content: <>
       <h2>Creating a page</h2>
       <ol><li>Open <strong>Page Editor</strong> from the main menu or choose <strong>File → New page…</strong> in Explorer.</li><li>Choose Item page.</li><li>Enter a title and select an item type. Both are required.</li><li>Review the details and click Finish.</li><li>Complete the editor and click Create to save the item.</li></ol>
       <p>To write an article, choose <strong>Article</strong>, enter its title and finish the wizard. Write in the Text field and choose <strong>Save article</strong>. Explorer shows the saved article. Bookmark the browser page or enter its <code>collection://article/</code> address with the article number in Explorer to reopen it.</p>
       <p>To link a catalog item after the text, choose <strong>Add item link…</strong>, search by title and select the item. The number beside each result distinguishes items with the same title. The saved link displays the item’s current title.</p>
       <p>To write a franchise introduction, choose <strong>Franchise page</strong> and select an existing franchise by name. Choose <strong>Finish</strong>, write the introduction, and select <strong>Save franchise page</strong>. To assign items to the franchise, use their <strong>Catalog</strong> tab in Page Editor.</p>
+      <p>To curate an exhibit, choose <strong>Custom page</strong>, enter a title and finish the wizard. Use <strong>Add text</strong>, <strong>Add gallery</strong> and <strong>Add link</strong> as many times as needed. For each link, choose a catalog item, article or franchise by title. Choose <strong>Save custom page</strong> to open the exhibit in Explorer. Find it again in <strong>Authored pages</strong> or at its <code>collection://custom/</code> address.</p>
       <p>Finish opens the editor; it does not save an item by itself. Back returns to an earlier wizard step. Cancel asks before discarding the wizard’s entered data.</p>
       <h2>Adding details</h2>
       <p>Use <strong>General</strong> for the title, description and item details. <strong>Catalog</strong> holds classifications and barcodes. The other tabs contain languages and alternative titles, credits, and images. You can switch tabs while editing and save them together.</p>
     </>, related: ["edit-item", "images", "collection"],
   },
   "edit-item": {
-    introduction: "Open an item, article, or franchise page in Explorer and choose Edit to revise it.",
+    introduction: "Open an item, article, franchise page or custom page in Explorer and choose Edit to revise it.",
     content: <>
       <h2>Saving changes</h2>
       <ol><li>Open the item and choose <strong>Edit → Edit page…</strong> or click Edit in the toolbar.</li><li>Update its title, description, references, credits, languages, barcodes, or other details.</li><li>Click Save to update that item. Cancel returns without saving.</li></ol>
@@ -98,6 +99,11 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
       <p>For an article, edit the title or text, or choose <strong>Change linked item…</strong> to select a different target. <strong>Save article</strong> reopens the revised page at its original address. <strong>Cancel</strong> returns to the saved version.</p>
       <p>Under <strong>Gallery</strong>, choose <strong>Add images…</strong>, select photos from your collection, and choose <strong>Add selected</strong>. Give each image its own caption. Use <strong>Move up</strong>, <strong>Move down</strong>, or <strong>Remove</strong> to arrange the gallery before saving.</p>
       <p>For a franchise page, edit the <strong>Introduction</strong> and choose <strong>Save franchise page</strong>. The member list follows the franchise assignments on the items.</p>
+      <p>For a custom page, edit each text, gallery or link independently. Use <strong>Move up</strong> and <strong>Move down</strong> to arrange blocks. With a block's controls focused, <strong>Alt+Up</strong> and <strong>Alt+Down</strong> also move it. <strong>Remove block</strong> removes it from the page and keeps linked records and photos used elsewhere. Save keeps the new order at the original address; <strong>Cancel</strong> discards pending content, reorder and removal changes.</p>
+      <h2>Arranging an item page</h2>
+      <p>Open the item's <strong>Layout</strong> tab. The main and side columns contain its live catalog sections. Move <strong>Owned copies</strong> above <strong>Description</strong> with <strong>Move up</strong>, or focus the block's controls and press <strong>Alt+Up</strong>. A section can also move to the other column. Each built-in section stays on the page once; its contents follow the catalog and newly recorded copies.</p>
+      <p>Use <strong>Add text</strong>, <strong>Add gallery</strong> or <strong>Add link</strong> in either column to insert your own content. Move it between sections or remove it without changing the catalog fields. Choose a <strong>Page theme</strong> and scroll to <strong>Preview</strong> to inspect your draft. The preview uses saved catalog details; its links keep you in the editor. New items show their catalog preview after creation.</p>
+      <p><strong>Save</strong> keeps the item's layout and theme in the collection. Another item keeps its own appearance, separately from desktop Settings. <strong>Cancel</strong> discards pending layout and theme changes. Items without a saved layout keep the original section order and appearance.</p>
       <p>Select a saved gallery image to open its original in Image Viewer. Removing a gallery entry keeps the copy's photo; removing a copy attachment keeps the file while a gallery uses it. <strong>Cancel</strong> discards the article's pending gallery changes.</p>
       <h2>If saving fails</h2>
       <p>The editor keeps your entered values so you can correct an error and retry. If the item saved but an image failed, retrying continues the image save without creating another item or repeating the completed item update.</p>

@@ -3,15 +3,18 @@ import type { ItemRead } from "@types";
 import { coverUrl } from "@services";
 import { detailRows } from "./details";
 import { OwnedCopies } from "@components/OwnedCopies/OwnedCopies";
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
+import { AuthoredBlock } from "../AuthoredBlock";
+import { DEFAULT_SECTIONS, type ItemLayoutRead, type SectionName } from "@config/pageLayouts";
 import { ExplorerLink } from "../../ExplorerLink";
 import { groupByRole, isEmpty, type Row } from "./rows";
 
 interface Props {
   item: ItemRead;
+  layout?: ItemLayoutRead | null;
 }
 
-function ItemView({ item }: Props) {
+function ItemView({ item, layout = item.page_layout }: Props) {
   const cover = coverUrl(item.cover_image_path);
   const title = item.display_title;
 
@@ -37,124 +40,45 @@ function ItemView({ item }: Props) {
     },
   ].filter((row) => !isEmpty(row.value));
 
-  return (
-    <div className={styles.view}>
-      <h1>{title}</h1>
-      {item.tags.length > 0 && (
-        <ul className={styles.tags}>
-          {item.tags.map((tag) => (
-            <li
-              key={tag.id}
-              className={styles.tag}
-              title={tag.description ?? undefined}
-            >
-              {tag.name}
-            </li>
-          ))}
-        </ul>
-      )}
-      <hr />
-      <div className={styles.container}>
-        <div className={styles.left_column}>
-          {infoRows.length > 0 && (
-            <div className={styles.section}>
-              <h2>Info</h2>
-              <table>
-                <tbody>
-                  {infoRows.map((row) => (
-                    <tr key={row.label}>
-                      <td>{row.label}:</td>
-                      <td>{row.value}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          {item.description && (
-            <div className={styles.section}>
-              <h2>Description</h2>
-              {item.description}
-            </div>
-          )}
-
-          <div className={styles.section}><OwnedCopies item={item} /></div>
-        </div>
-
-        <div className={styles.right_column}>
-          <div className={styles.section}>
-            <h2>Cover</h2>
-            {cover ? (
-              <img
-                src={cover}
-                alt={title}
-                width="100%"
-                style={{ objectFit: "cover", borderRadius: 4 }}
-              />
-            ) : (
-              <div
-                style={{
-                  width: "100%",
-                  height: "200px",
-                  background: "#eee",
-                  borderRadius: 4,
-                }}
-              />
-            )}
-          </div>
-
-          {item.languages.length > 0 && (
-            <div className={styles.section}>
-              <h2>Languages</h2>
-              {hasLanguageFlags ? (
-                <table>
-                  <thead>
-                    <tr>
-                      <th></th>
-                      <th>UI</th>
-                      <th>Text</th>
-                      <th>Voice</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {item.languages.map(({ language, ui, text, voice }) => (
-                      <tr key={language.id}>
-                        <td>{language.name}</td>
-                        <td>{ui ? "✓" : ""}</td>
-                        <td>{text ? "✓" : ""}</td>
-                        <td>{voice ? "✓" : ""}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              ) : (
-                <ul>
-                  {item.languages.map(({ language }) => (
-                    <li key={language.id}>{language.name}</li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
-
-          {item.barcodes.length > 0 && (
-            <div className={styles.section}>
-              <h2>Barcodes</h2>
-              <ul>
-                {item.barcodes.map((b) => (
-                  <li key={b.id}>
-                    {b.code}
-                    {b.barcode_type && ` (${b.barcode_type.name})`}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
-      </div>
+  const sections: Record<SectionName, ReactNode> = {
+    info: infoRows.length > 0 ? <><h2>Info</h2><table><tbody>
+      {infoRows.map((row) => <tr key={row.label}><td>{row.label}:</td><td>{row.value}</td></tr>)}
+    </tbody></table></> : null,
+    description: item.description ? <><h2>Description</h2><div className={styles.prose}>{item.description}</div></> : null,
+    copies: <OwnedCopies item={item} />,
+    cover: <><h2>Cover</h2>{cover ? <img src={cover} alt={title} className={styles.cover} />
+      : <div className={styles.coverPlaceholder} />}</>,
+    languages: item.languages.length > 0 ? <><h2>Languages</h2>{hasLanguageFlags ? <table>
+      <thead><tr><th></th><th>UI</th><th>Text</th><th>Voice</th></tr></thead><tbody>
+        {item.languages.map(({ language, ui, text, voice }) => <tr key={language.id}>
+          <td>{language.name}</td><td>{ui ? "✓" : ""}</td><td>{text ? "✓" : ""}</td><td>{voice ? "✓" : ""}</td>
+        </tr>)}
+      </tbody></table> : <ul>{item.languages.map(({ language }) => <li key={language.id}>{language.name}</li>)}</ul>}</> : null,
+    barcodes: item.barcodes.length > 0 ? <><h2>Barcodes</h2><ul>
+      {item.barcodes.map((barcode) => <li key={barcode.id}>{barcode.code}{barcode.barcode_type && ` (${barcode.barcode_type.name})`}</li>)}
+    </ul></> : null,
+  };
+  const blocks: ItemLayoutRead["blocks"] = layout?.blocks ?? DEFAULT_SECTIONS.map((section, index) => ({
+    id: section, kind: "section", section, column: index < 3 ? "main" : "sidebar",
+  }));
+  function renderColumn(column: "main" | "sidebar") {
+    return blocks.filter((block) => block.column === column).map((block) => {
+      if (block.kind === "section" && !sections[block.section]) return null;
+      return <div key={block.id} className={styles.section} data-page-block={block.kind === "section" ? block.section : block.id}>
+        {block.kind === "section" ? sections[block.section] : <AuthoredBlock block={block} />}
+      </div>;
+    });
+  }
+  return <div className={styles.view} data-page-theme={layout?.theme ?? "classic"}>
+    <h1>{title}</h1>
+    {item.tags.length > 0 && <ul className={styles.tags}>{item.tags.map((tag) =>
+      <li key={tag.id} className={styles.tag} title={tag.description ?? undefined}>{tag.name}</li>)}</ul>}
+    <hr />
+    <div className={styles.container}>
+      <div className={styles.left_column}>{renderColumn("main")}</div>
+      <div className={styles.right_column}>{renderColumn("sidebar")}</div>
     </div>
-  );
+  </div>;
 }
 
 export default ItemView;

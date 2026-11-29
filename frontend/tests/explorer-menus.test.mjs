@@ -88,6 +88,7 @@ test("authored pages recover on Refresh, offer creation when empty and reopen ar
     if (path === "/articles/") return list === null
       ? Response.json({ detail: "Try again" }, { status: 503 }) : Response.json(list);
     if (path === "/franchise-pages/") return Response.json([{ id: 7, title: "Existing franchise" }]);
+    if (path === "/custom-pages/") return Response.json([]);
     if (path === "/franchise-pages/7") return Response.json({
       id: 7, title: "Existing franchise", introduction: "Field guide.",
       members: [{ id: 42, title: items.get(42).display_title, item_type: "book" }],

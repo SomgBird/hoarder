@@ -12,6 +12,8 @@ import { ITEM_TYPES, type ItemRead } from "@types";
 import { PageEditorWizard } from "./PageEditorWizard/PageEditorWizard";
 import { PageEditorWorkspace } from "./PageEditorWorkspace/PageEditorWorkspace";
 import { ArticleEditor } from "./ArticleEditor";
+import { CustomPageEditor } from "./CustomPageEditor";
+import { customPageService, type CustomPageRead } from "@services/customPageService";
 import { FranchiseEditor } from "./FranchiseEditor";
 import type { PageData } from "./pageTypes";
 
@@ -45,6 +47,11 @@ export function PageEditor() {
       onSaved={(id) => navigate(`/collection-view?articleId=${id}`)} />;
   }
 
+  if (pageData.pageType === "custom") {
+    return <CustomPageEditor initialTitle={pageData.title.trim()} onClose={() => setPageData(null)}
+      onSaved={(id) => navigate(collectionPath({ page: "custom", id }))} />;
+  }
+
   if (pageData.pageType === "franchise" && pageData.franchise) {
     const { id } = pageData.franchise;
     return <ExistingPageEditor kind="franchise" id={id} onClose={() => setPageData(null)}
@@ -62,13 +69,13 @@ export function PageEditor() {
 function ExistingPageEditor({ kind, id, onClose, onSaved = onClose }: {
   kind: RecordPage; id: number; onClose: () => void; onSaved?: () => void;
 }) {
-  const [page, setPage] = useState<ItemRead | ArticleRead | FranchisePageRead | null>(null);
+  const [page, setPage] = useState<ItemRead | ArticleRead | FranchisePageRead | CustomPageRead | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
-    const load = { article: articleService.get, item: itemService.get, franchise: franchisePageService.get }[kind];
+    const load = { article: articleService.get, item: itemService.get, franchise: franchisePageService.get, custom: customPageService.get }[kind];
     load(id, controller.signal).then((loaded) => {
       if (controller.signal.aborted) return;
       if ("item_type" in loaded && !ITEM_TYPES.some((type) => type === loaded.item_type.name)) {
@@ -82,7 +89,9 @@ function ExistingPageEditor({ kind, id, onClose, onSaved = onClose }: {
   }, [kind, id, attempt]);
 
   if (page && "introduction" in page) return <FranchiseEditor franchise={page} onClose={onClose} onSaved={onSaved} />;
-  if (page && "blocks" in page) return <ArticleEditor initialTitle={page.title} existing={page} onClose={onClose} onSaved={onSaved} />;
+  if (page && "blocks" in page) return kind === "custom"
+    ? <CustomPageEditor initialTitle={page.title} existing={page as CustomPageRead} onClose={onClose} onSaved={onSaved} />
+    : <ArticleEditor initialTitle={page.title} existing={page as ArticleRead} onClose={onClose} onSaved={onSaved} />;
   if (page) return <PageEditorWorkspace existingItem={page} onClose={onClose} onSaved={onSaved} />;
 
   return <PageEditorWindow editing onClose={onClose}>
