@@ -1,0 +1,63 @@
+{
+  "revision": "7e04188",
+  "branch": "hoarder-pre-alpha-0.10",
+  "frontendVersion": "0.9.0-pre-alpha",
+  "backendPort": 8010,
+  "backendProcess": 6772,
+  "baseline": "step-5-snapshot.json",
+  "bookMatchesSavedPreview": {
+    "theme": "paper",
+    "order": [
+      "info",
+      "copies",
+      "22993f00-3e47-4db0-8f21-b6b35f4b585e",
+      "description",
+      "cover"
+    ],
+    "text": "Harbor Routes: Field Guide\nInfo\nPages:\t224\nFranchises:\tHarbor Routes\nOwned copies\n\nNot owned. No copies recorded.\n\nCollector note\nRead this field guide alongside the PC game. Keep the illustrated pages with the boxed edition.\n\nDescription\nA fictional illustrated companion to the Harbor Routes game.\nCover",
+    "background": "rgb(233, 221, 196)"
+  },
+  "bookMobileWidth": {
+    "viewport": 390,
+    "document": 373
+  },
+  "exhibitMobile": {
+    "viewport": 390,
+    "documentWidth": 373,
+    "images": [
+      {
+        "src": "http://127.0.0.1:8010/media/covers/1-dc54b497cdd1490b9b8cd5fb996b8769.png",
+        "caption": "Harbor Routes PC game cover.",
+        "loaded": true
+      },
+      {
+        "src": "http://127.0.0.1:8010/media/copies/1-be3114792e0b43ef8d702431b4cb5a05.png",
+        "caption": "Copy #1 - worn lower-left box corner.",
+        "loaded": true
+      }
+    ]
+  },
+  "exhibitLinks": [
+    {
+      "text": "Harbor Routes: Copy notes",
+      "href": "/collection-view?articleId=1"
+    },
+    {
+      "text": "Harbor Routes",
+      "href": "/collection-view?franchiseId=1"
+    }
+  ],
+  "traversed": [
+    "Home",
+    "Authored pages",
+    "custom/1",
+    "article/1",
+    "item/1",
+    "Back to article/1",
+    "Back to custom/1",
+    "franchise/1",
+    "item/2",
+    "Back to franchise/1",
+    "Back to custom/1"
+  ]
+}

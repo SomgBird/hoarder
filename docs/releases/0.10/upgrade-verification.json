@@ -1,0 +1,117 @@
+{
+  "source_revision": "9f08747",
+  "tested_revision": "7e04188",
+  "branch": "hoarder-pre-alpha-0.10",
+  "frontend_version": "0.9.0-pre-alpha",
+  "original_item_address": "collection://item/1",
+  "new_article_address": "collection://article/1",
+  "item": {
+    "release_date": null,
+    "cover_image_path": "/media/covers/1-33952135bee04739954d5c44f52435fe.png",
+    "icon_image_path": null,
+    "is_owned": false,
+    "description": "Disposable collection created with the actual 0.8 backend.",
+    "id": 1,
+    "page_layout": null,
+    "item_type": {
+      "id": 1,
+      "name": "book",
+      "description": "Book"
+    },
+    "format": null,
+    "selected_language": null,
+    "titles": [
+      {
+        "id": 1,
+        "title_text": "Harbor Routes: Legacy Atlas",
+        "short_text": null,
+        "language": {
+          "id": 37,
+          "code": "en",
+          "name": "English"
+        }
+      }
+    ],
+    "languages": [],
+    "genres": [],
+    "franchises": [],
+    "tags": [],
+    "barcodes": [],
+    "owned_copies": [],
+    "author_credits": [],
+    "company_credits": [],
+    "details": {
+      "type_name": "book",
+      "page_count": 176
+    },
+    "display_title": "Harbor Routes: Legacy Atlas"
+  },
+  "article": {
+    "id": 1,
+    "title": "Harbor Routes: Legacy Atlas reading note",
+    "blocks": [
+      {
+        "id": 1,
+        "kind": "text",
+        "text": "This reading note links to the atlas retained from the disposable 0.8 collection.\n\nThe original book keeps its 176 pages, cover and not-owned flag after upgrading."
+      },
+      {
+        "id": 2,
+        "kind": "item-link",
+        "item_id": 1,
+        "item_title": "Harbor Routes: Legacy Atlas"
+      }
+    ]
+  },
+  "articles": [
+    {
+      "id": 1,
+      "title": "Harbor Routes: Legacy Atlas reading note"
+    }
+  ],
+  "cover_sha256": "ab94a56e211d5d7c4017736a024da959bfd8418cd1aefcb4932e37cfe4644b57",
+  "added_tables": [
+    "custom_page",
+    "custom_page_block",
+    "custom_page_gallery_entry",
+    "item_layout",
+    "item_layout_block",
+    "item_layout_gallery_entry"
+  ],
+  "original_item_fields_match": true,
+  "restart_responses_match": true,
+  "sqlite_integrity_check": "ok",
+  "browser": {
+    "desktop": {
+      "text": "Collection\nPage Editor\nTracker\nBarcode Scanner\nShopping List\nSettings\nHelp\nAbout\nCollection Manager\nSearch\nFilter\nOrder\nView\nTitle\tRelease date\tDate added\tOwned copies\n\nHarbor Routes: Legacy Atlas\n\t\u0432\u0402\u201d\t2026-11-29\t-\nPrevious\n1\u0432\u0402\u201c1 of 1\nNext\nExplorer\nFile\nEdit\nView\nGo\nHelp\nBack\nSearch\nFavorites\nEdit\nCopies\nHelp\nAddress\nHarbor Routes: Legacy Atlas\nInfo\nPages:\t176\nDescription\nDisposable collection created with the actual 0.8 backend.\nOwned copies\n\nNot owned. No copies recorded.\n\nCover",
+      "address": "collection://item/1",
+      "theme": "classic",
+      "order": [
+        "info",
+        "description",
+        "copies",
+        "cover"
+      ],
+      "images": [
+        {
+          "src": "http://127.0.0.1:8010/media/covers/1-33952135bee04739954d5c44f52435fe.png",
+          "loaded": true
+        }
+      ]
+    },
+    "itemMobile": {
+      "viewport": 390,
+      "documentWidth": 373
+    },
+    "articleMobile": {
+      "viewport": 390,
+      "documentWidth": 373
+    },
+    "returnedArticleAddress": "collection://article/1"
+  },
+  "unchanged_file_counts": {
+    "user": 863,
+    "older": 2,
+    "fresh": 6
+  }
+}

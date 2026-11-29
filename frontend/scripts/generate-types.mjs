@@ -39,7 +39,8 @@ if (check) {
     if (error.code === "ENOENT") return null;
     throw error;
   });
-  if (current !== generated) {
+  // Git may check out this text file with CRLF on Windows.
+  if (current?.replace(/\r\n/g, "\n") !== generated) {
     console.error("API types are out of date. Run npm run generate:types and commit the result.");
     process.exitCode = 1;
   } else {

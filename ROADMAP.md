@@ -2,13 +2,13 @@
 
 Pre-alpha ends when a collector can catalog a game and a book from the same franchise, document individual copies, and build an illustrated exhibit that connects their items and authored pages. The exhibit must still work after restarting Hoarder. The owner chose this collection and authoring workflow on 2026-11-21. Marketplace tracking comes later.
 
-[0.9 Custom pages and item layouts](#09-custom-pages-and-item-layouts) is complete. The next release is [0.10 Vertical-slice demo](#010-vertical-slice-demo). [PLAN.md](PLAN.md) holds the active task, release evidence and handoff. Checked boxes record implemented features. For new work, check a box when its described behavior works and record the verification in the handoff. Check off the release demo after completing it through the app.
+[0.10 Vertical-slice demo](#010-vertical-slice-demo) is complete, and the pre-alpha exit passed on 2026-11-30. [Release evidence](docs/releases/0.10/README.md) records both collection walkthroughs and final checks. [PLAN.md](PLAN.md) holds the next planning task and handoff. Checked boxes record verified behavior. The later backlog remains proposed until the owner selects the next collector outcome.
 
-| Baseline | Planned releases | Finish line |
+| Completed baseline | Completed final milestone | Next planning |
 | --- | --- | --- |
-| [0.1 Book demo](#01-book-demo) · [0.2 Item catalog](#02-item-catalog) · [0.3 Collection browsing](#03-collection-browsing) · [0.4 Appearance and Help](#04-appearance-and-help) · [0.5 Owned copies](#05-owned-copies) · [0.6 Articles](#06-articles) · [0.7 Photos and galleries](#07-photos-and-galleries) · [0.8 Franchise pages](#08-franchise-pages) · [0.9 Custom pages and item layouts](#09-custom-pages-and-item-layouts) | [0.10 Vertical-slice demo](#010-vertical-slice-demo) | Pass the complete 0.10 walkthrough, then consider the [later backlog](#later-backlog). |
+| [0.1 Book demo](#01-book-demo) · [0.2 Item catalog](#02-item-catalog) · [0.3 Collection browsing](#03-collection-browsing) · [0.4 Appearance and Help](#04-appearance-and-help) · [0.5 Owned copies](#05-owned-copies) · [0.6 Articles](#06-articles) · [0.7 Photos and galleries](#07-photos-and-galleries) · [0.8 Franchise pages](#08-franchise-pages) · [0.9 Custom pages and item layouts](#09-custom-pages-and-item-layouts) | [0.10 Vertical-slice demo](#010-vertical-slice-demo) | Select one collector outcome from the [later backlog](#later-backlog). |
 
-About reads the application version from [VERSION](VERSION), currently `0.9.0-pre-alpha`. The [session handoff](PLAN.md#session-handoff) records the working branch and baseline. Version 0.10 is the remaining pre-alpha milestone.
+About reads the application version from [VERSION](VERSION), now `0.10.0-pre-alpha`. The [session handoff](PLAN.md#session-handoff) records the working branch, tested baseline and local release changes. No post-pre-alpha release scope has been adopted yet.
 
 ## 0.1 Book demo
 
@@ -153,19 +153,19 @@ Version 0.4 delivered the display controls and Help system. The remaining ideas 
 
 **Build the collection**
 
-- [ ] Catalog a game with a platform and a book with a page count. Give each a cover and assign both to the same franchise. Find the book by title and the game by category.
-- [ ] Record two copies of the game. Give one a worn-box note and a photo. Edit the other copy's grade. Find the game using the Owned filter and identify both copies.
-- [ ] Write an article with text, a captioned gallery and a link to the game. Open it from the page list and follow the link.
-- [ ] Write the franchise introduction, follow its member link to the book and return with Back. Arrange the book’s sections, insert a collector’s note and choose a page theme.
-- [ ] Build a custom exhibit linking the article and franchise. Move the gallery above the text and save.
+- [x] Catalog a game with a platform and a book with a page count. Give each a cover and assign both to the same franchise. Find the book by title and the game by category.
+- [x] Record two copies of the game. Give one a worn-box note and a photo. Edit the other copy's grade. Find the game using the Owned filter and identify both copies.
+- [x] Write an article with text, a captioned gallery and a link to the game. Open it from the page list and follow the link.
+- [x] Write the franchise introduction, follow its member link to the book and return with Back. Arrange the book’s sections, insert a collector’s note and choose a page theme.
+- [x] Build a custom exhibit linking the article and franchise. Move the gallery above the text and save.
 
 **Reopen and verify**
 
-- [ ] Restart the backend and reload the browser. Find the exhibit from Explorer. Follow both links and verify the block order, captions, covers and copy photo. Reopen the book and check its section order, note and page theme.
-- [ ] Use the keyboard to reach the page list, open a page, follow a link and return. Open contextual Help from the editing workflow and return to the work in progress.
-- [ ] On the older collection, open a saved item address, compare its metadata, cover and original ownership flag, then link to that item from a new page. Reload and verify both records.
-- [ ] Fix defects that prevent a step above from succeeding. Add Help at any step where the next action was unclear, then repeat the affected steps.
-- [ ] **Pre-alpha exit.** Record the revision, results for both collections and verification evidence in the handoff. Close pre-alpha when the complete walkthrough passes.
+- [x] Restart the backend and reload the browser. Find the exhibit from Explorer. Follow both links and verify the block order, captions, covers and copy photo. Reopen the book and check its section order, note and page theme.
+- [x] Use the keyboard to reach the page list, open a page, follow a link and return. Open contextual Help from the editing workflow and return to the work in progress.
+- [x] On the older collection, open a saved item address, compare its metadata, cover and original ownership flag, then link to that item from a new page. Reload and verify both records.
+- [x] Fix defects that prevent a step above from succeeding. Add Help at any step where the next action was unclear, then repeat the affected steps.
+- [x] **Pre-alpha exit.** Record the revision, results for both collections and verification evidence in the handoff. Close pre-alpha when the complete walkthrough passes.
 
 ## Later backlog
 

@@ -1,0 +1,81 @@
+{
+  "release_version": "0.10.0-pre-alpha",
+  "application_behavior_revision": "7e04188",
+  "branch": "hoarder-pre-alpha-0.10",
+  "release_changes": "Final release includes VERSION, the API-checker newline comparison and complete documentation/evidence.",
+  "checks": {
+    "backend": {
+      "command": "python -m unittest discover -s tests",
+      "cwd": "backend",
+      "exit_code": 0,
+      "tests_run": 81,
+      "passed": 80,
+      "skipped": 1,
+      "skip_reason": "Windows symlink privilege error 1314"
+    },
+    "frontend": {
+      "command": "npm test",
+      "cwd": "frontend",
+      "exit_code": 0,
+      "tests_run": 144,
+      "passed": 144
+    },
+    "lint": {
+      "command": "npm run lint",
+      "cwd": "frontend",
+      "exit_code": 0
+    },
+    "build": {
+      "command": "npm run build -- --outDir ../data/demo-0.10/frontend-dist",
+      "environment": {
+        "VITE_API_BASE": "http://127.0.0.1:8010"
+      },
+      "cwd": "frontend",
+      "exit_code": 0
+    },
+    "api_types": {
+      "command": "npm run check:types",
+      "cwd": "frontend",
+      "environment": {
+        "PYTHON": "backend environment interpreter"
+      },
+      "exit_code": 0,
+      "crlf_checkout_passes": true,
+      "stale_content_rejected": true
+    }
+  },
+  "walkthroughs": {
+    "fresh": "step-5-snapshot.json, reopen-verification.json, keyboard-help-verification.json",
+    "older": "older-before-upgrade.json, upgrade-verification.json",
+    "both_passed": true
+  },
+  "about": {
+    "desktop": {
+      "url": "http://127.0.0.1:5173/",
+      "text": "Collection\nPage Editor\nTracker\nBarcode Scanner\nShopping List\nSettings\nHelp\nAbout\nAbout\nHoarder\n\nVersion 0.10.0-pre-alpha\n\nA personal catalog and tracker for your games, books, journals, merch, and everything. Manage your collection and track wanted items in a single app.\n\n\u0412\u00a9 2026 SomgBird\n\nBuilt with react95, FastAPI and SQLModel.\nSource code (GitHub)",
+      "viewport": 1200,
+      "documentWidth": 1200
+    },
+    "mobile": {
+      "viewport": 390,
+      "documentWidth": 390,
+      "text": "Collection\nPage Editor\nTracker\nBarcode Scanner\nShopping List\nSettings\nHelp\nAbout\nAbout\nHoarder\n\nVersion 0.10.0-pre-alpha\n\nA personal catalog and tracker for your games, books, journals, merch, and everything. Manage your collection and track wanted items in a single app.\n\n\u0412\u00a9 2026 SomgBird\n\nBuilt with react95, FastAPI and SQLModel.\nSource code (GitHub)"
+    }
+  },
+  "preserved_file_counts": {
+    "user": 863,
+    "older": 2,
+    "fresh": 6
+  },
+  "release_file_sha256": {
+    "VERSION": "59627df4f4809397d161aab574a46b0a739be69f262c863728d98dbc2bfad46a",
+    "frontend\\scripts\\generate-types.mjs": "b146404606aead20e0f4cd3887b73680bd782b698dd4ef5af3305d95107293fa"
+  },
+  "limitations": [
+    "One Windows symlink test skipped",
+    "Existing Starlette TestClient deprecation warning",
+    "Existing Vite large-chunk warning",
+    "Native browser bridge unavailable; isolated headless Chrome used",
+    "Collection runtime data is ignored and not transferred by Git"
+  ]
+}
