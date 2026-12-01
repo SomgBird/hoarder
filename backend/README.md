@@ -22,6 +22,10 @@ app/
   names.py             Shared Unicode name normalization
   media.py             Image storage, icon generation, cleanup, legacy migration
   routers/             HTTP endpoints and request handling
+    items.py           Catalog endpoints; composes the copy and image routers
+    item_copies.py     Copy metadata and multipart photo submissions
+    item_images.py     Cover/icon uploads and icon generation
+    uploads.py         Shared bounded image-upload reading
   db/
     base.py            Shared item fields
     models/            SQLModel database tables

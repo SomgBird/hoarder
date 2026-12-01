@@ -2,7 +2,7 @@ import "./helpers/register-source-loader.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { existingItem } from "./fixtures/item.mjs";
-const { itemToFormState, buildItemCreate, buildItemUpdate } = await import("../src/pages/PageEditor/PageEditorWorkspace/pageEditorFields.ts");
+const { itemToFormState, buildItemCreate, buildItemUpdate } = await import("../src/pages/PageEditor/PageEditorWorkspace/itemForm.ts");
 
 test("an existing item's editable data round trips without losing references or metadata", () => {
   const payload = JSON.parse(JSON.stringify(buildItemCreate(itemToFormState(existingItem))));

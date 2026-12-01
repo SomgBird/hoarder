@@ -2,6 +2,8 @@
 
 Reviewed 2026-12-01 at `9b69c09` on `hoarder-alpha-0.1`; working tree initially clean. This is repository analysis, not a new runtime test result. No external service research was needed to map this backlog.
 
+Subsequent project-wide maintainability review, refactors and fresh automated checks at `b054c83` plus uncommitted changes are recorded in [CODE_REVIEW.md](CODE_REVIEW.md). The planning analysis below remains the alpha backlog baseline.
+
 ## What is already usable
 
 Pre-alpha provides eight item types, translated titles and rich metadata, owned copies/photos, list/icon/table/mini collection views, search/filter/sort, articles/galleries, franchise pages, custom exhibits, item layouts/themes, desktop appearance and contextual Help. The connected fresh/upgrade walkthrough and test results are recorded in [0.10 evidence](../releases/0.10/README.md). The current version remains `0.10.0-pre-alpha`.

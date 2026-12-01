@@ -298,6 +298,39 @@ const routed = (path) => createElement(MemoryRouter, { initialEntries: [path] },
     createElement(Route, { path: "/page-editor", element: createElement(PageEditor) })));
 const editButton = () => [...container.querySelectorAll('[role="toolbar"] button')].find((node) => node.textContent.trim() === "Edit");
 
+test("item metadata from multiple tabs survives a failed save and retries as one partial update", async () => {
+  await render(routed("/page-editor?itemId=42"));
+  await type(container.querySelector('[aria-label="Title"]'), "Revised title");
+  await type(container.querySelector('[aria-label="Page count"]'), "400");
+  await click(tab("Catalog"));
+  await type(section("Barcodes").querySelector('[aria-label="Code"]'), "0012345678905");
+  await click(tab("Languages"));
+  await choose(container.querySelector('[aria-label="Display language"]'), "en");
+
+  failUpdate = true;
+  await click(button("Save"));
+  assert.match(container.querySelector('[role="alert"]').textContent, /Update failed/);
+  assert.equal(container.querySelector('[aria-label="Display language"]').value, "en");
+  await click(tab("Catalog"));
+  assert.equal(section("Barcodes").querySelector('[aria-label="Code"]').value, "0012345678905");
+  await click(tab("General"));
+  assert.equal(container.querySelector('[aria-label="Title"]').value, "Revised title");
+  assert.equal(container.querySelector('[aria-label="Page count"]').value, "400");
+
+  failUpdate = false;
+  await click(button("Save"));
+  const updates = calls.filter(({ path, method }) => path === "/items/42" && method === "PATCH");
+  assert.equal(updates.length, 2);
+  assert.deepEqual(JSON.parse(updates[0].body), JSON.parse(updates[1].body));
+  assert.equal(savedPayload.titles[0].title_text, "Revised title");
+  assert.deepEqual(savedPayload.details, { type_name: "book", page_count: 400 });
+  assert.deepEqual(savedPayload.barcodes, [{ code: "0012345678905", barcode_type_id: 10 }]);
+  assert.equal(savedPayload.selected_language_code, "en");
+  for (const untouched of ["author_credits", "company_credits", "languages", "page_layout", "cover_image_path", "icon_image_path"]) {
+    assert.equal(untouched in savedPayload, false, untouched);
+  }
+});
+
 test("franchise wizard selects an existing franchise and retains an introduction through retry and cancel", async () => {
   const fetchOther = globalThis.fetch;
   const submissions = [];

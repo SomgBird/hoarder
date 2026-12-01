@@ -4,13 +4,22 @@
 
 Read the [alpha roadmap](ROADMAP.md), [project review](docs/development/PROJECT_REVIEW.md), [agent workflow](docs/development/WORKFLOW.md) and [backup specification](docs/specs/BACKUP_RESTORE.md). Completed pre-alpha history is [archived](docs/history/PRE_ALPHA_PLAN.md). This file holds the active release and current handoff.
 
-## Active task — Protect and restore a collection
+## Current maintenance task — Review and simplify existing code
+
+- **Status:** Refactors implemented and automated checks passed; browser verification unavailable. Requested by the owner on 2026-12-01. Full findings and evidence: [code review](docs/development/CODE_REVIEW.md).
+- **Collector action / after reopening:** continue editing and browsing the same collection, retaining catalog values, stable addresses, copy numbers, block IDs, shared images and layouts.
+- **Existing support:** modular CRUD/services and regression suites. Baseline at `b054c83`: 80 backend tests passed, one Windows symlink skip; 144 frontend tests passed.
+- **First gap:** the item editor combines form conversion, draft/save state and panel rendering; item routes combine catalog, copy attachments and image uploads.
+- **Implemented scope:** separated form conversion, draft/save state and metadata panels; composed catalog/copy/image routers and shared upload reading; simplified a test loader; added cross-tab retry coverage. Wire/storage contracts and VERSION unchanged.
+- **Acceptance:** backend 80 passed / one skip; frontend 145 passed; lint/build/API check passed. Disposable browser walkthrough skipped because the native computer-use pipe is unavailable. Review records the existing item-create retry and global-navigation draft-loss gaps.
+
+## Planned release task — Protect and restore a collection
 
 **Collector action:** open Backup and restore, choose Full collection, Media only or Database only, download one archive; later select an archive in the app, review its scope and confirm restoration.
 
 **After reopening:** full restore shows original items, copies, articles, franchise introductions, exhibits, layouts, themes, links and media at the same addresses. Partial restore changes only its documented component, with missing media disclosed before confirmation.
 
-**Authority:** the owner requested this roadmap and future-agent files on 2026-12-01, including all backup scopes and chosen-file restore. Backup-first order, ZIP, replacement semantics and browser-preference exclusions are proposed defaults. This session changes planning documentation only. A subsequent implementation request can use this card without reopening the entire roadmap discussion.
+**Authority:** the owner requested this roadmap and future-agent files on 2026-12-01, including all backup scopes and chosen-file restore. Backup-first order, ZIP, replacement semantics and browser-preference exclusions are proposed defaults. The planning baseline changed documentation only; the subsequent maintenance request is recorded above. A backup implementation request can use this card without reopening the entire roadmap discussion.
 
 **Existing support:** `backend/app/config.py` centralizes DB/media paths; `database.py` creates tables/upgrades legacy collections; `media.py` stores and cleans shared images. Stable item/copy numbers and authored block IDs already exist. Routers, services, React95 navigation and contextual Help provide extension points.
 
@@ -52,13 +61,13 @@ Complete sequentially; export alone does not complete the release.
 
 | Field | Current checkpoint |
 | --- | --- |
-| Date/branch | 2026-12-01; `hoarder-alpha-0.1`; starting HEAD `9b69c09`. Tree was clean and matched the previous handoff. |
-| Outcome | Reviewed code/storage/barcodes/tests/backlog; replaced roadmap/card, archived history, added project review, backup spec, workflow/templates and refreshed onboarding. Application code and VERSION unchanged. |
-| Version/publication | `0.10.0-pre-alpha`; no alpha release claimed; no commit, merge or push performed this session. |
-| Validation this session | Passed: 129 local links/fragments across all 12 changed/added Markdown files; backlog traceability covers every prior entry; `git diff --check`. Archived pre-alpha content was checked against HEAD, allowing only relocated links. Application suites were not rerun for documentation-only changes. |
-| Historical evidence | Pre-alpha: 81 backend tests (80 passed, one Windows symlink privilege skip), 144 frontend tests, lint/build/API types and fresh/upgraded walkthroughs. These are historical results. |
-| Environment | Shell `python` resolves to an unusable Windows alias. Find/activate the backend interpreter before implementation checks; do not infer tests pass here. |
-| Open issues | Backup semantics/limits/recovery are proposals, not implemented behavior. No alpha test/walkthrough evidence yet. Finalize the spec's implementation decisions in slice 1. |
-| Next action | Inventory DB/media mutations/startup paths, then implement isolated data-root configuration and coordinated storage lifecycle with isolation/upgrade tests. |
+| Date/branch | 2026-12-01; `hoarder-alpha-0.1`; HEAD `b054c83`. Tree initially clean; previous handoff's `9b69c09` preceded the planning/workflow commit. |
+| Outcome/tree | Uncommitted maintainability refactors in item-editor modules and item routers, updated test imports/patch targets, one new cross-tab regression, developer guides and [review evidence](docs/development/CODE_REVIEW.md). No unrelated edits were present. |
+| Version/publication | `0.10.0-pre-alpha`; no alpha release, commit, merge or push. |
+| Validation this session | Backend: 81 tests (80 passed, one Windows symlink privilege skip). Frontend: 145 passed; lint, production build and API type check passed. Local documentation links/fragments and `git diff --check` checked. Browser/desktop/narrow/restart walkthrough unavailable; see review for exact failures and warnings. |
+| Historical evidence | Prior full visual/fresh/upgraded release walkthrough: [pre-alpha 0.10](docs/releases/0.10/README.md). Not repeated as a browser walkthrough here. |
+| Environment | Backend `.venv/Scripts/python.exe`: Python 3.14.7. Node 24.21.0 / npm 11.19.0. Use `npm.cmd` in this PowerShell environment and set `PYTHON` to the backend interpreter for API checks. |
+| Open issues | Review's two P2 follow-ups: lost item-create response can duplicate an item; global navigation can discard drafts. Native UI helper unavailable. Backup design still proposed and unimplemented. |
+| Next action | Run the refactored editor's disposable desktop/390 px, keyboard/Help and restart walkthrough once browser automation is available; then resume the backup storage-foundation slice. |
 
 At release completion, put evidence in its release folder, replace this card with the [task template](docs/development/TASK_TEMPLATE.md), and expand alpha 0.2 after backup acceptance passes.
