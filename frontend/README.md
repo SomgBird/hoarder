@@ -1,75 +1,49 @@
-# React + TypeScript + Vite
+# Hoarder frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React, TypeScript and Vite with React95 components. Read the root [agent instructions](../AGENTS.md) and [active plan](../PLAN.md) before changing the UI.
 
-Currently, two official plugins are available:
+## Run locally
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+From this directory:
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```sh
+npm ci
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Start the backend separately using its [guide](../backend/README.md). The API defaults to `http://127.0.0.1:8000`. Set `VITE_API_BASE` before starting Vite or building when using a different backend. Vite's normal dev port is 5173; backend CORS currently permits localhost/127.0.0.1 on 5173 and 3000.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Verify
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```sh
+npm test
+npm run lint
+npm run build
 ```
+
+Tests use Node's test runner and jsdom with helpers under `tests/helpers/`. Browser verification is still required for a changed user flow, keyboard operation, narrow layouts and print output.
+
+API types in `src/types/api.generated.ts` come from backend OpenAPI. With the backend Python environment active, point `PYTHON` to its interpreter and run:
+
+```sh
+npm run generate:types
+npm run check:types
+```
+
+The generator defaults to `python3`; see the [workflow](../docs/development/WORKFLOW.md#verification-matrix) for PowerShell/POSIX setup. Do not manually edit generated types.
+
+## Find the code
+
+| Area | Location |
+| --- | --- |
+| Navigation and routes | `src/config/navigation.tsx`, `src/App.tsx` |
+| Collection browsing and Explorer | `src/components/CollectionManager/`, `src/components/Explorer/` |
+| Shared item rendering and preview | `src/components/Explorer/explorer_pages/ItemPage/ItemView.tsx` |
+| Item/copy/page editing | `src/pages/PageEditor/`, `src/pages/CopyEditor/` |
+| API calls/errors | `src/services/` |
+| Appearance, layouts and columns | `src/config/`, `src/components/AppearanceProvider/` |
+| Contextual Help | `src/pages/Help/`, `src/config/help.ts` |
+
+Keep React95 conventions, shared preview rendering, stable Explorer addresses and unsaved-draft behavior. Desktop preferences live in browser local storage; catalog records and item layouts/themes live in the backend. VERSION at the repository root supplies the About version during the build.
+
+Use disposable data for walkthroughs as described in the workflow. The root `launch.sh` uses macOS Terminal/conda; it is not a portable Windows launcher.
