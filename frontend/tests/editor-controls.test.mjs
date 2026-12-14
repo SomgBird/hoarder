@@ -1,4 +1,5 @@
 import "./helpers/register-source-loader.mjs";
+import { waitFor } from "./helpers/waitFor.mjs";
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
 import { JSDOM } from "jsdom";
@@ -468,7 +469,7 @@ test("article edits can be cancelled or retarget a link while preserving indepen
   await type(container.querySelector("#article-title"), "Revised title");
   await click(button("Change linked item…"));
   await type(container.querySelector("#article-item-search"), "Original");
-  await act(async () => new Promise((resolve) => setTimeout(resolve, 250)));
+  await waitFor(() => button("Original title (#42)"), "matching title");
   assert.ok(searches.includes("Original"));
   await click(button("Original title (#42)"));
   await click(button("Save article"));
@@ -766,4 +767,46 @@ test("generation failures keep the checkbox selected and retry without updating 
   assert.equal(calls.filter((call) => call.method === "PATCH").length, 1);
   assert.equal(calls.filter((call) => call.path.endsWith("/from-cover")).length, 2);
   assert.match(section("Icon").querySelector("img").src, /generated.ico$/);
+});
+
+test("stalled item creation unlocks the draft and warns before any retry", async (context) => {
+  await render(createElement(PageEditorWorkspace, {
+    initialData: { pageType: "item", itemType: "book", title: "Unconfirmed draft" }, onClose() {},
+  }));
+  context.mock.timers.enable({ apis: ["setTimeout"] });
+  let attempts = 0;
+  globalThis.fetch = (_, { signal }) => new Promise((resolve, reject) => {
+    attempts++;
+    signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+  });
+  await click(button("Create"));
+  assert.equal(button("Creating...").disabled, true);
+  await act(async () => context.mock.timers.tick(60_000));
+  assert.match(container.querySelector('[role="alert"]').textContent, /timed out.*Check the collection before retrying/);
+  assert.equal(container.querySelector('[aria-label="Title"]').value, "Unconfirmed draft");
+  assert.equal(button("Create").disabled, false);
+  assert.equal(attempts, 1);
+});
+
+test("a superseded search cannot overwrite a newer link target", async () => {
+  const { ArticleItemPicker } = await import("../src/pages/PageEditor/ArticleItemPicker.tsx");
+  const previous = Promise.withResolvers();
+  let previousSignal;
+  globalThis.fetch = async (url, { signal }) => {
+    if (new URL(url).searchParams.get("q") === "latest") {
+      return Response.json({ items: [{ id: 2, title: "Latest" }], total: 1 });
+    }
+    previousSignal = signal;
+    return previous.promise;
+  };
+  await render(createElement(ArticleItemPicker, { onChoose() {}, onCancel() {} }));
+  await waitFor(() => previousSignal, "first request");
+  await type(container.querySelector("#article-item-search"), "latest");
+  assert.equal(previousSignal.aborted, true);
+  await waitFor(() => button("Latest (#2)"), "newer result");
+  await act(async () => {
+    previous.resolve(Response.json({ items: [{ id: 1, title: "Older" }], total: 1 }));
+  });
+  assert.ok(button("Latest (#2)"));
+  assert.equal(button("Older (#1)"), undefined);
 });

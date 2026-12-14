@@ -1,3 +1,4 @@
+import { SEARCH_DEBOUNCE_MS } from "./searchTiming";
 import { Button, Input } from "@react95/core";
 import { useEffect, useState } from "react";
 import { itemService } from "@services";
@@ -23,12 +24,14 @@ export function ArticleItemPicker({ onChoose, onCancel }: {
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       try {
-        const page = await itemService.list(offset, PAGE_SIZE, controller.signal, { sortBy: "title", direction: "asc" }, undefined, query);
+        const page = await itemService.list({
+          offset, limit: PAGE_SIZE, signal: controller.signal, ordering: { sortBy: "title", direction: "asc" }, query,
+        });
         if (!controller.signal.aborted) setResult({ query, offset, page });
       } catch (cause) {
         if (!controller.signal.aborted) setResult({ query, offset, error: cause instanceof Error ? cause.message : "Search failed." });
       }
-    }, 200);
+    }, SEARCH_DEBOUNCE_MS);
     return () => { window.clearTimeout(timer); controller.abort(); };
   }, [query, offset, attempt]);
   const current = result?.query === query && result.offset === offset ? result : undefined;

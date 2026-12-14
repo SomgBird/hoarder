@@ -189,6 +189,12 @@ def _image_in_use(session: Session, path: str, source: Path) -> bool:
     return False
 
 
+def _log_cleanup_failure(operation: str, error: Exception) -> None:
+    # Exception text and tracebacks can include the private collection path or SQL parameters.
+    logger.warning("Could not %s unused image(s): %s (errno=%s)", operation, type(error).__name__,
+                   getattr(error, "errno", None))
+
+
 def remove_unused_images(session: Session, paths: Iterable[str | None]) -> None:
     """After commit or rollback, remove generated files that have no remaining references."""
     candidates: dict[Path, dict[str, str]] = {}
@@ -212,10 +218,10 @@ def remove_unused_images(session: Session, paths: Iterable[str | None]) -> None:
                 for name in unused.intersection(listdir(directory)):
                     try:
                         (directory / name).unlink(missing_ok=True)
-                    except OSError:
-                        logger.warning("Could not remove unused image %s", name, exc_info=True)
-    except (OSError, OperationalError, PoolTimeoutError):
-        logger.warning("Could not check unused images", exc_info=True)
+                    except OSError as error:
+                        _log_cleanup_failure("remove", error)
+    except (OSError, OperationalError, PoolTimeoutError) as error:
+        _log_cleanup_failure("check", error)
 
 
 def migrate_icons(session: Session) -> None:

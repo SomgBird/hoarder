@@ -14,6 +14,8 @@ Use one agent by default. When parallel agents are explicitly authorized, assign
 
 Pick one collector outcome. State what the collector can do, what they see after restarting, existing code support and the first missing piece. Label owner requirements, proposed defaults and verified implementation separately. Use the [task template](docs/development/TASK_TEMPLATE.md) to advance PLAN. Expand the next release as the current one finishes; do not implement the entire roadmap in one task.
 
+Read and apply the [coding guidelines](docs/development/CODING_GUIDELINES.md) when writing or reviewing code. Follow the [refactoring workflow](docs/development/WORKFLOW.md#refactoring-and-review) for broader cleanup.
+
 Preserve stable item/copy numbers, retry identities, authored block IDs, shared-media references and existing layouts. Explorer item pages remain read-only. Follow router/CRUD and UI/service boundaries. Never edit generated API types by hand. Add meaningful regression coverage and avoid unrelated rewrites.
 
 ## Find and verify

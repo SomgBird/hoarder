@@ -39,7 +39,6 @@ def item_list(
         if lower is not None and upper is not None and lower > upper:
             raise RequestValidationError([{
                 "type": "value_error", "loc": ("query", field),
-                "msg": "End date must be on or after start date", "input": upper.isoformat(),
             }])
     return crud.get_item_list(
         session, offset, limit, sort_by, sort_direction, item_type, q,

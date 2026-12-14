@@ -696,12 +696,18 @@ export interface components {
         };
         /** Body_upload_cover_items__item_id__cover_post */
         Body_upload_cover_items__item_id__cover_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_upload_icon_items__item_id__icon_post */
         Body_upload_icon_items__item_id__icon_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** BookDetailsCreate */

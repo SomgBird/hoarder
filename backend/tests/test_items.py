@@ -21,7 +21,7 @@ from sqlmodel import Session, SQLModel, create_engine, select
 from app.database import create_db_and_tables, get_session
 from app.db.models import (
     Author, AuthorRoleItemLink, Book, Company, CompanyRoleItemLink, Condition,
-    ConditionType, CopyPhoto, Item, ItemLanguageLink, ItemTag, ItemTagLink, ItemType, Language,
+    ConditionType, CopyPhoto, Item, ItemLanguageLink, ItemTag, ItemTagLink, ItemType, ItemTypeFormatLink, ItemTypeGenreLink, Language,
     OwnedCopy, Title,
 )
 from app.errors import AppError, register_exception_handlers
@@ -116,6 +116,24 @@ class ItemApiTests(unittest.TestCase):
         self.assertEqual(len(self.client.get("/reference/authors", params={"q": "ПУШ"}).json()), 1)
         self.assertEqual(len(self.client.get("/reference/companies", params={"q": "МИР"}).json()), 1)
         self.assertEqual(self.client.get("/reference/authors", params={"q": "%"}).json(), [])
+
+    def test_validation_keeps_field_guidance_without_echoing_the_submission(self):
+        response = self.client.post("/items/", json={"details": {"type_name": "book"}, "description": "private-marker"})
+        self.assertEqual(response.status_code, 422)
+        self.assertNotIn("private-marker", response.text)
+        self.assertIn({"loc": ["body", "titles"], "type": "missing", "msg": "Field required"},
+                      response.json()["errors"])
+
+    def test_cleanup_failure_logs_safe_diagnostics_without_private_paths(self):
+        item_id = self.create()["id"]
+        self.upload(item_id)
+        failure = PermissionError(13, "Access denied", "/private-marker/cover.png")
+        with patch("app.media.Path.unlink", side_effect=failure), self.assertLogs("app.media") as logs:
+            response = self.client.patch(f"/items/{item_id}", json={"cover_image_path": None})
+        self.assertEqual(response.status_code, 200)
+        output = " ".join(logs.output)
+        self.assertIn("PermissionError (errno=13)", output)
+        self.assertNotIn("private-marker", output)
 
     def test_title_is_required_and_trimmed(self):
         for titles in (None, [], [{"title_text": " \t\u2003", "language_code": "en"}]):
@@ -784,7 +802,14 @@ class ItemApiTests(unittest.TestCase):
     def test_builtin_and_example_seeds_with_foreign_keys(self):
         with Session(self.engine) as session, redirect_stdout(StringIO()):
             seed_builtin(session)
+            format_links = select(ItemTypeFormatLink.item_type_id, ItemTypeFormatLink.format_id)
+            genre_links = select(ItemTypeGenreLink.item_type_id, ItemTypeGenreLink.genre_id)
+            formats = set(session.exec(format_links))
+            genres = set(session.exec(genre_links))
+            self.assertTrue(formats and genres)
             seed_builtin(session)
+            self.assertEqual(set(session.exec(format_links)), formats)
+            self.assertEqual(set(session.exec(genre_links)), genres)
             seed_examples(session)
             self.assertEqual(len(session.exec(select(Author).where(Author.name == "Frank Herbert")).all()), 1)
             self.assertEqual(len(session.exec(select(Company).where(Company.name == "Nintendo")).all()), 1)

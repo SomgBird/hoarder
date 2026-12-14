@@ -29,19 +29,45 @@ export class ApiError extends Error {
   }
 }
 
-export async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const headers = new Headers(options?.headers);
-  if (typeof options?.body === "string" && !headers.has("Content-Type")) {
+const REQUEST_TIMEOUT_MS = 60_000;
+
+export class InvalidResponseError extends Error {
+  constructor(cause?: unknown) {
+    super("The server returned an invalid response.", { cause });
+  }
+}
+
+export function request(path: string, options: RequestInit & { allowEmpty: true }): Promise<void>;
+export function request<T>(path: string, options?: RequestInit): Promise<T>;
+export async function request(path: string, options: RequestInit & { allowEmpty?: boolean } = {}): Promise<unknown> {
+  const { signal: caller, allowEmpty, ...init } = options;
+  const headers = new Headers(init.headers);
+  if (typeof init.body === "string" && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
-  const response = await fetch(`${API_BASE}${path}`, { ...options, headers });
-
-  if (!response.ok) {
-    const body: unknown = await response.json().catch(() => null);
-    throw new ApiError(response.status, response.statusText, body);
+  const deadline = new AbortController();
+  const signal = caller ? AbortSignal.any([caller, deadline.signal]) : deadline.signal;
+  const timer = setTimeout(() => {
+    deadline.abort(new DOMException("The request timed out.", "TimeoutError"));
+  }, REQUEST_TIMEOUT_MS);
+  try {
+    const response = await fetch(API_BASE + path, { ...init, signal, headers });
+    if (!response.ok) {
+      const body: unknown = await response.json().catch(() => null);
+      signal.throwIfAborted();
+      throw new ApiError(response.status, response.statusText, body);
+    }
+    if (response.status === 204) {
+      if (allowEmpty) return;
+      throw new InvalidResponseError();
+    }
+    return await response.json();
+  } catch (error) {
+    // A body read may reject with AbortError even when the original cause was a timeout.
+    signal.throwIfAborted();
+    if (error instanceof SyntaxError) throw new InvalidResponseError(error);
+    throw error;
+  } finally {
+    clearTimeout(timer);
   }
-
-  if (response.status === 204) return undefined as T;
-
-  return response.json() as Promise<T>;
 }

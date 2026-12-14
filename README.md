@@ -7,6 +7,7 @@ Pre-alpha **0.10** completes the collection-and-exhibit walkthrough: catalog gam
 - [Current plan and agent handoff](PLAN.md) — the next task, its acceptance checks and where to resume.
 - [Alpha roadmap](ROADMAP.md) — release outcomes, acceptance checks and complete backlog mapping.
 - [Working on Hoarder](AGENTS.md) — repository layout, verification commands and the two-computer workflow.
+- [Coding guidelines](docs/development/CODING_GUIDELINES.md) — naming, functions, layer boundaries, errors, comments and regression tests.
 - [Agent workflow](docs/development/WORKFLOW.md) — implementation, review, verification and handoff stages, with task and release templates.
 - [Project review](docs/development/PROJECT_REVIEW.md) — current architecture, gaps and reasons for the alpha order.
 - [Backup and restore specification](docs/specs/BACKUP_RESTORE.md) — proposed single-file format, three scopes, restore preview and recovery requirements.

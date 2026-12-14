@@ -4,7 +4,7 @@ import { ITEM_TYPE, ITEM_TYPES, type ItemCreate, type ItemDetailsCreate, type It
 export type Values = Record<string, string | boolean | string[] | null>;
 
 const isBlank = (row: Values) =>
-  Object.values(row).every((v) => v === "" || v === false || v == null);
+  Object.values(row).every((value) => value === "" || value === false || value == null);
 
 
 export interface FormState {
@@ -42,7 +42,7 @@ export function itemToFormState(source: ItemRead): FormState {
       tags: source.tags.map((value) => value.name),
     },
     details,
-    titles: [...source.titles].sort((a, b) => a.id - b.id).map((title) => ({
+    titles: [...source.titles].sort((first, second) => first.id - second.id).map((title) => ({
       title_text: title.title_text,
       short_text: title.short_text ?? "",
       language_code: title.language?.code ?? "",
@@ -62,69 +62,74 @@ export function itemToFormState(source: ItemRead): FormState {
   };
 }
 
-// ---------- small parsers ----------
-// An untouched unknown checkbox stays null; interacting with it sets a boolean.
-const bool = (v: Values[string] | undefined): boolean | null => v === null ? null : v === true;
+type FieldValue = Values[string] | undefined;
 
-const text = (v: Values[string] | undefined): string | undefined => {
-  const s = typeof v === "string" ? v.trim() : "";
-  return s || undefined;
-};
+// An untouched unknown checkbox stays null. Interacting with it sets a boolean.
+const parseCheckbox = (value: FieldValue) => value === null ? null : value === true;
 
-const num = (v: Values[string] | undefined, label: string): number | undefined => {
-  const s = text(v);
-  if (s === undefined) return undefined;
-  const n = Number(s);
-  if (!Number.isFinite(n)) throw new Error(`${label} must be a number.`);
-  return n;
-};
+function parseOptionalText(value: FieldValue) {
+  const trimmedText = typeof value === "string" ? value.trim() : "";
+  return trimmedText || undefined;
+}
 
-const list = (v: Values[string] | undefined) =>
-  Array.isArray(v) ? v : (text(v)?.split(",").map((x) => x.trim()).filter(Boolean)) ?? [];
+function parseOptionalNumber(value: FieldValue, label: string) {
+  const trimmedText = parseOptionalText(value);
+  if (trimmedText === undefined) return undefined;
+  const parsedNumber = Number(trimmedText);
+  if (!Number.isFinite(parsedNumber)) throw new Error(`${label} must be a number.`);
+  return parsedNumber;
+}
 
-const required = (v: Values[string] | undefined, label: string): string => {
-  const s = text(v);
-  if (!s) throw new Error(`${label} is required.`);
-  return s;
-};
+function parseList(value: FieldValue) {
+  if (Array.isArray(value)) return value;
+  return parseOptionalText(value)?.split(",").map((entry) => entry.trim()).filter(Boolean) ?? [];
+}
 
-const nonBlank = (rows: Values[]) => rows.filter((r) => !isBlank(r));
+function requireText(value: FieldValue, label: string) {
+  const trimmedText = parseOptionalText(value);
+  if (!trimmedText) throw new Error(`${label} is required.`);
+  return trimmedText;
+}
 
-const existingId = (row: Values, key: string, label: string): number => {
-  const id = num(row[key], label);
-  if (!Number.isSafeInteger(id) || id! < 1) throw new Error(`Select an existing ${label.toLowerCase()} or choose Create new.`);
-  return id!;
-};
+const nonBlank = (rows: Values[]) => rows.filter((row) => !isBlank(row));
 
-// ---------- subtype: the compiler checks each branch against its own type ----------
-function buildDetails(type: ItemType, v: Values): ItemDetailsCreate {
+function parseExistingId(value: FieldValue, label: string) {
+  const id = parseOptionalNumber(value, label);
+  if (id === undefined || !Number.isSafeInteger(id) || id < 1) {
+    const entity = label.toLowerCase();
+    throw new Error(`Select an existing ${entity} or choose Create new.`);
+  }
+  return id;
+}
+
+function buildDetails(type: ItemType, details: Values): ItemDetailsCreate {
   switch (type) {
     case ITEM_TYPE.book:
-      return { type_name: type, page_count: num(v.page_count, "Page count") };
+      return { type_name: type, page_count: parseOptionalNumber(details.page_count, "Page count") };
     case ITEM_TYPE.game:
-      return { type_name: type, game_platform_id: num(v.game_platform_id, "Game platform") };
+      return { type_name: type, game_platform_id: parseOptionalNumber(details.game_platform_id, "Game platform") };
     case ITEM_TYPE.film:
-      return { type_name: type, length: num(v.length, "Length") };
+      return { type_name: type, length: parseOptionalNumber(details.length, "Length") };
     case ITEM_TYPE.board_game:
       return { type_name: type };
     case ITEM_TYPE.journal_issue:
       return {
         type_name: type,
-        journal_id: num(v.journal_id, "Journal"),
-        issue: text(v.issue),
-        page_count: num(v.page_count, "Page count"),
+        journal_id: parseOptionalNumber(details.journal_id, "Journal"),
+        issue: parseOptionalText(details.issue),
+        page_count: parseOptionalNumber(details.page_count, "Page count"),
       };
     case ITEM_TYPE.figurine:
-      return { type_name: type, scale_id: num(v.scale_id, "Scale") };
+      return { type_name: type, scale_id: parseOptionalNumber(details.scale_id, "Scale") };
     case ITEM_TYPE.miniature:
       return {
         type_name: type,
-        height: num(v.height, "Height"),
-        width: num(v.width, "Width"),
-        scale_id: num(v.scale_id, "Scale"),
+        height: parseOptionalNumber(details.height, "Height"),
+        width: parseOptionalNumber(details.width, "Width"),
+        scale_id: parseOptionalNumber(details.scale_id, "Scale"),
       };
     case ITEM_TYPE.lego_set:
-      return { type_name: type, number_of_pieces: num(v.number_of_pieces, "Number of pieces") };
+      return { type_name: type, number_of_pieces: parseOptionalNumber(details.number_of_pieces, "Number of pieces") };
     default: {
       const unreachable: never = type; // compile error if a new type is added and not handled here
       throw new Error(`Unhandled item type: ${unreachable}`);
@@ -134,9 +139,9 @@ function buildDetails(type: ItemType, v: Values): ItemDetailsCreate {
 
 function buildTitles(rows: Values[]) {
   const titles = nonBlank(rows).map((row) => ({
-    title_text: required(row.title_text, "Title"),
-    short_text: text(row.short_text),
-    language_code: required(row.language_code, "Title language"),
+    title_text: requireText(row.title_text, "Title"),
+    short_text: parseOptionalText(row.short_text),
+    language_code: requireText(row.language_code, "Title language"),
   }));
   if (!titles.length) throw new Error("At least one title is required.");
   return titles;
@@ -144,52 +149,52 @@ function buildTitles(rows: Values[]) {
 
 function buildLanguages(rows: Values[]) {
   return nonBlank(rows).map((row) => ({
-    language_code: required(row.language_code, "Language"),
-    ui: bool(row.ui),
-    text: bool(row.text),
-    voice: bool(row.voice),
+    language_code: requireText(row.language_code, "Language"),
+    ui: parseCheckbox(row.ui),
+    text: parseCheckbox(row.text),
+    voice: parseCheckbox(row.voice),
   }));
 }
 
 function buildBarcodes(rows: Values[]) {
   return nonBlank(rows).map((row) => ({
-    code: required(row.code, "Barcode"),
-    barcode_type_id: num(row.barcode_type_id, "Barcode type"),
+    code: requireText(row.code, "Barcode"),
+    barcode_type_id: parseOptionalNumber(row.barcode_type_id, "Barcode type"),
   }));
 }
 
 function buildAuthorCredits(rows: Values[]) {
   return nonBlank(rows).map((row) => ({
     ...(row.reference_mode === "new"
-      ? { author_name: required(row.author_name, "Author name") }
-      : { author_id: existingId(row, "author_id", "Author") }),
-    role_name: required(row.role_name, "Author role"),
-    involvement_date: text(row.involvement_date),
-    comments: text(row.comments),
+      ? { author_name: requireText(row.author_name, "Author name") }
+      : { author_id: parseExistingId(row.author_id, "Author") }),
+    role_name: requireText(row.role_name, "Author role"),
+    involvement_date: parseOptionalText(row.involvement_date),
+    comments: parseOptionalText(row.comments),
   }));
 }
 
 function buildCompanyCredits(rows: Values[]) {
   return nonBlank(rows).map((row) => ({
     ...(row.reference_mode === "new"
-      ? { company_name: required(row.company_name, "Company name") }
-      : { company_id: existingId(row, "company_id", "Company") }),
-    role_name: required(row.role_name, "Company role"),
-    involvement_date: text(row.involvement_date),
-    comments: text(row.comments),
+      ? { company_name: requireText(row.company_name, "Company name") }
+      : { company_id: parseExistingId(row.company_id, "Company") }),
+    role_name: requireText(row.role_name, "Company role"),
+    involvement_date: parseOptionalText(row.involvement_date),
+    comments: parseOptionalText(row.comments),
   }));
 }
 
 function buildItemFields(item: Values) {
   return {
-    release_date: text(item.release_date),
-    description: text(item.description),
-    is_owned: bool(item.is_owned),
-    format_id: num(item.format_id, "Format"),
-    selected_language_code: text(item.selected_language_code),
-    genre_ids: list(item.genre_ids).map((id) => num(id, "Genre")!),
-    franchise_ids: list(item.franchise_ids).map((id) => num(id, "Franchise")!),
-    tags: list(item.tags),
+    release_date: parseOptionalText(item.release_date),
+    description: parseOptionalText(item.description),
+    is_owned: parseCheckbox(item.is_owned),
+    format_id: parseOptionalNumber(item.format_id, "Format"),
+    selected_language_code: parseOptionalText(item.selected_language_code),
+    genre_ids: parseList(item.genre_ids).map((id) => parseOptionalNumber(id, "Genre")!),
+    franchise_ids: parseList(item.franchise_ids).map((id) => parseOptionalNumber(id, "Franchise")!),
+    tags: parseList(item.tags),
   };
 }
 

@@ -8,6 +8,7 @@ Use [AGENTS.md](../../AGENTS.md) as the entry point, [PLAN.md](../../PLAN.md) as
 | --- | --- |
 | ROADMAP.md | Release order, collector outcomes, backlog disposition and verified milestone status |
 | PLAN.md | Current task, decisions, acceptance checks, branch/revision and next action |
+| [Coding guidelines](CODING_GUIDELINES.md) | Readability, language conventions, layer boundaries, errors and test design |
 | docs/specs/ | Contracts and design defaults labeled proposed or implemented |
 | docs/releases/alpha-X.Y/ | Exact verification commands, revision, artifacts and limitations |
 | docs/history/ | Preserved history, not current task instructions |
@@ -25,6 +26,16 @@ Avoid duplicate live trackers. Use Planned, In progress, Blocked (with a concret
 6. **Hand off or close.** Update PLAN with changes, actual checks, failures/skips, outstanding work and one next action. At release completion, record evidence, update VERSION/Help/About as needed, check verified roadmap outcomes and prepare the next card. A blocked slice does not make a release complete.
 
 Continue ordinary implementation and reversible fixes within the user's scope. Ask only when missing information prevents a sound choice; record reasonable defaults and reasons. Do not repeatedly ask approval for authorized work. Publication/merging and messages to others require task authorization. A planning request does not authorize implementing every roadmap feature.
+
+## Refactoring and review
+
+Apply the [coding guidelines](CODING_GUIDELINES.md) within the requested scope. Recheck files before editing if the tree may have changed. Preserve concurrent edits and report unrelated failures separately.
+
+- For a broad refactor, read the affected paths end to end before editing. Record findings by category with file and line, observable risk, proposed change, rationale and priority. Look for redundant layers, unused exports and dependencies, unsafe writes, unbounded waits, unchecked casts, confusing names, stale guidance and missing tests.
+- Capture current behavior with regression tests or reproducible before-and-after output where coverage is missing. Resolve structural duplication first, then safety and types, errors, naming and comments. Update documentation against the resulting code. Keep each change independently checkable.
+- After each coherent change, run affected tests and applicable type checks. For frontend TypeScript use `npx tsc -b` with installed project dependencies. The separate `npm run check:types` checks generated API contract drift. Complete the matrix below before handoff.
+- Reread changed comments and search code, tests and documentation for superseded names. Trace the workflow again, including interruption at each write, retry and reopening. Compare uncovered behavior with the baseline and explain any intended differences.
+- Keep lengthy findings in the review document. Summarize consequential choices for the owner, explain recommendations and record assumptions. When a naming decision matters, say what each proposed name means.
 
 ## Verification matrix
 
