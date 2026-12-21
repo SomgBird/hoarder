@@ -27,7 +27,7 @@ The architecture already supports incremental feature work: FastAPI routers dele
 
 ## Why this order
 
-Backup first gives later data-model changes a recovery path and makes two-computer collection transfer possible. Barcode rendering is a small extension to existing data and fulfils the explicit item-page request; lookup and duplicate hints can then share a normalization policy. Shelves/incoming links improve navigation before templates/themes expand authored content. Shopping follows the owner's prior collection-first direction. Localization follows stable feature labels, with a final connected acceptance release.
+The [six-release sequence](../../ROADMAP.md#release-sequence) keeps backup first so collectors can recover or move their data. Pre-alpha delivered the [collection and page authoring workflow](../history/PRE_ALPHA_PLAN.md#decisions-to-carry-forward). On 2026-12-21 the owner prioritized wanted tracking ahead of scanning. The proposed 0.2 release uses existing item identities for shopping and stored barcode values for display and printing. Shelves and incoming links follow in 0.3, then reusable templates and themes in 0.4. Scanning and duplicate hints share a matching policy in 0.5. The English/Russian cataloging flow, starting guidance and final acceptance checks close alpha in 0.6.
 
 Every original backlog item is retained or explicitly deferred in the [roadmap traceability table](../../ROADMAP.md#backlog-traceability-and-deferred-work). Right-side banners are deferred because they do not advance reliable collection management; the idea is not deleted.
 
