@@ -310,6 +310,8 @@ test("Help links target the relevant sections from Settings, the color dialog, A
   assert.equal(pageEditor.textContent, "Page Editor");
   await click(pageEditor);
   assert.equal(window.location.pathname, "/page-editor");
+  assertHelpLink("edit-item");
+  await click(button("New page…"));
   assertHelpLink("new-item");
 });
 

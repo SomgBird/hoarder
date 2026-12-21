@@ -1,7 +1,7 @@
 import { Dropdown, Input, RadioButton } from "@react95/core";
 import { FilePen, FileSettings, FileText, FolderFile } from "@react95/icons";
 import { ITEM_TYPE_LABELS, ITEM_TYPE_LABEL_LIST, itemTypeFromLabel } from "@types";
-import type { PageData } from "../pageTypes";
+import type { PageData, PageType } from "../pageTypes";
 import styles from "./PageEditorWizard.module.css";
 
 export interface StepProps {
@@ -19,14 +19,20 @@ const pageTypes = [
 export function TypeStep({ data, update }: StepProps) {
   return <>
     <p className={styles.prompt}>What kind of page do you want to create?</p>
-    <div className={styles.choices} role="radiogroup" aria-label="Page type">
-      {pageTypes.map(({ value, label, icon: Icon }) => (
-        <RadioButton key={value} name="page-type" checked={data.pageType === value} onChange={() => update({ pageType: value })}>
-          <span className={styles.choice}><Icon variant="16x16_4" aria-hidden="true" />{label}</span>
-        </RadioButton>
-      ))}
-    </div>
+    <PageTypeChoices kind={data.pageType} onChange={(pageType) => update({ pageType })} />
   </>;
+}
+
+export function PageTypeChoices({ kind, onChange }: {
+  kind: PageType; onChange: (kind: PageType) => void;
+}) {
+  return <div className={styles.choices} role="radiogroup" aria-label="Page type">
+    {pageTypes.map(({ value, label, icon: Icon }) => (
+      <RadioButton key={value} name="page-type" checked={kind === value} onChange={() => onChange(value)}>
+        <span className={styles.choice}><Icon variant="16x16_4" aria-hidden="true" />{label}</span>
+      </RadioButton>
+    ))}
+  </div>;
 }
 
 export function DetailsStep({ data, update }: StepProps) {

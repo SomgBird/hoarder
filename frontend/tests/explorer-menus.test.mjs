@@ -166,8 +166,9 @@ test("menus expose available actions and disable item actions on the home page",
   await click(menu("Go"));
   assert.equal(command("Back").disabled, true);
   assert.equal(command("Forward").disabled, true);
+  assert.equal(find("a", "Create an item page…").getAttribute("href"), "/page-editor?new=item");
   await run("File", "New page…");
-  assert.equal(container.querySelector("output").textContent, "/page-editor");
+  assert.equal(container.querySelector("output").textContent, "/page-editor?new=item");
 });
 
 test("Go navigates explorer history and Refresh reloads both the page and collection", async () => {

@@ -54,10 +54,13 @@ Complete sequentially; export alone does not complete the release.
 
 | Field | Current checkpoint |
 | --- | --- |
-| Date/branch | 2026-12-21 on `hoarder-alpha-0.1` at `78ca2bf`. The tree was clean and included the completed [coding audit](docs/development/CODING_AUDIT.md#resolution-and-verification). |
-| Outcome/tree | Uncommitted planning changes in ROADMAP.md, PLAN.md and the project review. All nine former milestones are covered by six releases, including final acceptance in 0.6. |
-| Version/publication | `0.10.0-pre-alpha` unchanged. No release, commit, merge or push. |
-| Validation | Checked local links and fragments, release numbering, backlog coverage, retained acceptance checks and `git diff --check`. Product tests were not run for this documentation change. |
+| Date/branch | 2026-12-21 on `hoarder-alpha-0.1`. The Page Editor change builds on `89b18cb` (roadmap update). |
+| Owner request | Open Page Editor to choose an existing page or create one with the current wizard. The existing editors and list services lacked a shared entry point. |
+| Outcome/tree | This commit includes the verified frontend, Help, tests and handoff. [Page Editor](frontend/src/pages/PageEditor/PageEditor.tsx) now opens a [picker](frontend/src/pages/PageEditor/PagePicker.tsx) for items, articles, saved franchise pages and custom pages. |
+| UI defaults | Search within one page type. New page… starts the wizard with that type selected. Cancel returns to the picker when launched there. Explorer shortcuts still open the wizard or editor directly. |
+| Version/publication | `0.10.0-pre-alpha` unchanged. Owner authorized commit and push to `origin/hoarder-alpha-0.1`. No release or merge. |
+| Validation | Frontend `npm test` (156 passed), `npm run lint`, `npm run build` and `git diff --check` passed. Vite warned about a 577 kB chunk. Backend and API checks skipped for this frontend-only change. |
+| Walkthrough | Disposable collection in Chrome at 1200 and 390 px. Verified item search and paging, keyboard selection, Help, cancel, article edit and wizard creation. After restarting Chrome and FastAPI, the edited and new articles reopened at their saved addresses. |
 | Open issues | The [prior review](docs/development/CODE_REVIEW.md#remaining-findings) still applies to manual retries after lost create responses and global navigation discarding drafts. Backup remains planned. |
 | Next action | Resume the backup storage-foundation slice with isolated data-root and startup lifecycle design. |
 

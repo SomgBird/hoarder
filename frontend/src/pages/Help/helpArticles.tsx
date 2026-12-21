@@ -80,7 +80,7 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
     introduction: "The New Page Wizard opens Page Editor for an item, article, franchise page or custom page.",
     content: <>
       <h2>Creating a page</h2>
-      <ol><li>Open <strong>Page Editor</strong> from the main menu or choose <strong>File → New page…</strong> in Explorer.</li><li>Choose Item page.</li><li>Enter a title and select an item type. Both are required.</li><li>Review the details and click Finish.</li><li>Complete the editor and click Create to save the item.</li></ol>
+      <ol><li>Open <strong>Page Editor</strong> and select <strong>New page…</strong>, or choose <strong>File → New page…</strong> in Explorer.</li><li>Choose Item page.</li><li>Enter a title and select an item type. Both are required.</li><li>Review the details and click Finish.</li><li>Complete the editor and click Create to save the item.</li></ol>
       <p>To write an article, choose <strong>Article</strong>, enter its title and finish the wizard. Write in the Text field and choose <strong>Save article</strong>. Explorer shows the saved article. Bookmark the browser page or enter its <code>collection://article/</code> address with the article number in Explorer to reopen it.</p>
       <p>To link a catalog item after the text, choose <strong>Add item link…</strong>, search by title and select the item. The number beside each result distinguishes items with the same title. The saved link displays the item’s current title.</p>
       <p>To write a franchise introduction, choose <strong>Franchise page</strong> and select an existing franchise by name. Choose <strong>Finish</strong>, write the introduction, and select <strong>Save franchise page</strong>. To assign items to the franchise, use their <strong>Catalog</strong> tab in Page Editor.</p>
@@ -91,12 +91,16 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
     </>, related: ["edit-item", "images", "collection"],
   },
   "edit-item": {
-    introduction: "Open an item, article, franchise page or custom page in Explorer and choose Edit to revise it.",
+    introduction: "Use Page Editor to find an item, article, franchise page or custom page to edit.",
     content: <>
+      <h2>Choosing a page</h2>
+      <p>Open <strong>Page Editor</strong> and choose a page type. Browse the list or type part of a title. Select a result to edit it. The numbers distinguish pages with the same title. <strong>Cancel</strong> returns to the list without saving.</p>
+      <p>For a new page, choose <strong>New page…</strong> to start the wizard. Use this option to write a franchise’s first introduction.</p>
+      <p>If the page is already open in Explorer, choose <strong>Edit → Edit page…</strong> or click Edit in the toolbar. Cancel returns to Explorer.</p>
       <h2>Saving changes</h2>
-      <ol><li>Open the item and choose <strong>Edit → Edit page…</strong> or click Edit in the toolbar.</li><li>Update its title, description, references, credits, languages, barcodes, or other details.</li><li>Click Save to update that item. Cancel returns without saving.</li></ol>
+      <p>Update the item’s title, description, references, credits, languages, barcodes, or other details. Click <strong>Save</strong> to view the changes in Explorer.</p>
       <p>The item keeps its type and Explorer address. Save applies the fields you changed. When you edit a list such as alternative titles or credits, Save replaces that list with the rows shown in the editor.</p>
-      <p>For an article, edit the title or text, or choose <strong>Change linked item…</strong> to select a different target. <strong>Save article</strong> reopens the revised page at its original address. <strong>Cancel</strong> returns to the saved version.</p>
+      <p>For an article, edit the title or text, or choose <strong>Change linked item…</strong> to select a different target. <strong>Save article</strong> reopens the revised page at its original address. <strong>Cancel</strong> discards the draft.</p>
       <p>Under <strong>Gallery</strong>, choose <strong>Add images…</strong>, select photos from your collection, and choose <strong>Add selected</strong>. Give each image its own caption. Use <strong>Move up</strong>, <strong>Move down</strong>, or <strong>Remove</strong> to arrange the gallery before saving.</p>
       <p>For a franchise page, edit the <strong>Introduction</strong> and choose <strong>Save franchise page</strong>. The member list follows the franchise assignments on the items.</p>
       <p>For a custom page, edit each text, gallery or link independently. Use <strong>Move up</strong> and <strong>Move down</strong> to arrange blocks. With a block's controls focused, <strong>Alt+Up</strong> and <strong>Alt+Down</strong> also move it. <strong>Remove block</strong> removes it from the page and keeps linked records and photos used elsewhere. Save keeps the new order at the original address; <strong>Cancel</strong> discards pending content, reorder and removal changes.</p>

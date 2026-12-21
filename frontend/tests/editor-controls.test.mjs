@@ -297,6 +297,9 @@ const routed = (path) => createElement(MemoryRouter, { initialEntries: [path] },
   createElement(Routes, null,
     createElement(Route, { path: "/collection-view", element: createElement(CollectionView) }),
     createElement(Route, { path: "/page-editor", element: createElement(PageEditor) })));
+const pageTypeLabel = (label) => [...container.querySelectorAll('[role="radiogroup"] label')]
+  .find((node) => node.textContent.trim() === label);
+
 const editButton = () => [...container.querySelectorAll('[role="toolbar"] button')].find((node) => node.textContent.trim() === "Edit");
 
 test("item metadata from multiple tabs survives a failed save and retries as one partial update", async () => {
@@ -351,7 +354,8 @@ test("franchise wizard selects an existing franchise and retains an introduction
     return Response.json(franchise);
   };
   await render(routed("/page-editor"));
-  await click([...container.querySelectorAll("label")].find((label) => label.textContent.trim() === "Franchise page"));
+  await click(button("New page…"));
+  await click(pageTypeLabel("Franchise page"));
   await click(button("Next >"));
   await click(button("Next >"));
   assert.equal(container.querySelector('[role="alert"]').textContent, "Choose a franchise.");
@@ -402,7 +406,8 @@ test("Article wizard validates the title, retains a failed draft and opens the s
     return fetchOther(url, options);
   };
   await render(routed("/page-editor"));
-  await click([...container.querySelectorAll("label")].find((label) => label.textContent.trim() === "Article"));
+  await click(button("New page…"));
+  await click(pageTypeLabel("Article"));
   await click(button("Next >"));
   assert.equal(container.querySelector("#new-item-type"), null);
   await type(container.querySelector("#new-page-title"), "   ");
@@ -809,4 +814,83 @@ test("a superseded search cannot overwrite a newer link target", async () => {
   });
   assert.ok(button("Latest (#2)"));
   assert.equal(button("Older (#1)"), undefined);
+});
+
+test("Page Editor opens an existing item and saves at its original address without creating a new item", async () => {
+  await render(routed("/page-editor"));
+  assert.equal(button("Next >"), undefined);
+  await waitFor(() => button("Original title (#42)"), "saved item");
+  await click(button("Original title (#42)"));
+  assert.equal(container.querySelector('[aria-label="Title"]').value, "Original title");
+  await type(container.querySelector('[aria-label="Title"]'), "New edition");
+  await click(button("Save"));
+  assert.deepEqual(calls.filter(({ method }) => method !== "GET").map(({ path, method }) => [path, method]),
+    [["/items/42", "PATCH"]]);
+  assert.equal(savedPayload.titles[0].title_text, "New edition");
+  assert.ok([...container.querySelectorAll("input")].some((input) => input.value === "collection://item/42"));
+});
+
+test("Page Editor retries the list, filters duplicate titles and cancels back to the selected type", async () => {
+  let attempts = 0;
+  const requests = [];
+  globalThis.fetch = async (url, options) => {
+    const { pathname } = new URL(url);
+    requests.push([pathname, options.method ?? "GET"]);
+    if (pathname === "/articles/") {
+      if (++attempts === 1) throw new Error("Connection lost");
+      return Response.json([{ id: 3, title: "Notes" }, { id: 4, title: "Notes" }, { id: 5, title: "Index" }]);
+    }
+    if (pathname === "/articles/4") return Response.json({
+      id: 4, title: "Notes", blocks: [{ id: 11, kind: "text", text: "Second set" }],
+    });
+    if (pathname === "/franchise-pages/") return Response.json([{ id: 4, title: "Series" }]);
+    if (pathname === "/franchise-pages/4") return Response.json({
+      id: 4, title: "Series", introduction: "First volume", members: [],
+    });
+    if (pathname === "/custom-pages/") return Response.json([{ id: 4, title: "Exhibit" }]);
+    if (pathname === "/custom-pages/4") return Response.json({ id: 4, title: "Exhibit", blocks: [] });
+    throw new Error(`Unexpected request ${pathname}`);
+  };
+  await render(routed("/page-editor"));
+  await click(pageTypeLabel("Article"));
+  assert.match(container.querySelector('[role="alert"]').textContent, /Connection lost/);
+  await click(button("Retry"));
+  const search = container.querySelector("#page-link-search");
+  await type(search, "missing");
+  assert.equal(container.querySelector('[role="status"]').textContent, "No matching pages.");
+  await type(search, " NOTE ");
+  assert.equal(button("Index (#5)"), undefined);
+  assert.ok(button("Notes (#3)"));
+  await click(button("Notes (#4)"));
+  assert.equal(container.querySelector("#article-text").value, "Second set");
+  await type(container.querySelector("#article-text"), "Not saved");
+  await click(button("Cancel"));
+  assert.ok(button("Notes (#4)"));
+  await click(pageTypeLabel("Franchise page"));
+  await click(button("Series (#4)"));
+  assert.equal(container.querySelector("#franchise-introduction").value, "First volume");
+  await click(button("Cancel"));
+  await click(pageTypeLabel("Custom page"));
+  await click(button("Exhibit (#4)"));
+  assert.equal(container.querySelector("#custom-page-title").value, "Exhibit");
+  assert.ok(requests.every(([, method]) => method === "GET"));
+});
+
+test("cancelling the wizard brings back the picker and leaves a fresh wizard for the next attempt", async () => {
+  await render(routed("/page-editor"));
+  await click(pageTypeLabel("Article"));
+  assert.match(container.textContent, /No pages of this type yet/);
+  await click(button("New page…"));
+  await click(button("Next >"));
+  assert.equal(container.querySelector("#new-item-type"), null);
+  await type(container.querySelector("#new-page-title"), "Discarded draft");
+  await click(button("Cancel"));
+  await click(button("No"));
+  assert.equal(container.querySelector("#new-page-title").value, "Discarded draft");
+  await click(button("Cancel"));
+  await click(button("Yes"));
+  assert.ok(container.querySelector('label[for="page-link-search"]'));
+  await click(button("New page…"));
+  await click(button("Next >"));
+  assert.equal(container.querySelector("#new-page-title").value, "");
 });
