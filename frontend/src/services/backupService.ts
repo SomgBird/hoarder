@@ -5,6 +5,9 @@ export type BackupPreview = components["schemas"]["Preview"];
 export type BackupMode = BackupPreview["mode"];
 type Confirmation = components["schemas"]["Confirmation"];
 type Receipt = components["schemas"]["Receipt"];
+type RestoreStatus = components["schemas"]["RestoreStatus"];
+const STATUS_TIMEOUT_MS = 10_000;
+export const backupModes = ["full", "media", "database"] as const satisfies readonly BackupMode[];
 
 export const backupService = {
   async download(mode: BackupMode) {
@@ -20,7 +23,7 @@ export const backupService = {
     const result = await request<BackupPreview>("/backups/preview", {
       method: "POST", body: file, headers: { "Content-Type": "application/zip" },
     });
-    if (!result?.token || !["full", "media", "database"].includes(result.mode)
+    if (typeof result?.token !== "string" || !result.token || !backupModes.includes(result.mode)
       || !Number.isSafeInteger(result.file_count) || !Number.isSafeInteger(result.size_bytes)
       || typeof result.app_version !== "string" || !Number.isFinite(Date.parse(result.created_at))
       || ![result.missing, result.conflicts, result.removed].every((list) =>
@@ -35,5 +38,16 @@ export const backupService = {
   restore: (confirmation: Confirmation) => request<Receipt>("/backups/restore", {
     method: "POST", body: JSON.stringify(confirmation),
   }),
-  last: () => request<Receipt | null>("/backups/last", { cache: "no-store" }),
+  async status(token: string, signal: AbortSignal) {
+    const result = await request<RestoreStatus>("/backups/status", {
+      method: "POST", body: JSON.stringify({ token }), cache: "no-store",
+      signal: AbortSignal.any([signal, AbortSignal.timeout(STATUS_TIMEOUT_MS)]),
+    });
+    if (result?.state === "restored" || result?.state === "rolled_back") {
+      if (result.mode && backupModes.includes(result.mode)) return { state: result.state, mode: result.mode };
+    } else if (result?.mode === null && ["busy", "restart_required", "unknown"].includes(result.state)) {
+      return { state: result.state, mode: null };
+    }
+    throw new InvalidResponseError();
+  },
 };

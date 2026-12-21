@@ -22,6 +22,7 @@ const originalOpen = window.open;
 const originalPrint = window.print;
 beforeEach(() => {
   localStorage.clear();
+  window.sessionStorage.clear();
   window.history.replaceState({}, "", "/help");
   container = document.createElement("div");
   document.body.append(container);
@@ -372,4 +373,73 @@ test("Backup warns before leaving an editor and requires separate review of part
   assert.equal(button("Restore"), undefined);
   assert.deepEqual(requests, [["POST", "/backups/preview"], ["POST", "/backups/preview"],
     ["DELETE", "/backups/preview/preview-token"]]);
+});
+
+test("Backup keeps the same token until a lost restore response resolves without resubmitting", async () => {
+  await remountAt("/backup");
+  const file = new File(["example"], "collection.zip");
+  const input = container.querySelector('input[type="file"]');
+  Object.defineProperty(input, "files", { value: [file] });
+  await act(async () => input.dispatchEvent(new Event("change", { bubbles: true })));
+  let result = { state: "busy", mode: null };
+  const requests = [];
+  globalThis.fetch = async (url, options) => {
+    const path = new URL(url).pathname;
+    if (path === "/backups/preview") return Response.json({
+      mode: "full", file_count: 3, size_bytes: 500000, app_version: "test", created_at: "2026-10-20T10:00:00Z",
+      token: "lost-response", missing: [], conflicts: [], removed: [],
+    });
+    requests.push([path, JSON.parse(options.body)]);
+    if (path === "/backups/restore") throw new TypeError("Disconnected");
+    return Response.json(result);
+  };
+  await click(button("Preview backup"));
+  await click(container.querySelector('input[type="checkbox"]'));
+  await click(button("Restore"));
+  assert.match(container.textContent, /server is still busy/);
+  assert.equal(window.sessionStorage.getItem("hoarder.pendingRestore"), "lost-response");
+  assert.ok(input.matches(":disabled"));
+  assert.equal(button("Restore"), undefined);
+  result = { state: "restart_required", mode: null };
+  await click(button("Check restore status"));
+  assert.match(container.textContent, /restart the server/);
+  result = { state: "rolled_back", mode: "full" };
+  await remountAt("/backup");
+  assert.match(container.querySelector('[role="alert"]').textContent, /Full collection restore was rolled back/);
+  assert.equal(window.sessionStorage.getItem("hoarder.pendingRestore"), null);
+  assert.ok(!container.querySelector('input[type="file"]').matches(":disabled"));
+  assert.deepEqual(requests[0], ["/backups/restore", { token: "lost-response", acknowledge: false }]);
+  for (const request of requests.slice(1)) assert.deepEqual(request, ["/backups/status", { token: "lost-response" }]);
+});
+
+test("Backup retains an unresolved check across network and malformed replies, then confirms the saved scope", async () => {
+  window.sessionStorage.setItem("hoarder.pendingRestore", "last-operation");
+  let result = null;
+  globalThis.fetch = async () => {
+    if (!result) throw new TypeError("Offline");
+    return Response.json(result);
+  };
+  await remountAt("/backup");
+  assert.match(container.textContent, /Reconnect/);
+  result = { state: "restored", mode: null };
+  await click(button("Check restore status"));
+  assert.match(container.textContent, /Reconnect/);
+  assert.equal(window.sessionStorage.getItem("hoarder.pendingRestore"), "last-operation");
+  result = { state: "restored", mode: "media" };
+  await click(button("Check restore status"));
+  assert.match(container.textContent, /Media only restored/);
+  assert.equal(button("Check restore status"), undefined);
+  assert.equal(window.sessionStorage.getItem("hoarder.pendingRestore"), null);
+});
+
+test("An unknown restore result remains visible until the collector dismisses it", async () => {
+  window.sessionStorage.setItem("hoarder.pendingRestore", "older-operation");
+  globalThis.fetch = async () => Response.json({ state: "unknown", mode: null });
+  await remountAt("/backup");
+  assert.match(container.textContent, /No matching restore result/);
+  assert.ok(button("Download backup").matches(":disabled"));
+  assert.equal(window.sessionStorage.getItem("hoarder.pendingRestore"), "older-operation");
+  await click(button("Dismiss"));
+  assert.ok(!button("Download backup").matches(":disabled"));
+  assert.equal(window.sessionStorage.getItem("hoarder.pendingRestore"), null);
 });

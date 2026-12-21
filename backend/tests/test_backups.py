@@ -3,6 +3,7 @@ from contextlib import closing
 from hashlib import sha256
 from io import BytesIO
 import json
+import multiprocessing
 import os
 from pathlib import Path
 import sqlite3
@@ -15,11 +16,40 @@ from unittest.mock import patch
 from uuid import uuid4
 from zipfile import ZipFile, ZipInfo
 
+from PIL import Image
+
 from app.backup import recovery
 from app.main import app
-from app.storage import own_collection
+from app.media import remove_unused_images
+from app.storage import CollectionAccess, own_collection
 from test_articles import open_collection
 from test_item_layouts import default_blocks
+
+
+INTERRUPTED_EXIT_CODE = 71
+
+
+def interrupt_install(root, token, step):
+    # Exit in the child without unwinding the installer's exception handlers.
+    replace = Path.replace
+    remaining = step
+
+    def interrupt_after_replace(source, target):
+        nonlocal remaining
+        result = replace(source, target)
+        remaining -= 1
+        if remaining == 0:
+            os._exit(INTERRUPTED_EXIT_CODE)
+        return result
+
+    with own_collection(root), patch.object(Path, "replace", interrupt_after_replace):
+        recovery.install(root, CollectionAccess(), token, "full")
+
+
+def status(client, preview):
+    response = client.post("/backups/status", json={"token": preview["token"]})
+    response.raise_for_status()
+    return response.json()
 
 
 def export(client, mode):
@@ -133,6 +163,28 @@ class BackupTests(unittest.TestCase):
             self.assertEqual(apply(client, preview).json(), result.json())
             self.assertEqual(client.get(f"/items/{new_id}").status_code, 200)
 
+    def test_partial_restores_to_empty_installations_do_not_invent_records_or_photos(self):
+        with open_collection(self.db) as client:
+            (self.media / "original.jpg").write_bytes(b"original")
+            saved = item(client, cover_image_path="/media/original.jpg")
+            database = export(client, "database")
+            media = export(client, "media")
+
+        with open_collection(self.root / "records" / "collection.db") as client:
+            preview = upload(client, database).json()
+            self.assertEqual(preview["missing"], ["media/original.jpg"])
+            self.assertEqual(apply(client, preview).json()["code"], "review_media")
+            self.assertEqual(apply(client, preview, accept=True).status_code, 200)
+            self.assertEqual(client.get("/items/1").json(), saved)
+            self.assertFalse((self.root / "records/media/original.jpg").exists())
+
+        with open_collection(self.root / "photos" / "collection.db") as client:
+            preview = upload(client, media).json()
+            self.assertEqual(preview["missing"], [])
+            self.assertEqual(apply(client, preview).status_code, 200)
+            self.assertEqual((self.root / "photos/media/original.jpg").read_bytes(), b"original")
+            self.assertEqual(client.get("/items/1").status_code, 404)
+
     def test_partial_restore_requires_review_and_keeps_other_component_bytes(self):
         with open_collection(self.db) as client:
             photo = self.media / "cover.jpg"
@@ -225,36 +277,41 @@ class BackupTests(unittest.TestCase):
                         self.assertEqual(before, self.db.read_bytes())
                         self.assertEqual(photo.read_bytes(), b"file")
 
-    def test_snapshot_drains_a_writer_and_rejects_a_racing_delete(self):
+    def test_snapshot_waits_for_cover_replacement_and_cleanup_and_rejects_a_racing_delete(self):
         with open_collection(self.db) as client, ThreadPoolExecutor(max_workers=2) as workers:
             ready, release = Event(), Event()
-            record = item(client)
+            previous = "media/covers/1-" + "a" * 32 + ".png"
+            (self.root / previous).write_bytes(b"obsolete")
+            record = item(client, cover_image_path="/" + previous)
             address = f"/items/{record['id']}"
             access = app.state.access
 
-            def finishing_upload():
-                access.enter(None)
-                try:
-                    ready.set()
-                    self.assertTrue(release.wait(timeout=10))
-                    (self.media / "new.png").write_bytes(b"complete")
-                finally:
-                    access.leave()
+            def pause_before_cleanup(session, paths):
+                ready.set()
+                self.assertTrue(release.wait(timeout=10))
+                remove_unused_images(session, paths)
 
-            writer = workers.submit(finishing_upload)
-            self.assertTrue(ready.wait(timeout=10))
-            backup = workers.submit(export, client, "full")
-            try:
-                with access.condition:
-                    self.assertTrue(access.condition.wait_for(lambda: access.busy, timeout=5))
-                self.assertEqual(client.delete(address).status_code, 503)
-                self.assertFalse(backup.done())
-            finally:
-                release.set()
-            writer.result(timeout=10)
+            image = BytesIO()
+            Image.new("RGB", (3, 3), "blue").save(image, format="PNG")
+            files = {"file": ("cover.png", image.getvalue(), "image/png")}
+            with patch("app.db.crud.items.remove_unused_images", side_effect=pause_before_cleanup):
+                writer = workers.submit(client.post, address + "/cover", files=files)
+                self.assertTrue(ready.wait(timeout=10))
+                backup = workers.submit(export, client, "full")
+                try:
+                    with access.condition:
+                        self.assertTrue(access.condition.wait_for(lambda: access.busy, timeout=5))
+                    self.assertEqual(client.delete(address).status_code, 503)
+                    self.assertFalse(backup.done())
+                finally:
+                    release.set()
+                saved = writer.result(timeout=10).json()
+            cover = saved["cover_image_path"].lstrip("/")
             with ZipFile(BytesIO(backup.result(timeout=10))) as archive:
-                self.assertEqual(archive.read("media/new.png"), b"complete")
-            self.assertEqual(client.get(address).json(), record)
+                self.assertNotIn(previous, archive.namelist())
+                self.assertEqual(archive.read(cover), (self.root / cover).read_bytes())
+                self.assertEqual(list(json.loads(archive.read("manifest.json"))["references"]), [cover])
+            self.assertEqual(client.get(address).json(), saved)
 
     def test_maintenance_blocks_api_and_static_files_and_rolls_back_open_file_failure(self):
         with open_collection(self.db) as client:
@@ -277,29 +334,87 @@ class BackupTests(unittest.TestCase):
                 self.assertEqual(apply(client, preview).json()["code"], "backup_storage")
             self.assertEqual(before, self.db.read_bytes())
             self.assertEqual((self.media / "kept.jpg").read_bytes(), b"original")
+            retry = upload(client, archive).json()
             with patch("app.backup.service.shutil.disk_usage") as usage:
                 usage.return_value.free = 0
                 self.assertEqual(client.post("/backups/export/full").json()["code"], "backup_space")
+                self.assertEqual(apply(client, retry).json()["code"], "backup_space")
+            self.assertEqual(before, self.db.read_bytes())
+            self.assertEqual((self.media / "kept.jpg").read_bytes(), b"original")
 
-    def test_recovery_before_startup_at_every_rename_boundary(self):
-        for step in range(5):
+    def test_interrupted_rollback_requires_restart_and_preserves_prior_success(self):
+        with open_collection(self.db) as client:
+            archive = export(client, "full")
+            earlier = upload(client, archive).json()
+            receipt = apply(client, earlier).json()
+            current = item(client)
+            preview = upload(client, archive).json()
+            with app.state.backups.lock:
+                self.assertEqual(status(client, preview), {"state": "busy", "mode": None})
+            self.assertEqual(status(client, preview), {"state": "unknown", "mode": None})
+            move = recovery.move
+
+            def lock_media_and_rollback(source, target):
+                if source == self.media or source.parent.name == "previous":
+                    raise PermissionError()
+                move(source, target)
+
+            with patch("app.backup.recovery.move", side_effect=lock_media_and_rollback):
+                self.assertEqual(apply(client, preview).json()["code"], "backup_storage")
+            self.assertEqual(status(client, preview), {"state": "restart_required", "mode": None})
+            self.assertEqual(client.get("/items/1").status_code, 503)
+
+        with open_collection(self.db) as client:
+            self.assertEqual(status(client, preview), {"state": "rolled_back", "mode": "full"})
+            self.assertEqual(status(client, earlier), {"state": "restored", "mode": "full"})
+            self.assertEqual(client.get("/backups/last").json(), receipt)
+            self.assertEqual(apply(client, preview).status_code, 409)
+            self.assertEqual(client.get("/items/1").json(), current)
+
+    @unittest.skipUnless(os.name == "nt", "Requires Windows file sharing semantics")
+    def test_windows_open_database_blocks_replacement_until_closed(self):
+        with open_collection(self.db) as client:
+            archive = export(client, "database")
+            current = item(client)
+            preview = upload(client, archive).json()
+            with self.db.open("rb"):
+                self.assertEqual(apply(client, preview).json()["code"], "backup_storage")
+            self.assertEqual(status(client, preview), {"state": "rolled_back", "mode": "database"})
+            self.assertEqual(client.get("/items/1").json(), current)
+            retry = upload(client, archive).json()
+            self.assertEqual(apply(client, retry).status_code, 200)
+            self.assertEqual(client.get("/items/1").status_code, 404)
+
+    def test_process_loss_after_each_install_rename_recovers_one_complete_collection(self):
+        photo = self.media / "cover.jpg"
+        with open_collection(self.db) as client:
+            photo.write_bytes(b"new")
+            replacement = item(client, description="New", cover_image_path="/media/cover.jpg")
+            archive = export(client, "full")
+            photo.write_bytes(b"original")
+            original = client.patch("/items/1", json={"description": "Original"}).json()
+
+        # Publish pending, move both components out and in, then publish the receipt.
+        commit_step = 6
+        for step in range(1, commit_step + 1):
             with self.subTest(step=step):
-                root = self.root / str(step)
-                work = root / recovery.WORKSPACE
-                previous = work / "previous"
-                stage = work / "stage"
-                previous.mkdir(parents=True)
-                for folder, value in [(root, b"original"), (stage, b"new")]:
-                    (folder / "media").mkdir(parents=True)
-                    (folder / "collection.db").write_bytes(value)
-                    (folder / "media" / "cover.jpg").write_bytes(value)
-                (work / "pending.json").write_text("{}")
-                moves = [(root / "collection.db", previous / "collection.db"),
-                         (stage / "collection.db", root / "collection.db"),
-                         (root / "media", previous / "media"), (stage / "media", root / "media")]
-                for source, target in moves[:step]:
-                    source.replace(target)
-                recovery.prepare_storage(root)
-                recovery.prepare_storage(root)
-                self.assertEqual((root / "collection.db").read_bytes(), b"original")
-                self.assertEqual((root / "media" / "cover.jpg").read_bytes(), b"original")
+                with open_collection(self.db) as client:
+                    preview = upload(client, archive).json()
+                worker = multiprocessing.get_context("spawn").Process(
+                    target=interrupt_install, args=(self.root, preview["token"], step))
+                worker.start()
+                try:
+                    worker.join(timeout=30)
+                    self.assertEqual(worker.exitcode, INTERRUPTED_EXIT_CODE)
+                finally:
+                    if worker.is_alive():
+                        worker.kill()
+                        worker.join(timeout=5)
+                    worker.close()
+
+                committed = step == commit_step
+                with open_collection(self.db) as client:
+                    expected = "restored" if committed else "rolled_back"
+                    self.assertEqual(status(client, preview), {"state": expected, "mode": "full"})
+                    self.assertEqual(client.get("/items/1").json(), replacement if committed else original)
+                    self.assertEqual(photo.read_bytes(), b"new" if committed else b"original")

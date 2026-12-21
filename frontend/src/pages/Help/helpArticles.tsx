@@ -53,8 +53,15 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
           Media only replaces all files and keeps current records. It cannot create items.
           Missing or different photos can leave broken links or show the wrong picture.</li>
         <li>Review the warning, then choose <strong>Restore</strong> to replace the listed data.
-          Reload other tabs before making changes. If interrupted, reopen this screen to check the last restore.</li>
+          Reload other tabs before making changes.</li>
       </ol>
+      <h2>After an interruption</h2>
+      <p>Keep this tab open. Return to Backup and restore in the same tab to see the result.
+        If the server is busy or offline, wait until it is available and choose <strong>Check restore status</strong>.
+        Checking never repeats the restore.</p>
+      <p>If recovery needs a restart, close files open in other programs and restart the Hoarder server.
+        A rolled-back restore means Hoarder recovered the previous collection. Preview the ZIP again to retry.
+        If there is no matching result, inspect your items and photos before dismissing the message.</p>
       <p>Previews expire after 15 minutes or when replaced. Preview again if the collection changed.
         For a busy collection, wait for saving to finish and retry. For a damaged file, try a different backup.</p>
     </>, related: ["collection", "media", "settings"],

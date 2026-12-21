@@ -6,14 +6,17 @@ from pydantic import BaseModel, StrictBool
 from starlette.concurrency import run_in_threadpool
 
 from app.backup.archive import InvalidBackup, Mode, check_limits
-from app.backup.service import Backups, Download, Preview, Receipt
+from app.backup.service import Backups, Download, Preview, Receipt, RestoreStatus
 from app.errors import AppError, ConflictError
 
 router = APIRouter(prefix="/backups", tags=["backups"])
 
 
-class Confirmation(BaseModel):
+class RestoreRequest(BaseModel):
     token: str
+
+
+class Confirmation(RestoreRequest):
     acknowledge: StrictBool
 
 
@@ -100,3 +103,9 @@ def last_restore(request: Request) -> Receipt | None:
     service: Backups = request.app.state.backups
     # The receipt is published with a single rename. Readers need no staging lock.
     return service.last()
+
+
+@router.post("/status")
+def restore_status(request: Request, query: RestoreRequest) -> RestoreStatus:
+    service: Backups = request.app.state.backups
+    return service.status(query.token)

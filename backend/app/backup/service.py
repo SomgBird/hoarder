@@ -9,6 +9,7 @@ import shutil
 import sqlite3
 from threading import Lock
 from time import monotonic
+from typing import Literal
 from uuid import uuid4
 
 from pydantic import BaseModel
@@ -25,6 +26,7 @@ from app.storage import CollectionAccess, StorageBusy, ensure_media
 logger = logging.getLogger(__name__)
 EXPIRY_SECONDS = 15 * 60
 RESERVE_BYTES = 8 * 1024 ** 2
+STATUS_LOCK_TIMEOUT_SECONDS = 0.1
 
 
 class Download(BaseModel):
@@ -47,6 +49,11 @@ class Preview(BaseModel):
 class Receipt(BaseModel):
     token: str
     mode: Mode
+
+
+class RestoreStatus(BaseModel):
+    state: Literal["restored", "rolled_back", "busy", "restart_required", "unknown"]
+    mode: Mode | None
 
 
 @dataclass
@@ -220,9 +227,31 @@ class Backups:
             self.restore = None
             discard(self.stage)
 
+    def _receipt(self, name: str) -> Receipt | None:
+        try:
+            return Receipt(**json.loads((self.work / name).read_text()))
+        except FileNotFoundError:
+            return None
+
     def last(self) -> Receipt | None:
-        path = self.work / "last.json"
-        return Receipt(**json.loads(path.read_text())) if path.exists() else None
+        return self._receipt("last.json")
+
+    def status(self, token: str) -> RestoreStatus:
+        # Never report a missing receipt while the installer can still publish it.
+        if not self.lock.acquire(timeout=STATUS_LOCK_TIMEOUT_SECONDS):
+            return RestoreStatus(state="busy", mode=None)
+        try:
+            if self.access.failed:
+                return RestoreStatus(state="restart_required", mode=None)
+            committed = self.last()
+            if committed and committed.token == token:
+                return RestoreStatus(state="restored", mode=committed.mode)
+            failed = self._receipt("failed.json")
+            if failed and failed.token == token:
+                return RestoreStatus(state="rolled_back", mode=failed.mode)
+            return RestoreStatus(state="unknown", mode=None)
+        finally:
+            self.lock.release()
 
     def apply(self, token: str, *, acknowledge: bool) -> Receipt:
         last = self.last()

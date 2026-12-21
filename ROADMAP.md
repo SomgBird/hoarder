@@ -32,9 +32,9 @@ Existing support: SQLite, managed media, stable item/copy/block identities, shar
 - [x] Preview archive scope, creation time, compatibility, file counts and replacement effects before confirmation. Cancel changes nothing.
 - [x] Restore the components present: full replaces DB and media; DB-only replaces DB and retains media; media-only replaces media and retains DB. Report missing/mismatched media before partial restore. Help explains these replacement rules.
 - [ ] Validate before mutation, coordinate writes, stage replacements and support recovery after failures/interruption. Retain a recoverable checkpoint before destructive application.
-- [ ] Preserve IDs, reserved numbers, links, captions, layouts, themes and media bytes. Refresh stale app data after success.
-- [ ] Cover all scopes on fresh/populated fixtures, cancellation, corrupt/unsupported files, partial mismatches, concurrent writes, interrupted restore and insufficient disk space.
-- [ ] **Release demo:** export three modes from a pre-alpha exhibit fixture; restore full to an empty installation; separately exercise DB-only and media-only against a changed disposable collection. Restart and compare records, links and media hashes. Include an upgraded pre-alpha fixture.
+- [x] Preserve IDs, reserved numbers, links, captions, layouts, themes and media bytes. Refresh stale app data after success.
+- [x] Cover all scopes on fresh/populated fixtures, cancellation, corrupt/unsupported files, partial mismatches, concurrent writes, interrupted restore and insufficient disk space on macOS. Windows recovery verification remains open.
+- [x] **Release demo** — Export all three modes from a pre-alpha exhibit, restore full to an empty installation and exercise DB-only and media-only against a changed disposable collection. Restart and compare records, links and media hashes. See the [upgraded exhibit results](docs/releases/alpha-0.1/README.md#exhibit-transfer-and-recovery).
 
 Full-backup boundary includes server collection (DB + managed media). Browser wallpaper, desktop appearance and table columns live in local storage and are excluded; state this explicitly in the UI. Per-item layouts/themes are in the DB and included. Scheduled/cloud backups, encryption, incremental backups and collection merging are outside this release.
 

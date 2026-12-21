@@ -64,6 +64,20 @@ The [router](../../backend/app/routers/backups.py) delegates to the [backup serv
 
 The [recovery module](../../backend/app/backup/recovery.py) reserves `.hoarder-backup/` under the data root. Space checks allow for two payloads on export, extraction of the uploaded ZIP and 8 MiB spare. A flushed pending marker precedes same-filesystem moves of selected originals into `previous/` and replacements from `stage/`. Retained components stay in place. Renaming the marker to `last.json` commits the restore. A pending marker triggers rollback before directory initialization, migration, seeding or serving. Failed rollback blocks further access until restart. The prior checkpoint remains until next startup or the next confirmed replacement. The last committed token and mode survive restart for status and duplicate confirmation. The browser keeps its pending token in session storage across reload. Older consumed tokens cannot be applied again.
 
+### Checking an interrupted restore
+
+The same tab can call `POST /backups/status` with the pending token in the JSON body. The check only reads receipts. It never starts a restore or consumes a preview. The server keeps one committed receipt in `last.json` and one completed rollback in `failed.json`. Each replaces only the previous receipt of its kind. `GET /backups/last` still returns the most recent commit.
+
+| State | Collector action |
+| --- | --- |
+| `restored` | The matching restore committed. The app reloads to discard stale data and shows the restored scope. |
+| `rolled_back` | Hoarder recovered the previous collection. Preview the file again to retry. |
+| `busy` | Another backup operation holds the lock. Wait and check again. |
+| `restart_required` | Rollback could not finish. Close open collection files, restart the server and check again. |
+| `unknown` | Neither retained receipt matches. Inspect the collection before dismissing this result or starting another restore. |
+
+Only a matching receipt supplies a mode. The browser bounds a check to ten seconds and keeps the token for another check after a timeout, disconnect or invalid reply. Closing the tab can discard the token. A check cannot prove the outcome of an operation whose receipt has been replaced.
+
 ## Required verification matrix
 
 | Case | Evidence required |

@@ -141,6 +141,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/backups/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Status */
+        post: operations["restore_status_backups_status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/custom-pages/": {
         parameters: {
             query?: never;
@@ -1851,6 +1868,21 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** RestoreRequest */
+        RestoreRequest: {
+            /** Token */
+            token: string;
+        };
+        /** RestoreStatus */
+        RestoreStatus: {
+            /** Mode */
+            mode: ("full" | "database" | "media") | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "restored" | "rolled_back" | "busy" | "restart_required" | "unknown";
+        };
         /** ScaleRead */
         ScaleRead: {
             /** Id */
@@ -2251,6 +2283,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Receipt"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_status_backups_status_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestoreRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreStatus"];
                 };
             };
             /** @description Validation Error */

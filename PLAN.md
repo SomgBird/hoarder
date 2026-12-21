@@ -16,23 +16,26 @@ On 2026-12-21 the owner asked for five or six releases with wanted tracking earl
 
 **Existing support:** `backend/app/config.py` centralizes DB/media paths; `database.py` creates tables/upgrades legacy collections; `media.py` stores and cleans shared images. Stable item/copy numbers and authored block IDs already exist. Routers, services, React95 navigation and contextual Help provide extension points.
 
-**Remaining gap** — Complete the cross-installation exhibit walkthrough and Windows recovery checks before release. See [verification notes](docs/releases/alpha-0.1/README.md).
+**Remaining gap** — Verify Windows file locking and recovery on the target filesystem before release. The upgraded exhibit transfer and interrupted restore checks passed on macOS. See [verification notes](docs/releases/alpha-0.1/README.md).
 
 ## Implementation slices
 
 1. [Storage](backend/app/storage.py) coordinates startup, CLI ownership, ordinary requests and maintenance under an optional absolute `HOARDER_DATA_DIR`.
 2. [Backups](backend/app/backup/service.py) create bounded snapshots, validate a selected archive, preview media differences and confirm a staged replacement. [Recovery](backend/app/backup/recovery.py) runs before startup changes.
 3. [Backup and restore](frontend/src/pages/Backup/Backup.tsx) offers all three scopes, contextual Help, cancellation, review and reload after confirmation.
-4. Finish release verification without changing VERSION until all required checks pass.
+4. The [status check](docs/specs/BACKUP_RESTORE.md#checking-an-interrupted-restore) reports the outcome for the pending restore in this tab. A disconnected collector can retry the check without submitting a second restore.
+5. Finish Windows verification without changing VERSION until all required checks pass.
 
 ## Acceptance checks
 
 - [x] Each scope downloads one self-contained versioned archive matching its manifest.
-- [ ] Full restore to an empty collection preserves identities, managed media and original links/layouts after restart.
+- [x] Full restore to an empty collection preserves identities, managed media and original links/layouts after restart.
 - [x] Populated restore replaces only previewed components: DB-only retains media bytes; media-only retains DB bytes after restore (ordinary later app writes excluded).
 - [x] Partial restore reports unresolved references/conflicts before application; user can cancel or explicitly accept documented limitations.
-- [ ] Invalid/incompatible/oversized/corrupt archives fail before mutation; interrupted application recovers the previous complete collection after restart.
-- [ ] Coordinated access prevents mixed DB/media generations during replacement and inconsistent exports during upload/delete/cleanup.
+- [x] Invalid/incompatible/oversized/corrupt archives fail before mutation. Interrupted installation on macOS recovers the original pair before commit and the restored pair after commit.
+- [x] A lost confirmation can be checked by token after reconnecting. A failed rollback requires restart and preserves the previous success receipt.
+- [ ] Repeat interruption checks on Windows and verify locked database recovery and retry.
+- [x] Coordinated access prevents mixed DB/media generations during replacement and inconsistent exports during upload/delete/cleanup.
 - [x] Fresh and upgraded pre-alpha fixtures retain retired numbers, shared media and stable block IDs.
 - [x] Keyboard, desktop/390 px, actionable errors/Help and unsaved-editor protection pass.
 - [x] Backend/frontend tests, lint, production build and API types pass; commands/revision/skip reasons and app evidence are saved under `docs/releases/alpha-0.1/`.
@@ -51,11 +54,11 @@ On 2026-12-21 the owner asked for five or six releases with wanted tracking earl
 
 | Field | Current checkpoint |
 | --- | --- |
-| Date/branch | 2026-12-21 on `hoarder-alpha-0.1` based on `d17c37f` (Page Editor picker). Started clean. |
-| Outcome/tree | Owner requested the first feature of this version. This commit includes storage, backups, API contract, UI, Help, tests and docs. The owner authorized commit and push to `origin/hoarder-alpha-0.1`. VERSION stays `0.10.0-pre-alpha`. |
-| Validation | Backend `python -m unittest discover -s tests` (92 passed). Frontend `npm test` (158 passed), lint, TypeScript, build, type generation and drift check passed. Vite warned about a 582 kB chunk. [Evidence and limitations](docs/releases/alpha-0.1/README.md). |
-| Walkthrough | Temporary collection, Chrome at 1200 and 390 px. All three modes, keyboard, Help, editor warning and cancellation passed. After restart the restored item and photo matched the saved data. |
-| Open issues | Actual Windows locks and abrupt process loss remain unverified. The [prior review](docs/development/CODE_REVIEW.md#remaining-findings) still applies to unrelated navigation and manual create retries. |
-| Next action | Restore a full upgraded pre-alpha exhibit into a second disposable installation and compare all original addresses, layouts and media hashes after restart. |
+| Date/branch | 2026-12-21 on `hoarder-alpha-0.1`, based on `35d1463`. Started clean. |
+| Outcome/tree | This local commit includes the restore status API, generated types, Backup screen, Help, regression tests, spec, roadmap and evidence. No push requested. VERSION stays `0.10.0-pre-alpha`. |
+| Validation | Backend discovery ran 95 tests, 94 passed and one Windows-only skip. Frontend 161 tests, lint, TypeScript, production build and generated API checks passed. [Commands and warnings](docs/releases/alpha-0.1/README.md#current-automated-checks). |
+| Walkthrough | [Upgraded exhibit transfer](docs/releases/alpha-0.1/README.md#exhibit-transfer-and-recovery) passed with five matching records and five media hashes after restart. Verified partial scopes, keyboard, Help, lost response, 1200 and 390 px and six installer process exits. |
+| Open issues | Windows recovery remains unverified. Closing the tab can lose its pending token. The [prior review](docs/development/CODE_REVIEW.md#remaining-findings) still applies to unrelated navigation and manual create retries. |
+| Next action | Run the [Windows backup tests](docs/releases/alpha-0.1/README.md#still-open-for-release) against a disposable root and record the results. |
 
 At release completion, finish the evidence, replace this card with the [task template](docs/development/TASK_TEMPLATE.md) and expand alpha 0.2 starting with wanted tracking.
