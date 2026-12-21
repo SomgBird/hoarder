@@ -2,7 +2,7 @@
 
 Alpha makes the completed collection-and-pages workflow useful for everyday collecting: protect the collection, identify editions, find and reuse content, and keep track of wanted items. A collector must be able to move the collection to another installation using one backup file and reopen its original links, records and photos.
 
-Revised 2026-12-21 on `hoarder-alpha-0.1` at `78ca2bf`. Pre-alpha shipped as `0.10.0-pre-alpha`. See the [archived roadmap](docs/history/PRE_ALPHA_ROADMAP.md) and [release evidence](docs/releases/0.10/README.md). Alpha remains planned. [PLAN.md](PLAN.md) holds the active task and the [agent workflow](docs/development/WORKFLOW.md) explains execution.
+Revised 2026-12-21 on `hoarder-alpha-0.1` at `78ca2bf`. Pre-alpha shipped as `0.10.0-pre-alpha`. See the [archived roadmap](docs/history/PRE_ALPHA_ROADMAP.md) and [release evidence](docs/releases/0.10/README.md). Alpha 0.1 is in progress. [PLAN.md](PLAN.md) holds the active task and the [agent workflow](docs/development/WORKFLOW.md) explains execution.
 
 **Owner requirements** include carrying forward the backlog, grouping it into five or six releases and bringing important functions forward. Render barcodes below Languages on item pages. Offer full, media-only and database-only backups as a single file per export and let the collector choose a file to restore. Prioritize wanted tracking and move barcode scanning to a later release.
 
@@ -12,7 +12,7 @@ The proposed order puts wanted tracking immediately after backup so collectors c
 
 | Release | Collector outcome | Builds on | Status |
 | --- | --- | --- | --- |
-| Alpha 0.1 | Download a full, media-only or DB-only backup and restore a selected file | Existing storage and shared media | Planned · active in [PLAN](PLAN.md) |
+| Alpha 0.1 | Download a full, media-only or DB-only backup and restore a selected file | Existing storage and shared media | In progress · active in [PLAN](PLAN.md) |
 | Alpha 0.2 | Track wanted items, save searches, use a shopping list and print item barcodes | Stable item identities, backups and stored codes | Proposed |
 | Alpha 0.3 | Reopen saved shelves and find pages referencing an item | Existing filters and authored links | Proposed |
 | Alpha 0.4 | Insert independent copies of a block template and apply shared page themes | Existing blocks, layouts and themes | Proposed |
@@ -25,18 +25,18 @@ Expand one release at a time. Within each release, verify each collector action 
 
 Download one file for the selected scope, select it later in the app, review its contents and restore it. Full restore into an empty installation reopens the same illustrated collection at the same addresses.
 
-Existing support: SQLite, managed media, stable item/copy/block identities, shared-image cleanup and upgrade tests. First gap: isolated configurable storage and coordinated database/media access during export and restore. See the [project review](docs/development/PROJECT_REVIEW.md) and [backup specification](docs/specs/BACKUP_RESTORE.md).
+Existing support: SQLite, managed media, stable item/copy/block identities, shared-image cleanup and upgrade tests. The working tree adds configurable storage, coordinated snapshots and staged restore. See [verification notes](docs/releases/alpha-0.1/README.md) for remaining release checks. See the [project review](docs/development/PROJECT_REVIEW.md) and [backup specification](docs/specs/BACKUP_RESTORE.md).
 
-- [ ] Add a discoverable **Backup and restore** screen with **Full collection**, **Media only**, **Database only**, download feedback, restore file selection and Help.
-- [ ] Export one versioned ZIP with a manifest. Full includes all persistent catalog/page data and managed media; media-only includes media; DB-only contains a consistent SQLite snapshot. No sidecar is required.
-- [ ] Preview archive scope, creation time, compatibility, file counts and replacement effects before confirmation. Cancel changes nothing.
-- [ ] Restore the components present: full replaces DB and media; DB-only replaces DB and retains media; media-only replaces media and retains DB. Report missing/mismatched media before partial restore. These replacement rules are proposed and must appear in Help.
+- [x] Add a discoverable **Backup and restore** screen with **Full collection**, **Media only**, **Database only**, download feedback, restore file selection and Help.
+- [x] Export one versioned ZIP with a manifest. Full includes all persistent catalog/page data and managed media; media-only includes media; DB-only contains a consistent SQLite snapshot. No sidecar is required.
+- [x] Preview archive scope, creation time, compatibility, file counts and replacement effects before confirmation. Cancel changes nothing.
+- [x] Restore the components present: full replaces DB and media; DB-only replaces DB and retains media; media-only replaces media and retains DB. Report missing/mismatched media before partial restore. Help explains these replacement rules.
 - [ ] Validate before mutation, coordinate writes, stage replacements and support recovery after failures/interruption. Retain a recoverable checkpoint before destructive application.
 - [ ] Preserve IDs, reserved numbers, links, captions, layouts, themes and media bytes. Refresh stale app data after success.
 - [ ] Cover all scopes on fresh/populated fixtures, cancellation, corrupt/unsupported files, partial mismatches, concurrent writes, interrupted restore and insufficient disk space.
 - [ ] **Release demo:** export three modes from a pre-alpha exhibit fixture; restore full to an empty installation; separately exercise DB-only and media-only against a changed disposable collection. Restart and compare records, links and media hashes. Include an upgraded pre-alpha fixture.
 
-Proposed full-backup boundary: server collection (DB + managed media). Browser wallpaper, desktop appearance and table columns live in local storage and are excluded; state this explicitly in the UI. Per-item layouts/themes are in the DB and included. Scheduled/cloud backups, encryption, incremental backups and collection merging are outside this release.
+Full-backup boundary includes server collection (DB + managed media). Browser wallpaper, desktop appearance and table columns live in local storage and are excluded; state this explicitly in the UI. Per-item layouts/themes are in the DB and included. Scheduled/cloud backups, encryption, incremental backups and collection merging are outside this release.
 
 ## Alpha 0.2 — Wanted tracking, shopping and barcode printing
 

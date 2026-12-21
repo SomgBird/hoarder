@@ -143,7 +143,7 @@ test("deadline covers a stalled response body even after headers arrive", async 
   context.mock.timers.enable({ apis: ["setTimeout"] });
   const reading = Promise.withResolvers();
   globalThis.fetch = async (_, { signal }) => ({
-    ok: true, status: 200,
+    ok: true, status: 200, headers: new Headers(),
     json() {
       reading.resolve();
       return new Promise((resolve, reject) => {
@@ -155,4 +155,16 @@ test("deadline covers a stalled response body even after headers arrive", async 
   await reading.promise;
   context.mock.timers.tick(60_000);
   await assert.rejects(pending, { name: "TimeoutError" });
+});
+
+test("a tab keeps its original collection generation across reloads of item data", async () => {
+  const generations = [];
+  globalThis.fetch = async (_, options) => {
+    generations.push(options.headers.get("X-Hoarder-Generation"));
+    return Response.json({ id: 1 }, { headers: { "X-Hoarder-Generation": generations.length === 1 ? "first" : "new" } });
+  };
+  await itemService.get(1);
+  await itemService.get(1);
+  await request("/items/1", { method: "PATCH", body: "{}" });
+  assert.deepEqual(generations, [null, "first", "first"]);
 });

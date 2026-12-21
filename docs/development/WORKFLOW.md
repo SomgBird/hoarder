@@ -52,7 +52,7 @@ Frontend setup: `npm ci` in `frontend/`. Backend setup: `python -m pip install -
 
 The type generator defaults to `python3`. With the backend environment active, confirm `python --version` works. PowerShell: `$env:PYTHON = (Get-Command python).Source`. POSIX: `export PYTHON="$(command -v python)"`. Then run frontend type commands. This planning session's Windows `python` alias was unusable; locate the actual environment instead of copying machine-specific interpreter paths into instructions.
 
-Backend tests can use temporary engines/directories as existing tests do. Before the data-root override is implemented, browser tests need a disposable checkout/archive with its own `backend/data/`; unsupported environment variables do not isolate data. After the override exists, document and verify its exact use here. Never seed, restore into or use the owner's collection for destructive tests. Keep databases, private media and backups out of Git.
+Backend tests can use temporary engines/directories as existing tests do. For browser and seed checks, set `HOARDER_DATA_DIR` to a new absolute temporary directory before starting Python, then reuse that same path for restart checks. See [collection storage](../../backend/README.md#collection-storage-and-backups). Never seed, restore into or use the owner's collection for destructive tests. Keep databases, private media and backups out of Git.
 
 If a check is unavailable, record the command, reason and uncertainty. Historical passing results are context, not a fresh pass. Repeat passing checks only after changes or new concerns. Keep walkthrough artifacts reproducible and limited to disposable data; stop temporary servers you started.
 

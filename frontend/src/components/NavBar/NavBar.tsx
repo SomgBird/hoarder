@@ -32,6 +32,14 @@ function NavItems({ items, pathname, onNavigate }: NavItemsProps) {
           <List.Item
             key={path ?? label}
             icon={icon}
+            tabIndex={path || children ? 0 : undefined}
+            onKeyDown={(event: React.KeyboardEvent<HTMLLIElement>) => {
+              if (event.target !== event.currentTarget || !path) return;
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                onNavigate(path);
+              }
+            }}
             aria-current={active && path ? "page" : undefined}
             // parents with children only open the submenu
             onClick={path && !children ? () => onNavigate(path) : undefined}
@@ -61,13 +69,20 @@ export function NavBar({ className }: NavBarProps) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
 
+  function openPage(path: string) {
+    if (path === "/backup" && (pathname === "/copy-editor" || pathname === "/page-editor")
+      && !window.confirm("Leaving the editor discards any unsaved changes. Open Backup and restore?")) return;
+    navigate(path);
+    document.querySelector<HTMLElement>("main")?.focus();
+  }
+
   return (
     <nav className={className} aria-label="Main navigation">
       <List>
         <NavItems
           items={navigation}
           pathname={pathname}
-          onNavigate={navigate}
+          onNavigate={openPage}
         />
       </List>
     </nav>

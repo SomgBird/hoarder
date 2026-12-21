@@ -38,6 +38,7 @@ class ArticleTests(unittest.TestCase):
         self.enterContext(patch("app.routers.media.MEDIA_DIR", self.media))
         static_files = next(route.app for route in app.routes if isinstance(route, Mount) and route.name == "media")
         self.enterContext(patch.object(static_files, "all_directories", [self.media]))
+        self.enterContext(patch.object(static_files, "directory", self.media))
         self.body = "  First paragraph.\n\nSecond paragraph with <markup>.  "
         self.payload = {"title": " Field notes ", "blocks": [{"kind": "text", "text": self.body}],
                         "request_id": str(uuid4())}

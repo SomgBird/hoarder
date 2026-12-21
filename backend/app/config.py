@@ -3,14 +3,20 @@
 
 Every other module imports from here — nothing else computes paths.
 """
+import os
 from pathlib import Path
+
+from sqlalchemy.engine import URL
 
 # ---------- Paths ----------
 # config.py lives at backend/app/config.py
 #   .parent      -> backend/app/
 #   .parent.parent -> backend/
 BASE_DIR = Path(__file__).resolve().parent.parent
-DATA_DIR = BASE_DIR / "data"
+_root = os.environ.get("HOARDER_DATA_DIR")
+if _root is not None and not Path(_root).expanduser().is_absolute():
+    raise ValueError("HOARDER_DATA_DIR must be an absolute path")
+DATA_DIR = Path(_root).expanduser().resolve() if _root else BASE_DIR / "data"
 
 MEDIA_DIR = DATA_DIR / "media"
 COVERS_DIR = MEDIA_DIR / "covers"
@@ -18,15 +24,8 @@ ICONS_DIR = MEDIA_DIR / "icons"
 COPY_PHOTOS_DIR = MEDIA_DIR / "copies"
 DB_PATH = DATA_DIR / "collection.db"
 
-# Ensure directories exist at import time.
-# Doing this here means main.py / routers / seed.py never need to.
-MEDIA_DIR.mkdir(parents=True, exist_ok=True)
-COVERS_DIR.mkdir(parents=True, exist_ok=True)
-ICONS_DIR.mkdir(parents=True, exist_ok=True)
-COPY_PHOTOS_DIR.mkdir(parents=True, exist_ok=True)
-
-# ---------- Database ----------
-DATABASE_URL = f"sqlite:///{DB_PATH}"
+# Use a structured URL so a '?' in a directory name cannot become a query.
+DATABASE_URL = URL.create("sqlite", database=str(DB_PATH))
 
 # ---------- CORS ----------
 # Dev: Vite (:5173) and CRA/Next (:3000).

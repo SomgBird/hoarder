@@ -30,6 +30,9 @@ export class ApiError extends Error {
 }
 
 const REQUEST_TIMEOUT_MS = 60_000;
+const BACKUP_TIMEOUT_MS = 15 * 60_000;
+const GENERATION_HEADER = "X-Hoarder-Generation";
+let collectionGeneration: string | null = null;
 
 export class InvalidResponseError extends Error {
   constructor(cause?: unknown) {
@@ -42,6 +45,8 @@ export function request<T>(path: string, options?: RequestInit): Promise<T>;
 export async function request(path: string, options: RequestInit & { allowEmpty?: boolean } = {}): Promise<unknown> {
   const { signal: caller, allowEmpty, ...init } = options;
   const headers = new Headers(init.headers);
+  const isBackup = path.startsWith("/backups/");
+  if (!isBackup && collectionGeneration) headers.set(GENERATION_HEADER, collectionGeneration);
   if (typeof init.body === "string" && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
@@ -49,9 +54,11 @@ export async function request(path: string, options: RequestInit & { allowEmpty?
   const signal = caller ? AbortSignal.any([caller, deadline.signal]) : deadline.signal;
   const timer = setTimeout(() => {
     deadline.abort(new DOMException("The request timed out.", "TimeoutError"));
-  }, REQUEST_TIMEOUT_MS);
+  }, isBackup ? BACKUP_TIMEOUT_MS : REQUEST_TIMEOUT_MS);
   try {
     const response = await fetch(API_BASE + path, { ...init, signal, headers });
+    // Keep the generation first seen by this tab. A stale draft must never follow a restore.
+    if (!isBackup) collectionGeneration ??= response.headers.get(GENERATION_HEADER);
     if (!response.ok) {
       const body: unknown = await response.json().catch(() => null);
       signal.throwIfAborted();

@@ -34,6 +34,31 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
       <p>Changing the selection does not change the page currently open in Explorer.</p>
     </>, related: ["filters", "explorer", "new-item"],
   },
+  backup: {
+    introduction: "Use Collection → Backup and restore to move your collection or recover an earlier copy.",
+    content: <>
+      <h2>Download a backup</h2>
+      <p>Choose <strong>Full collection</strong> for all records, layouts, page themes and managed photos.
+        <strong> Database only</strong> saves records and photo references. <strong>Media only</strong> saves files.
+        Browser wallpaper, desktop colors and table columns stay on this computer.</p>
+      <p>Choose <strong>Download backup</strong> and check your browser’s downloads for the ZIP.
+        Keep it private. Backups are unencrypted. The default limit is 1 GiB and 10,000 files.
+        Only original, uncompressed Hoarder v1 ZIPs are supported. Leave the archive intact.</p>
+      <h2>Restore a collection</h2>
+      <ol>
+        <li>Save edits in all tabs, then download a full backup of the current collection.</li>
+        <li>Choose a trusted backup file and select <strong>Preview backup</strong>.
+          Check the date, scope and media differences. Cancel leaves your collection unchanged.</li>
+        <li>Full restore replaces the database and media together. Database only keeps current media.
+          Media only replaces all files and keeps current records. It cannot create items.
+          Missing or different photos can leave broken links or show the wrong picture.</li>
+        <li>Review the warning, then choose <strong>Restore</strong> to replace the listed data.
+          Reload other tabs before making changes. If interrupted, reopen this screen to check the last restore.</li>
+      </ol>
+      <p>Previews expire after 15 minutes or when replaced. Preview again if the collection changed.
+        For a busy collection, wait for saving to finish and retry. For a damaged file, try a different backup.</p>
+    </>, related: ["collection", "media", "settings"],
+  },
   filters: {
     introduction: "Search and filters narrow the items shown in Collection Manager.",
     content: <>

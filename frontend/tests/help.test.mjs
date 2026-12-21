@@ -331,3 +331,45 @@ test("Collection Manager, filters, Explorer menu and toolbar open their matching
   await remountAt("/media-viewer");
   assertHelpLink("media");
 });
+
+test("Backup warns before leaving an editor and requires separate review of partial media changes", async (context) => {
+  await remountAt("/page-editor");
+  const backup = [...container.querySelectorAll("nav li")].find((entry) => entry.textContent === "Backup and restore");
+  const confirm = context.mock.method(window, "confirm", () => false);
+  await click(backup);
+  assert.equal(window.location.pathname, "/page-editor");
+  confirm.mock.mockImplementation(() => true);
+  await key(backup, "Enter");
+  assert.equal(window.location.pathname, "/backup");
+  assertHelpLink("backup");
+  const file = new File(["sample"], "sample.zip");
+  const input = container.querySelector('input[type="file"]');
+  Object.defineProperty(input, "files", { value: [file] });
+  await act(async () => input.dispatchEvent(new Event("change", { bubbles: true })));
+  const requests = [];
+  globalThis.fetch = async (url, options) => {
+    requests.push([options.method, new URL(url).pathname]);
+    if (options.method === "DELETE") return new Response(null, { status: 204 });
+    assert.equal(options.body, file);
+    assert.equal(options.headers.get("Content-Type"), "application/zip");
+    if (requests.length === 1) return Response.json({ detail: "Try again shortly." }, { status: 503 });
+    return Response.json({
+      mode: "database", file_count: 1, size_bytes: 500000, app_version: "test", created_at: "2026-10-20T10:00:00Z",
+      token: "preview-token", missing: ["media/front.jpg"], conflicts: [], removed: [],
+    });
+  };
+  await click(button("Preview backup"));
+  assert.equal(container.querySelector('[role="alert"]').textContent, "Try again shortly.");
+  await click(button("Preview backup"));
+  assert.match(container.textContent, /Keep current media files/);
+  assert.match(container.textContent, /media\/front.jpg/);
+  const [warning, confirmation] = container.querySelectorAll('input[type="checkbox"]');
+  await click(confirmation);
+  assert.ok(button("Restore").disabled);
+  await click(warning);
+  assert.equal(button("Restore").disabled, false);
+  await click(button("Cancel"));
+  assert.equal(button("Restore"), undefined);
+  assert.deepEqual(requests, [["POST", "/backups/preview"], ["POST", "/backups/preview"],
+    ["DELETE", "/backups/preview/preview-token"]]);
+});

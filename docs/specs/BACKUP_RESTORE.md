@@ -1,10 +1,10 @@
 # Alpha 0.1 backup and restore contract
 
-Status: proposed implementation design, 2026-12-01. The owner's required behavior is three export scopes (full, media, DB), one archive/file per export, and restore from a chosen backup through the app. Everything else here is a planning default to refine in [PLAN](../../PLAN.md), not shipped functionality.
+The owner requires three scopes, one archive per export and restore from a chosen backup in the app. The working tree implements the following v1 defaults. [Verification notes](../releases/alpha-0.1/README.md) distinguish checks completed from release work.
 
 ## User journey and scope
 
-Proposed entry: **Collection → Backup and restore** with contextual Help. Export offers three radio choices and one Download action. Restore accepts a local backup file, validates it, shows a preview, then requires a separate **Restore** confirmation describing replacement. The UI reports progress/busy state, cancellation availability, success and actionable errors. It never asks users to copy files on the server manually.
+Open **Collection → Backup and restore** and use the question mark for contextual Help. Export offers three radio choices and one Download action. Restore accepts a local backup file, validates it, shows a preview, then requires a separate **Restore** confirmation describing replacement. The UI reports progress/busy state, cancellation availability, success and actionable errors. It never asks users to copy files on the server manually.
 
 | Mode in manifest | Included in one ZIP | Restore effect |
 | --- | --- | --- |
@@ -12,11 +12,11 @@ Proposed entry: **Collection → Backup and restore** with contextual Help. Expo
 | `database` | `manifest.json`, `collection.db` | Replace DB; retain current media |
 | `media` | `manifest.json`, `media/…` | Replace managed media; retain current DB |
 
-An empty media set is valid. DB export includes the entire collection database: references, reserved numbers, retry IDs, copies, articles, franchises, custom pages and item layouts, plus future collection tables. Media export includes managed persistent files (including originals, icons and nested legacy media), not just files currently referenced. Document exclusions for staging files and links; do not silently omit persistent content. Never recurse into backup/recovery output.
+An empty media set is valid. DB export includes the entire collection database: references, reserved numbers, retry IDs, copies, articles, franchises, custom pages and item layouts, plus future collection tables. Media export includes managed persistent files (including originals, icons and nested legacy media), not just files currently referenced. Generated upload scratch names in covers, icons and copies are skipped. Links, special files and nonportable filenames block backup. Recovery data stays outside media.
 
-Full means all server collection data. Browser wallpaper, desktop theme, swatches and table columns are outside the proposed scope because they are browser-local. The UI/Help must say this. Per-item themes/layouts belong to the DB and are included. Raw `.db` imports, arbitrary ZIPs, selective item imports, merging, encryption, scheduling and cloud destinations are deferred; a DB-only backup is still one self-describing ZIP.
+Full means all server collection data. Browser wallpaper, desktop theme, swatches and table columns are outside the scope because they are browser-local. The UI/Help must say this. Per-item themes/layouts belong to the DB and are included. Raw `.db` imports, arbitrary ZIPs, selective item imports, merging, encryption, scheduling and cloud destinations are deferred; a DB-only backup is still one self-describing ZIP.
 
-## Archive v1 proposal
+## Archive v1
 
 Use a portable filename such as `hoarder-full-2026-12-01T120000Z.zip`. The internal paths are relative with `/` separators and do not contain host paths. No companion file is needed.
 
@@ -24,11 +24,13 @@ The UTF-8 manifest contains:
 
 - `format`: `hoarder-backup`; `format_version`: `1`; `mode`: `full`, `database` or `media`.
 - `created_at`: UTC timestamp; `app_version`: informational producer version.
-- `database_schema_version`: explicit compatibility identifier when a DB is included. The current project has no formal schema version; define this before implementing imports. Do not use the app version alone to infer compatibility.
+- `database_schema_version`: explicit compatibility identifier when a DB is included. Use 1 for SQLite and null for media only.
 - `files`: exact payload member paths, uncompressed byte sizes and SHA-256 hashes. The manifest does not include a self-hash.
-- For partial-restore diagnostics, define a media inventory/reference summary sufficient to compare archived media against the staged/current DB. DB-only may include media path/hash metadata without including media bytes. This metadata does not make it a media backup.
+- `references` maps each referenced media member path to its SHA-256 digest, or null for a missing original in a DB-only backup. Media-only uses an empty map. A full backup requires every referenced original.
 
-Before accepting v1, define required/optional fields, numeric bounds, unknown-field handling, duplicate member rules and explicit maximum upload/uncompressed bytes, file count and compression ratio. Limits must be configurable, enforced during streaming/extraction and described in Help. Do not buffer an unbounded collection or archive in memory. Stream download from a completed temporary snapshot and clean abandoned uploads/exports.
+All fields are required. Each file entry contains `path`, `size` in bytes and lowercase hexadecimal `sha256`. Unknown fields, duplicate keys or paths, case or Unicode normalization collisions, links and unsafe path components are rejected. The [archive implementation](../../backend/app/backup/archive.py) uses stored ZIP entries only, a 1:1 ratio. No encryption, ZIP64, comments or central-directory extra fields. The manifest is limited to 8 MiB, central directory to 16 MiB, paths to 512 UTF-8 bytes and 32 components. Defaults are 1 GiB for upload, download and total payload and 10,000 payload files and distinct reference paths. Set `HOARDER_BACKUP_MAX_BYTES` (1 through 2,147,483,647) and `HOARDER_BACKUP_MAX_FILES` (1 through 50,000) before startup. A browser streams the completed download using a one-use ticket. Upload uses the raw ZIP body with size checks while streaming.
+
+SQLite `user_version` 0 denotes a local pre-alpha collection. Startup runs the existing upgrades and assigns 1. Unknown local versions fail before table creation. When needed, export copies legacy rows and sequences into the current schema in staging. Only schema 1 archives are accepted. Uploaded SQLite files must match the model-generated schema and pass integrity and foreign-key checks. No uploaded migration code runs.
 
 ## Consistent export
 
@@ -38,7 +40,7 @@ Before accepting v1, define required/optional fields, numeric bounds, unknown-fi
 4. Release the write barrier once the immutable snapshot is complete. Generate hashes and archive from staging, then return the completed file. Allow reads during snapshotting only if consistent; minimize write downtime.
 5. On failure, leave the source untouched, clean temporary output and return an actionable error. A failed download must never change the collection.
 
-The current app is local and has a module-level engine; define the supported process model. An in-process lock is insufficient if multiple workers or another server can write the same data root. Enforce exclusive ownership or use cross-process coordination; document and test it. Include direct seed/maintenance commands in the policy.
+One server or CLI process owns the [configured root](../../backend/README.md#collection-storage-and-backups) with a nonblocking OS lock. Direct filesystem changes by other tools are unsupported. Request admission covers all routers, session cleanup and static media through response completion. Maintenance rejects new normal requests with 503 and drains existing requests for up to 30 seconds. The app pins the server generation on the first ordinary API response. Restore and restart rotate it, and stale clients receive 409 until reload.
 
 ## Validate, preview, confirm, apply
 
@@ -56,13 +58,11 @@ Two filesystem renames are not an atomic DB/media transaction. Implement a durab
 
 **Finish:** report success with restored scope. Invalidate stale frontend item lists, Explorer pages, media thumbnails and editor data; prevent stale drafts from writing over restored records. Before applying, warn about unsaved editors and offer to cancel; never silently discard them. A disconnected browser must be able to find the operation's final status after reconnecting.
 
-## Implementation map and open design work
+## Implementation and recovery policy
 
-Existing touch points: [config](../../backend/app/config.py), [database](../../backend/app/database.py), [lifespan](../../backend/app/main.py), [media lifecycle](../../backend/app/media.py), [routers](../../backend/app/routers), [navigation](../../frontend/src/config/navigation.tsx), [service client](../../frontend/src/services/client.ts), [Help](../../frontend/src/pages/Help/helpArticles.tsx).
+The [router](../../backend/app/routers/backups.py) delegates to the [backup service](../../backend/app/backup/service.py). One preview and one download ticket per root expire after 15 minutes, on replacement or on restart. A periodic sweep removes expired files. The preview lists `missing`, `conflicts` and `removed` paths. For DB-only, a retained file with unknown original bytes is a conflict. For media replacement, conflicts are same-name files with different bytes. A partial restore with any differences requires `acknowledge`. Confirmation compares destination DB and media hashes again, checks staged hashes and disposes database handles. Remaining SQLite sidecars block application.
 
-Proposed new modules: a storage/maintenance service, backup archive/validation service, backup router/schemas, a frontend backup service and screen. HTTP handlers should not own archive/recovery logic. Existing `request<T>` assumes JSON responses; add explicit binary download/upload handling without breaking normal JSON calls. Generate TypeScript contracts from OpenAPI after contract edits.
-
-Slice 1 must settle and record: data-root configuration name; schema version/upgrade policy; archive resource limits; supported worker/process model; operation status/idempotency contract; durable recovery layout; checkpoint retention; partial-restore diagnostics and acknowledgment. Prefer the simplest design that satisfies the checks. These are implementation decisions, not grounds to re-ask permission for the already requested feature.
+The [recovery module](../../backend/app/backup/recovery.py) reserves `.hoarder-backup/` under the data root. Space checks allow for two payloads on export, extraction of the uploaded ZIP and 8 MiB spare. A flushed pending marker precedes same-filesystem moves of selected originals into `previous/` and replacements from `stage/`. Retained components stay in place. Renaming the marker to `last.json` commits the restore. A pending marker triggers rollback before directory initialization, migration, seeding or serving. Failed rollback blocks further access until restart. The prior checkpoint remains until next startup or the next confirmed replacement. The last committed token and mode survive restart for status and duplicate confirmation. The browser keeps its pending token in session storage across reload. Older consumed tokens cannot be applied again.
 
 ## Required verification matrix
 

@@ -7,3 +7,8 @@
 .submenu li {
   white-space: nowrap;
 }
+li:focus-within > ul.submenu { display: block; }
+
+@media (max-width: 660px) {
+  li > ul.submenu { left: min(95%, calc(100vw - 254px)); }
+}
