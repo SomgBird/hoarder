@@ -6,6 +6,7 @@ import json
 import multiprocessing
 import os
 from pathlib import Path
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -19,6 +20,7 @@ from zipfile import ZipFile, ZipInfo
 from PIL import Image
 
 from app.backup import recovery
+from app.backup.service import RESERVE_BYTES
 from app.main import app
 from app.media import remove_unused_images
 from app.storage import CollectionAccess, own_collection
@@ -29,7 +31,7 @@ from test_item_layouts import default_blocks
 INTERRUPTED_EXIT_CODE = 71
 
 
-def interrupt_install(root, token, step):
+def interrupt_install(root, preview, destination, step):
     # Exit in the child without unwinding the installer's exception handlers.
     replace = Path.replace
     remaining = step
@@ -43,7 +45,7 @@ def interrupt_install(root, token, step):
         return result
 
     with own_collection(root), patch.object(Path, "replace", interrupt_after_replace):
-        recovery.install(root, CollectionAccess(), token, "full")
+        recovery.install(root, CollectionAccess(), preview["token"], preview["mode"], destination=destination)
 
 
 def status(client, preview):
@@ -83,6 +85,7 @@ class BackupTests(unittest.TestCase):
         self.root = Path(self.enterContext(TemporaryDirectory())).resolve()
         self.db = self.root / "collection.db"
         self.media = self.root / "media"
+        self.work = self.root / ".hoarder-backup"
         self.enterContext(patch("app.media.MEDIA_DIR", self.media))
         self.enterContext(patch("app.media.COVERS_DIR", self.media / "covers"))
 
@@ -313,6 +316,107 @@ class BackupTests(unittest.TestCase):
                 self.assertEqual(list(json.loads(archive.read("manifest.json"))["references"]), [cover])
             self.assertEqual(client.get(address).json(), saved)
 
+    def test_every_scope_checkpoints_the_complete_pair_before_the_first_live_move(self):
+        previous = self.work / "previous"
+        photo = self.media / "covers" / "saved.jpg"
+        original_move = recovery.move
+        with open_collection(self.db) as client:
+            for mode in ("database", "media", "full"):
+                with self.subTest(mode=mode):
+                    archive = export(client, mode)
+                    item(client, description=mode)
+                    photo.write_bytes(mode.encode())
+                    before = self.db.read_bytes()
+                    preview = upload(client, archive).json()
+                    moved = []
+
+                    def check_before_move(source, target):
+                        if source.parent == self.root:
+                            if not moved:
+                                self.assertTrue((self.work / "pending.json").exists())
+                                self.assertEqual((previous / "collection.db").read_bytes(), before)
+                                self.assertEqual((previous / "media/covers/saved.jpg").read_bytes(), mode.encode())
+                                self.assertFalse((previous / "collection.db").samefile(self.db))
+                                self.assertFalse((previous / "media/covers/saved.jpg").samefile(photo))
+                            moved.append(source.name)
+                        original_move(source, target)
+
+                    with patch("app.backup.recovery.move", side_effect=check_before_move):
+                        response = apply(client, preview, accept=True)
+                    self.assertEqual(response.status_code, 200, response.text)
+                    expected = {"database": ["collection.db"], "media": ["media"], "full": ["collection.db", "media"]}
+                    self.assertEqual(moved, expected[mode])
+                    self.assertFalse((self.work / "displaced").exists())
+                    self.assertEqual((previous / "collection.db").read_bytes(), before)
+                    self.assertEqual((previous / "media/covers/saved.jpg").read_bytes(), mode.encode())
+        with open_collection(self.db):
+            self.assertFalse(previous.exists())
+
+    def test_invalid_stage_insufficient_space_and_corrupt_checkpoint_leave_live_files_untouched(self):
+        photo = self.media / "photo.jpg"
+        with open_collection(self.db) as client:
+            archive = export(client, "database")
+            current = item(client)
+            photo.write_bytes(b"original")
+            before = self.db.read_bytes()
+            preview = upload(client, archive).json()
+            (self.work / "stage/collection.db-wal").write_bytes(b"unexpected")
+            self.assertEqual(apply(client, preview).json()["code"], "invalid_backup")
+            preview = upload(client, archive).json()
+            (self.work / "stage/collection.db").write_bytes(b"changed")
+            self.assertEqual(apply(client, preview).json()["code"], "invalid_backup")
+            preview = upload(client, archive).json()
+            with patch("app.backup.service.shutil.disk_usage") as usage:
+                usage.return_value.free = RESERVE_BYTES + len(before) + len(b"original") - 1
+                self.assertEqual(apply(client, preview).json()["code"], "backup_space")
+
+            copy_file = shutil.copyfile
+
+            def corrupt_copy(source, target):
+                copy_file(source, target)
+                if source == photo:
+                    target.write_bytes(b"damaged!")
+
+            with patch("app.backup.recovery.shutil.copyfile", side_effect=corrupt_copy):
+                result = apply(client, preview)
+                self.assertEqual(result.status_code, 409)
+                self.assertEqual(result.json()["code"], "checkpoint_failed")
+            for name in ("pending.json", "last.json", "failed.json", "previous"):
+                self.assertFalse((self.work / name).exists())
+            self.assertEqual(self.db.read_bytes(), before)
+            self.assertEqual(photo.read_bytes(), b"original")
+            self.assertEqual(client.get("/items/1").json(), current)
+            retry = upload(client, archive).json()
+            self.assertEqual(apply(client, retry).status_code, 200)
+
+    def test_checkpoint_blocks_racing_writes_and_competing_restore(self):
+        ready, release = Event(), Event()
+        copy_file = shutil.copyfile
+
+        def pause_copy(source, target):
+            if source == self.db:
+                ready.set()
+                self.assertTrue(release.wait(timeout=10))
+            copy_file(source, target)
+
+        with open_collection(self.db) as client, ThreadPoolExecutor(max_workers=1) as workers:
+            archive = export(client, "full")
+            item(client)
+            preview = upload(client, archive).json()
+            with patch("app.backup.recovery.shutil.copyfile", side_effect=pause_copy):
+                restore = workers.submit(apply, client, preview)
+                try:
+                    self.assertTrue(ready.wait(timeout=10))
+                    self.assertEqual(client.delete("/items/1").status_code, 503)
+                    self.assertEqual(client.get("/media/cover.jpg").status_code, 503)
+                    self.assertEqual(apply(client, preview).status_code, 503)
+                    self.assertEqual(status(client, preview)["state"], "busy")
+                finally:
+                    release.set()
+                self.assertEqual(restore.result(timeout=10).status_code, 200)
+            self.assertEqual(client.get("/items/1").status_code, 404)
+            self.assertEqual(status(client, preview)["state"], "restored")
+
     def test_maintenance_blocks_api_and_static_files_and_rolls_back_open_file_failure(self):
         with open_collection(self.db) as client:
             archive = export(client, "full")
@@ -386,22 +490,30 @@ class BackupTests(unittest.TestCase):
             self.assertEqual(client.get("/items/1").status_code, 404)
 
     def test_process_loss_after_each_install_rename_recovers_one_complete_collection(self):
+        for mode in ("full", "database", "media"):
+            with self.subTest(mode=mode):
+                self.check_interrupted_restore(mode)
+
+    def check_interrupted_restore(self, mode):
         photo = self.media / "cover.jpg"
         with open_collection(self.db) as client:
             photo.write_bytes(b"new")
-            replacement = item(client, description="New", cover_image_path="/media/cover.jpg")
-            archive = export(client, "full")
+            if client.get("/items/1").status_code == 404:
+                item(client, cover_image_path="/media/cover.jpg")
+            replacement = client.patch("/items/1", json={"description": "New"}).json()
+            archive = export(client, mode)
             photo.write_bytes(b"original")
             original = client.patch("/items/1", json={"description": "Original"}).json()
 
-        # Publish pending, move both components out and in, then publish the receipt.
-        commit_step = 6
+        # Publish pending, move each selected component out and in, then publish the receipt.
+        commit_step = 6 if mode == "full" else 4
         for step in range(1, commit_step + 1):
             with self.subTest(step=step):
                 with open_collection(self.db) as client:
                     preview = upload(client, archive).json()
+                    destination = app.state.backups.destination()
                 worker = multiprocessing.get_context("spawn").Process(
-                    target=interrupt_install, args=(self.root, preview["token"], step))
+                    target=interrupt_install, args=(self.root, preview, destination, step))
                 worker.start()
                 try:
                     worker.join(timeout=30)
@@ -415,6 +527,8 @@ class BackupTests(unittest.TestCase):
                 committed = step == commit_step
                 with open_collection(self.db) as client:
                     expected = "restored" if committed else "rolled_back"
-                    self.assertEqual(status(client, preview), {"state": expected, "mode": "full"})
-                    self.assertEqual(client.get("/items/1").json(), replacement if committed else original)
-                    self.assertEqual(photo.read_bytes(), b"new" if committed else b"original")
+                    self.assertEqual(status(client, preview), {"state": expected, "mode": mode})
+                    restored_db = committed and mode != "media"
+                    restored_photo = committed and mode != "database"
+                    self.assertEqual(client.get("/items/1").json(), replacement if restored_db else original)
+                    self.assertEqual(photo.read_bytes(), b"new" if restored_photo else b"original")

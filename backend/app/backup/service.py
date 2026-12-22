@@ -19,7 +19,7 @@ from app.backup.archive import (
     InvalidBackup, Manifest, Mode, check_limits, digest, media_files, pack, unpack,
 )
 from app.backup.database import read_references, snapshot
-from app.backup.recovery import WORKSPACE, discard, install
+from app.backup.recovery import REPLACEMENTS, WORKSPACE, discard, install
 from app.errors import AppError, ConflictError
 from app.storage import CollectionAccess, StorageBusy, ensure_media
 
@@ -69,8 +69,29 @@ def require_space(folder: Path, size: int):
         raise AppError("Free up disk space on the collection drive and retry.", code="backup_space")
 
 
-def inventory(root: Path) -> dict[str, str]:
-    return {name: digest(root / name) for name in media_files(root, limit_size=False)}
+def inventory(root: Path, *, staged: bool = False) -> dict[str, str]:
+    return {name: digest(root / name) for name in media_files(root, limit_size=False, staged=staged)}
+
+
+def validate_stage(stage: Path, manifest: Manifest):
+    components = list(stage.iterdir())
+    if {path.name for path in components} != set(REPLACEMENTS[manifest.mode]):
+        raise InvalidBackup()
+    for path in components:
+        if path.is_symlink() or getattr(path, "is_junction", lambda: False)():
+            raise InvalidBackup()
+    payload = {}
+    if manifest.mode != "database":
+        if not (stage / "media").is_dir():
+            raise InvalidBackup()
+        payload = inventory(stage, staged=True)
+    if manifest.mode != "media":
+        database = stage / "collection.db"
+        if not database.is_file() or database.stat().st_nlink != 1:
+            raise InvalidBackup()
+        payload["collection.db"] = digest(database)
+    if payload != {entry.path: entry.sha256 for entry in manifest.files}:
+        raise InvalidBackup()
 
 
 def compare(manifest: Manifest, stage: Path, root: Path, current: dict[str, str]) -> Preview:
@@ -267,18 +288,11 @@ class Backups:
             if self.destination() != restore.destination:
                 self.cancel(token)
                 raise ConflictError("Collection changed. Preview the backup again.", code="preview_stale")
-            if (self.stage / "media").is_dir() != (preview.mode != "database") or (
-                    (self.stage / "collection.db").is_file() != (preview.mode != "media")):
-                raise InvalidBackup()
-            payload = inventory(self.stage) if preview.mode != "database" else {}
-            if preview.mode != "media":
-                payload["collection.db"] = digest(self.stage / "collection.db")
-            if payload != {entry.path: entry.sha256 for entry in restore.manifest.files}:
-                raise InvalidBackup()
-            require_space(self.work, 0)
-            discard(self.work / "previous")
+            validate_stage(self.stage, restore.manifest)
+            checkpoint_bytes = sum((self.root / name).stat().st_size for name in restore.destination)
+            require_space(self.work, checkpoint_bytes)
             try:
-                install(self.root, self.access, token, preview.mode)
+                install(self.root, self.access, token, preview.mode, destination=restore.destination)
             finally:
                 if not self.access.failed:
                     self.cancel(token)

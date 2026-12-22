@@ -22,7 +22,9 @@ uvicorn app.main:app
 
 Keep that path to reopen the same collection. Use a dedicated directory on one local filesystem. Run a single server process per root and stop it before using the seed command. The server and CLI hold an exclusive lock. Other programs must leave the DB and media alone. Reload open tabs after a server restart or restore. The example seed references sample photos that may be absent. Full backup requires all referenced files.
 
-Use **Collection → Backup and restore** to download or preview a ZIP. Archives contain private, unencrypted files. Only restore trusted backups. The default limits are 1 GiB and 10,000 files. Configure `HOARDER_BACKUP_MAX_BYTES` and `HOARDER_BACKUP_MAX_FILES` before startup. See the [v1 contract](../docs/specs/BACKUP_RESTORE.md) for validation, disk space and recovery. Leave `.hoarder-backup/` and `.hoarder.lock` in place. If a file is locked during recovery, release the lock and restart the server.
+Use **Collection → Backup and restore** to download or preview a ZIP. Archives contain private, unencrypted files. Only restore trusted backups. The default limits are 1 GiB and 10,000 files. Configure `HOARDER_BACKUP_MAX_BYTES` and `HOARDER_BACKUP_MAX_FILES` before startup.
+
+Even a partial restore needs room for a recovery copy of the entire current database and managed media, in addition to staged files and 8 MiB spare. Hoarder verifies the copy before replacing any files. See the [v1 contract](../docs/specs/BACKUP_RESTORE.md#implementation-and-recovery-policy) for retention and recovery. Leave `.hoarder-backup/` and `.hoarder.lock` in place. If a file is locked during recovery, release the lock and restart the server.
 
 ## Structure
 

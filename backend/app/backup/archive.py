@@ -98,7 +98,7 @@ def digest(path: Path) -> str:
     return result.hexdigest()
 
 
-def media_files(root: Path, *, limit_size: bool = True) -> dict[str, int]:
+def media_files(root: Path, *, limit_size: bool = True, staged: bool = False) -> dict[str, int]:
     files = {}
     size = 0
 
@@ -118,6 +118,8 @@ def media_files(root: Path, *, limit_size: bool = True) -> dict[str, int]:
             if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
                 raise InvalidBackup("The media folder must contain regular files only.")
             if re.fullmatch(r"media/(covers|icons|copies)/\d+-[0-9a-f]{32}\.tmp", path):
+                if staged:
+                    raise InvalidBackup()
                 continue
             size += info.st_size
             files[path] = info.st_size

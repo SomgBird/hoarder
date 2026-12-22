@@ -1,8 +1,20 @@
 # Alpha 0.1 backup verification in progress
 
-Tested 2026-12-21 on macOS, branch `hoarder-alpha-0.1`, revision `35d1463` plus the uncommitted restore status changes. VERSION remains `0.10.0-pre-alpha`. Windows recovery verification remains open.
+Branch `hoarder-alpha-0.1`. VERSION remains `0.10.0-pre-alpha`. Windows recovery verification remains open.
+
+## Restore checkpoint verification
+
+Tested 2026-12-22 on macOS at `51a13ac` plus the checkpoint changes in this commit. The previous installer saved components as it replaced them. Now [every scope](../../specs/BACKUP_RESTORE.md#implementation-and-recovery-policy) has a verified copy of both components before the first live move.
+
+- From `backend/`, `python -m unittest discover -s tests` ran 98 tests on repository Python 3.14.7 with a temporary absolute HOARDER_DATA_DIR. 97 passed. The Windows file-sharing case was skipped. Starlette warned about the TestClient httpx dependency.
+- [Backup tests](../../../backend/tests/test_backups.py) verified independent database and photo copies before the first live move in each scope. A modified staged DB, unexpected SQLite sidecar, simulated space shortage and corrupted checkpoint copy prevented replacement. A fresh preview succeeded after the copy fault. While copying, a delete, static media request and competing restore received 503.
+- A child process exited after each install rename, six times for full and four each for database and media. Eleven pre-commit exits recovered the previous pair. Three post-commit exits preserved the selected replacement and any retained component. Restart checks compared the item response, photo bytes and status in every case.
+- A temporary loopback Uvicorn server created a game with a blue PNG, exported full, then changed the description and uploaded a red PNG. After restore, the checkpoint matched the changed DB bytes and media hash. The live item and blue PNG hash matched the export source. After a server restart, the item, photo, last receipt and token status matched and the checkpoint was cleaned up. Both server processes stopped and the disposable collection was removed.
+- From `frontend/`, `npm run generate:types` and `npm run check:types` passed with the backend interpreter in PYTHON. No generated diff. The UI was unchanged, so frontend tests, lint, build and browser checks below are historical.
 
 ## Exhibit transfer and recovery
+
+Tested 2026-12-21 on macOS at `35d1463` plus the restore status changes committed as `51a13ac`.
 
 The same tab can now [check an interrupted restore](../../specs/BACKUP_RESTORE.md#checking-an-interrupted-restore) without applying it again. The [transfer record](exhibit-transfer.json) contains synthetic source responses, before/after SHA-256 values and the final receipt state. Record hashes use Python JSON with sorted keys and compact separators. Each media hash covers the complete file.
 
@@ -51,4 +63,4 @@ Chrome and FastAPI used a temporary collection outside the checkout. The walkthr
 
 ## Still open for release
 
-On Windows, run `python -m unittest discover -s tests -p test_backups.py` from backend with a new temporary HOARDER_DATA_DIR. Verify the open database prevents replacement, retry succeeds after closing it, and the six process exits recover correctly on the target filesystem. Record the environment and results before closing VERSION, About and the next card. Physical power loss and a full drive were not exercised.
+On Windows, run `python -m unittest discover -s tests -p test_backups.py` from backend with a new temporary HOARDER_DATA_DIR. Verify the open database prevents replacement, retry succeeds after closing it, and all 14 process exits recover correctly on the target filesystem. Record the environment and results before closing VERSION, About and the next card. Physical power loss and a full drive were not exercised.

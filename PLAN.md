@@ -14,6 +14,8 @@ On 2026-12-21 the owner asked for five or six releases with wanted tracking earl
 
 **Authority:** the owner requested this roadmap and future-agent files on 2026-12-01, including all backup scopes and chosen-file restore. The implementation uses versioned ZIPs and replacement by scope. Browser preferences stay local.
 
+On 2026-12-22 the owner requested the roadmap's recovery checkpoint. The existing installer could replace the database before saving the media. The implemented default is to verify a complete copy before the first live move for every scope. This requires room for the current collection alongside staging.
+
 **Existing support:** `backend/app/config.py` centralizes DB/media paths; `database.py` creates tables/upgrades legacy collections; `media.py` stores and cleans shared images. Stable item/copy numbers and authored block IDs already exist. Routers, services, React95 navigation and contextual Help provide extension points.
 
 **Remaining gap** — Verify Windows file locking and recovery on the target filesystem before release. The upgraded exhibit transfer and interrupted restore checks passed on macOS. See [verification notes](docs/releases/alpha-0.1/README.md).
@@ -33,6 +35,7 @@ On 2026-12-21 the owner asked for five or six releases with wanted tracking earl
 - [x] Populated restore replaces only previewed components: DB-only retains media bytes; media-only retains DB bytes after restore (ordinary later app writes excluded).
 - [x] Partial restore reports unresolved references/conflicts before application; user can cancel or explicitly accept documented limitations.
 - [x] Invalid/incompatible/oversized/corrupt archives fail before mutation. Interrupted installation on macOS recovers the original pair before commit and the restored pair after commit.
+- [x] Every scope verifies an independent DB and media checkpoint before replacement. Insufficient space or a failed copy leaves the collection unchanged.
 - [x] A lost confirmation can be checked by token after reconnecting. A failed rollback requires restart and preserves the previous success receipt.
 - [ ] Repeat interruption checks on Windows and verify locked database recovery and retry.
 - [x] Coordinated access prevents mixed DB/media generations during replacement and inconsistent exports during upload/delete/cleanup.
@@ -54,10 +57,10 @@ On 2026-12-21 the owner asked for five or six releases with wanted tracking earl
 
 | Field | Current checkpoint |
 | --- | --- |
-| Date/branch | 2026-12-21 on `hoarder-alpha-0.1`, based on `35d1463`. Started clean. |
-| Outcome/tree | This local commit includes the restore status API, generated types, Backup screen, Help, regression tests, spec, roadmap and evidence. No push requested. VERSION stays `0.10.0-pre-alpha`. |
-| Validation | Backend discovery ran 95 tests, 94 passed and one Windows-only skip. Frontend 161 tests, lint, TypeScript, production build and generated API checks passed. [Commands and warnings](docs/releases/alpha-0.1/README.md#current-automated-checks). |
-| Walkthrough | [Upgraded exhibit transfer](docs/releases/alpha-0.1/README.md#exhibit-transfer-and-recovery) passed with five matching records and five media hashes after restart. Verified partial scopes, keyboard, Help, lost response, 1200 and 390 px and six installer process exits. |
+| Date/branch | 2026-12-22 on `hoarder-alpha-0.1`, based on `51a13ac`. Started clean. |
+| Outcome/tree | This local commit includes backend staging checks, checkpoint and recovery, tests, backend guide, spec, roadmap, evidence and handoff. No push requested. VERSION stays `0.10.0-pre-alpha`. |
+| Validation | Backend discovery ran 98 tests, 97 passed and one Windows-only skip. Generated API types unchanged and check passed. [Current evidence](docs/releases/alpha-0.1/README.md#restore-checkpoint-verification) includes 14 process exits. Frontend product checks are historical. |
+| Walkthrough | A disposable FastAPI full restore verified the prior DB and photo checkpoint, then the restored item, media hash, receipt and cleanup after restart. [Earlier exhibit and browser checks](docs/releases/alpha-0.1/README.md#exhibit-transfer-and-recovery) remain recorded separately. |
 | Open issues | Windows recovery remains unverified. Closing the tab can lose its pending token. The [prior review](docs/development/CODE_REVIEW.md#remaining-findings) still applies to unrelated navigation and manual create retries. |
 | Next action | Run the [Windows backup tests](docs/releases/alpha-0.1/README.md#still-open-for-release) against a disposable root and record the results. |
 
