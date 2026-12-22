@@ -2,20 +2,20 @@
 
 Alpha makes the completed collection-and-pages workflow useful for everyday collecting: protect the collection, identify editions, find and reuse content, and keep track of wanted items. A collector must be able to move the collection to another installation using one backup file and reopen its original links, records and photos.
 
-Revised 2026-12-21 on `hoarder-alpha-0.1` at `78ca2bf`. Pre-alpha shipped as `0.10.0-pre-alpha`. See the [archived roadmap](docs/history/PRE_ALPHA_ROADMAP.md) and [release evidence](docs/releases/0.10/README.md). Alpha 0.1 is in progress. [PLAN.md](PLAN.md) holds the active task and the [agent workflow](docs/development/WORKFLOW.md) explains execution.
+Revised 2026-12-22 on `hoarder-alpha-0.1` at `2fd0096`. Pre-alpha shipped as `0.10.0-pre-alpha`. See the [archived roadmap](docs/history/PRE_ALPHA_ROADMAP.md) and [release evidence](docs/releases/0.10/README.md). Alpha 0.1 is in progress. [PLAN.md](PLAN.md) holds the active task and the [agent workflow](docs/development/WORKFLOW.md) explains execution.
 
 **Owner requirements** include carrying forward the backlog, grouping it into five or six releases and bringing important functions forward. Render barcodes below Languages on item pages. Offer full, media-only and database-only backups as a single file per export and let the collector choose a file to restore. Prioritize wanted tracking and move barcode scanning to a later release.
 
 ## Release sequence
 
-The proposed order puts wanted tracking immediately after backup so collectors can save searches and pick up where they left off. Barcode display and printing can use stored values in 0.2. Scanning and duplicate hints share the same matching rules, so both move to 0.5.
+Wanted tracking follows backup so collectors can save searches and pick up where they left off. The proposed [Notification Center](#alpha-03--notification-center) release then uses those searches and their check times. Grouping shelves and incoming links with page tools in 0.4 keeps six releases. Scanning and duplicate hints share matching rules in 0.5.
 
 | Release | Collector outcome | Builds on | Status |
 | --- | --- | --- | --- |
 | Alpha 0.1 | Download a full, media-only or DB-only backup and restore a selected file | Existing storage and shared media | In progress · active in [PLAN](PLAN.md) |
 | Alpha 0.2 | Track wanted items, save searches, use a shopping list and print item barcodes | Stable item identities, backups and stored codes | Proposed |
-| Alpha 0.3 | Reopen saved shelves and find pages referencing an item | Existing filters and authored links | Proposed |
-| Alpha 0.4 | Insert independent copies of a block template and apply shared page themes | Existing blocks, layouts and themes | Proposed |
+| Alpha 0.3 | Review due reminders in Notification Center and choose which items and categories can notify you | Backups, wanted searches, release dates and stable item/copy numbers | Proposed |
+| Alpha 0.4 | Reopen saved shelves, follow incoming links, reuse blocks and apply shared page themes | Filters, authored links, blocks, layouts and themes | Proposed |
 | Alpha 0.5 | Scan a code, check for duplicates and add a copy or a distinct edition | Stored codes and existing copies | Proposed |
 | Alpha 0.6 | Get started in English or Russian and reopen the complete workflow after upgrade and restore | Stable workflows and Help from 0.1–0.5 | Proposed |
 
@@ -63,7 +63,38 @@ The `barcodes` section already follows `languages` in the default layout but ren
 - [ ] Provide print output with readable text, spacing and no clipping. Check 1200 px/390 px, keyboard, built-in themes and print preview. Validate representative output with an independent decoder where available; record physical printing/scanning limits if unverified.
 - [ ] **Reopen check:** save multiple codes, reopen, compare preview/Explorer, print, edit one and reopen. Old items and customized layouts retain data/order.
 
-## Alpha 0.3 — Saved shelves and incoming links
+## Alpha 0.3 — Notification Center
+
+**Owner requirements** — Give Notification Center a dedicated release. Let collectors turn off unwanted notifications for individual items while keeping them active for others.
+
+**Existing support** — Hoarder stores item release dates and stable item and copy numbers. [Backup and restore](frontend/src/pages/Backup/Backup.tsx) reports download requests. Alpha 0.2 will supply wanted searches and **Last checked**. The first missing piece is a way to save reminder settings and item exceptions with the collection.
+
+### Proposed reminders
+
+| Category | When it appears | Action |
+| --- | --- | --- |
+| Full backup | The chosen interval passes since enabling reminders or last confirming a full backup | Open **Backup and restore**. Only confirmation that the file was saved resets the interval. |
+| Wanted searches | A saved search has never been checked or its interval has elapsed since **Last checked** | Open the due searches in **Tracker**. **Mark checked** starts the next interval. |
+| Upcoming releases | A wanted item with a known release date reaches the chosen lead time or release day | Open the item. Recalculate when its date or wanted status changes. |
+| Personal reminders | A one-time or recurring reminder set on an item or copy comes due | Open the target, snooze or complete the occurrence. |
+
+### Proposed controls and behavior
+
+- [ ] In **Settings → Notifications**, let collectors turn each category on or off, choose intervals and set release lead time. Keep automatic reminders opt-in on fresh and upgraded collections.
+- [ ] From a notification or Settings, choose **Mute this category for this item** or **Mute all for this item**. Include the item's copies. Show exceptions in Settings so collectors can find and undo a mute even when the list is empty. Keep Explorer item pages read-only.
+- [ ] A disabled category suppresses it everywhere. Re-enabling it preserves item exceptions. Muting an item leaves its searches, wanted status and reminders intact. Collection-wide backup reminders have their own switch.
+- [ ] Show a React95 Notification Center with an unread count. Check on opening Hoarder and while it is running. Exclude muted and snoozed entries before grouping and counting. Open the relevant screen without discarding unsaved edits.
+- [ ] **Mark read** clears the unread indicator. **Snooze** hides an occurrence until the chosen time. Resolve finished or obsolete entries automatically. On unmute, show only what is still due, without replaying missed occurrences.
+- [ ] Save settings, item exceptions, personal reminders, read state and snoozes in the collection database. Preserve them through restart and full or database-only restore. Media-only restore leaves them unchanged.
+- [ ] **Reopen check** — Enable search and release reminders for two wanted items with due searches and upcoming releases. Mute only searches for the first. Toggle search reminders off and on, restart and verify one due search and both releases.
+- [ ] **Restore check** — Mute the first item entirely, export a full backup and restore it to an empty installation. Verify only the second item contributes to counts. Clear all exceptions for the first item in Settings and confirm both items appear without duplicates.
+- [ ] Verify a snoozed copy reminder across restart, completion of a recurring reminder, deletion of its target and a cancelled backup download. Check keyboard access, Help and desktop/narrow layouts.
+
+This release covers in-app reminders. Background delivery, marketplace monitoring, maintenance reports and collection milestones are deferred.
+
+## Alpha 0.4 — Saved shelves, incoming links, block templates and page themes
+
+### Saved shelves and incoming links
 
 Reopen a named collection view and discover articles/exhibits referencing an item.
 
@@ -71,10 +102,6 @@ Reopen a named collection view and discover articles/exhibits referencing an ite
 - [ ] Add **Referenced by** links from articles and custom exhibits, deduplicating repeated links from one page. Decide inclusion of item-layout links in the active card after inspecting shared storage.
 - [ ] Keep incoming links live through rename/retarget/deletion; preserve legacy layouts and useful empty states.
 - [ ] **Reopen check:** save a shelf, add a matching item, reopen; follow an incoming link and return. Full backup/restore retains shelves and links.
-
-## Alpha 0.4 — Reusable block templates and page themes
-
-Reuse a page design across the collection. Each inserted block has its own content, while pages assigned to the same named theme share appearance changes.
 
 ### Block templates
 
@@ -120,6 +147,7 @@ Choose English or Russian and complete a cataloging flow with matching labels, v
 Complete these checks before closing 0.6. They cover all six releases.
 
 - [ ] Build the pre-alpha game/book/copies/article/franchise/exhibit workflow on a fresh fixture, then exercise barcodes, shelves, incoming links, templates, themes and shopping.
+- [ ] Reopen Notification Center after upgrade and full restore. Verify category settings, item exceptions, snoozes and links to the correct items and copies.
 - [ ] Upgrade a populated pre-alpha fixture; compare fields, IDs, retired-number reservations, media hashes and legacy layouts.
 - [ ] Export all three modes. Restore full to a second empty data directory; verify partial scopes on separate fixtures, including failure/recovery paths.
 - [ ] Restart backend/browser and follow original item/article/franchise/exhibit addresses. Alpha records survive backup/restore.
@@ -136,7 +164,7 @@ Every unchecked entry from the [pre-alpha later backlog](docs/history/PRE_ALPHA_
 | Reusable block templates | 0.4 |
 | Named reusable page themes | 0.4 |
 | Wanted list; named marketplace searches; Last checked; Shopping List | 0.2; all four retained |
-| Referenced by; saved shelves | 0.3 |
+| Referenced by; saved shelves | 0.4 |
 | Duplicate hint; Barcode Scanner | 0.5 |
 | Barcode generation/printing | 0.2; expanded with below-Languages placement |
 | Portable backup | 0.1; expanded to three modes and selected-file restore |

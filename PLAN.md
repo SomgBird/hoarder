@@ -4,7 +4,7 @@
 
 Read the [alpha roadmap](ROADMAP.md), [project review](docs/development/PROJECT_REVIEW.md), [agent workflow](docs/development/WORKFLOW.md) and [backup specification](docs/specs/BACKUP_RESTORE.md). Completed pre-alpha history is [archived](docs/history/PRE_ALPHA_PLAN.md). This file holds the active release and current handoff.
 
-On 2026-12-21 the owner asked for five or six releases with wanted tracking earlier and scanning later. The proposed [six-release sequence](ROADMAP.md#release-sequence) puts wanted tracking, shopping and barcode display and printing in 0.2. Scanning and duplicate hints move to 0.5.
+On 2026-12-22 the owner requested a dedicated Notification Center release with per-item controls. The proposed [six-release sequence](ROADMAP.md#release-sequence) keeps wanted tracking, shopping and barcode printing in 0.2. [Notification Center](ROADMAP.md#alpha-03--notification-center) follows in 0.3 so reminders can use saved searches. Shelves and incoming links join page tools in 0.4. Scanning and duplicate hints remain in 0.5.
 
 ## Active release task — Protect and restore a collection
 
@@ -57,9 +57,10 @@ On 2026-12-22 the owner requested the roadmap's recovery checkpoint. The existin
 
 | Field | Current checkpoint |
 | --- | --- |
-| Date/branch | 2026-12-22 on `hoarder-alpha-0.1`, based on `51a13ac`. Started clean. |
-| Outcome/tree | This local commit includes backend staging checks, checkpoint and recovery, tests, backend guide, spec, roadmap, evidence and handoff. No push requested. VERSION stays `0.10.0-pre-alpha`. |
-| Validation | Backend discovery ran 98 tests, 97 passed and one Windows-only skip. Generated API types unchanged and check passed. [Current evidence](docs/releases/alpha-0.1/README.md#restore-checkpoint-verification) includes 14 process exits. Frontend product checks are historical. |
+| Date/branch | 2026-12-22 on `hoarder-alpha-0.1`, based on `2fd0096`. Started clean. |
+| Outcome/tree | This local commit updates ROADMAP, PLAN and the project review for the proposed Alpha 0.3 Notification Center. No push requested. VERSION stays `0.10.0-pre-alpha`. |
+| Validation | Checked local links and fragments, release mapping and `git diff --check`. Product tests were not rerun for documentation changes. |
+| Previous verification | [Restore checkpoint evidence](docs/releases/alpha-0.1/README.md#restore-checkpoint-verification) records 97 backend passes, one Windows-only skip, unchanged API types and 14 process exits. |
 | Walkthrough | A disposable FastAPI full restore verified the prior DB and photo checkpoint, then the restored item, media hash, receipt and cleanup after restart. [Earlier exhibit and browser checks](docs/releases/alpha-0.1/README.md#exhibit-transfer-and-recovery) remain recorded separately. |
 | Open issues | Windows recovery remains unverified. Closing the tab can lose its pending token. The [prior review](docs/development/CODE_REVIEW.md#remaining-findings) still applies to unrelated navigation and manual create retries. |
 | Next action | Run the [Windows backup tests](docs/releases/alpha-0.1/README.md#still-open-for-release) against a disposable root and record the results. |
