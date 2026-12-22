@@ -1,8 +1,10 @@
+import { SEARCH_DEBOUNCE_MS } from "../searchTiming";
 import { Button } from "@react95/core";
 import { useEffect, useState } from "react";
 import { referenceService } from "@services";
 import { InfoTable } from "./FormControls";
-import { CREDIT_FIELDS, type Values } from "./pageEditorFields";
+import { CREDIT_FIELDS } from "./pageEditorFields";
+import type { Values } from "./itemForm";
 import styles from "./PageEditorWorkspace.module.css";
 
 type Entity = { id: number; name: string };
@@ -33,7 +35,7 @@ function CreditRow({ kind, row, onChange }: {
         .catch((error) => {
           if (!controller.signal.aborted) setResult({ query: search, entities: [], error: error instanceof Error ? error.message : "Search failed." });
         });
-    }, 200);
+    }, SEARCH_DEBOUNCE_MS);
     return () => { window.clearTimeout(timer); controller.abort(); };
   }, [creating, selectedId, kind, search]);
 

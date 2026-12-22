@@ -1,200 +1,176 @@
-# Hoarder pre-alpha roadmap
+# Hoarder alpha roadmap
 
-Pre-alpha ends when a collector can catalog a game and a book from the same franchise, document individual copies, and build an illustrated exhibit that connects their items and authored pages. The exhibit must still work after restarting Hoarder. The owner chose this collection and authoring workflow on 2026-11-21. Marketplace tracking comes later.
+Alpha makes the completed collection-and-pages workflow useful for everyday collecting: protect the collection, identify editions, find and reuse content, and keep track of wanted items. A collector must be able to move the collection to another installation using one backup file and reopen its original links, records and photos.
 
-[0.10 Vertical-slice demo](#010-vertical-slice-demo) is complete, and the pre-alpha exit passed on 2026-11-30. [Release evidence](docs/releases/0.10/README.md) records both collection walkthroughs and final checks. [PLAN.md](PLAN.md) holds the next planning task and handoff. Checked boxes record verified behavior. The later backlog remains proposed until the owner selects the next collector outcome.
+Revised 2026-12-22 on `hoarder-alpha-0.1`. The verified version is `0.1.0-alpha`. See the [Alpha 0.1 evidence](docs/releases/alpha-0.1/README.md), [archived pre-alpha roadmap](docs/history/PRE_ALPHA_ROADMAP.md) and [pre-alpha release evidence](docs/releases/0.10/README.md). [PLAN.md](PLAN.md) holds the next task and the [agent workflow](docs/development/WORKFLOW.md) explains execution.
 
-| Completed baseline | Completed final milestone | Next planning |
+**Owner requirements** include carrying forward the backlog, grouping it into five or six releases and bringing important functions forward. Render barcodes below Languages on item pages. Offer full, media-only and database-only backups as a single file per export and let the collector choose a file to restore. Prioritize wanted tracking and move barcode scanning to a later release.
+
+## Release sequence
+
+Wanted tracking follows backup so collectors can save searches and pick up where they left off. The proposed [Notification Center](#alpha-03--notification-center) release then uses those searches and their check times. Grouping shelves and incoming links with page tools in 0.4 keeps six releases. Scanning and duplicate hints share matching rules in 0.5.
+
+| Release | Collector outcome | Builds on | Status |
+| --- | --- | --- | --- |
+| Alpha 0.1 | Download a full, media-only or DB-only backup and restore a selected file | Existing storage and shared media | Verified · [release evidence](docs/releases/alpha-0.1/README.md) |
+| Alpha 0.2 | Track wanted items, save searches, use a shopping list and print item barcodes | Stable item identities, backups and stored codes | Planned · [active task](PLAN.md) |
+| Alpha 0.3 | Review due reminders in Notification Center and choose which items and categories can notify you | Backups, wanted searches, release dates and stable item/copy numbers | Proposed |
+| Alpha 0.4 | Reopen saved shelves, follow incoming links, reuse blocks and apply shared page themes | Filters, authored links, blocks, layouts and themes | Proposed |
+| Alpha 0.5 | Scan a code, check for duplicates and add a copy or a distinct edition | Stored codes and existing copies | Proposed |
+| Alpha 0.6 | Get started in English or Russian and reopen the complete workflow after upgrade and restore | Stable workflows and Help from 0.1–0.5 | Proposed |
+
+Expand one release at a time. Within each release, verify each collector action and its reopen checks. Keep VERSION at the last verified release until closing the next one. Detailed behavior for upcoming releases is proposed unless listed as an owner requirement.
+
+## Alpha 0.1 — Backup and restore
+
+Download one file for the selected scope, select it later in the app, review its contents and restore it. Full restore into an empty installation reopens the same illustrated collection at the same addresses.
+
+Configurable storage, coordinated SQLite/media snapshots and staged restore preserve stable item, copy and block identities. See the [verification notes](docs/releases/alpha-0.1/README.md), [project review](docs/development/PROJECT_REVIEW.md) and [backup specification](docs/specs/BACKUP_RESTORE.md).
+
+- [x] Add a discoverable **Backup and restore** screen with **Full collection**, **Media only**, **Database only**, download feedback, restore file selection and Help.
+- [x] Export one versioned ZIP with a manifest. Full includes all persistent catalog/page data and managed media; media-only includes media; DB-only contains a consistent SQLite snapshot. No sidecar is required.
+- [x] Preview archive scope, creation time, compatibility, file counts and replacement effects before confirmation. Cancel changes nothing.
+- [x] Restore the components present: full replaces DB and media; DB-only replaces DB and retains media; media-only replaces media and retains DB. Report missing/mismatched media before partial restore. Help explains these replacement rules.
+- [x] Validate before mutation, coordinate writes, stage replacements and support recovery after failures/interruption. Retain a recoverable checkpoint before destructive application. [All three scopes verified on macOS](docs/releases/alpha-0.1/README.md#restore-checkpoint-verification).
+- [x] Preserve IDs, reserved numbers, links, captions, layouts, themes and media bytes. Refresh stale app data after success.
+- [x] Cover all scopes on fresh/populated fixtures, cancellation, corrupt/unsupported files, partial mismatches, concurrent writes, interrupted restore and insufficient disk space on macOS.
+- [x] Verify interrupted restores and locked database recovery and retry [on Windows](docs/releases/alpha-0.1/README.md#windows-recovery).
+- [x] **Release demo** — Export all three modes from a pre-alpha exhibit, restore full to an empty installation and exercise DB-only and media-only against a changed disposable collection. Restart and compare records, links and media hashes. See the [upgraded exhibit results](docs/releases/alpha-0.1/README.md#exhibit-transfer-and-recovery).
+
+Full-backup boundary includes server collection (DB + managed media). Browser wallpaper, desktop appearance and table columns live in local storage and are excluded; state this explicitly in the UI. Per-item layouts/themes are in the DB and included. Scheduled/cloud backups, encryption, incremental backups and collection merging are outside this release.
+
+## Alpha 0.2 — Wanted tracking, shopping and barcode printing
+
+### Wanted list and shopping
+
+Keep wanted items and saved marketplace searches available between shopping sessions.
+
+- [ ] Add/remove existing catalog items from a persistent wanted list independently of ownership.
+- [ ] Save multiple named search links, including Avito/eBay URLs. Open one or the full set from an explicit user action; provide a fallback for blocked popup windows.
+- [ ] Save **Mark checked** time and display **Last checked**. Define timezone display and unset ordering in the active card.
+- [ ] Implement Tracker/Shopping List routes, empty states, item links, narrow layouts and finishing a search.
+- [ ] **Reopen check:** add two wanted items/search sets, mark one checked, restart, open a search and remove one entry. Include all new data in backups. Scraping, automatic purchases and price tracking are outside scope.
+
+### Barcode display and printing
+
+Reopen the item to see barcode graphics and readable values below Languages. Print supported symbols without the surrounding app windows.
+
+The `barcodes` section already follows `languages` in the default layout but renders text only. Extend it and the shared editor preview; do not add a seventh required section or reset saved layouts.
+
+- [ ] Render supported stored codes locally with value/type text, leading zeroes, explicit type mapping, validation, readable contrast and spacing.
+- [ ] Keep Barcodes directly below Languages in the default sidebar. Show Barcodes even if Languages is empty. Honor customized placement; this is the proposed interpretation of the placement request.
+- [ ] Proposed initial symbols: valid EAN-13, EAN-8, UPC-A and ISBN-13 mapped to EAN-13. Verify the renderer's documentation before implementation. ISBN-10, ISSN, UPC-E, Other, unknown or invalid values retain text with an explanation when unsupported. Do not silently invent an encoding or rewrite data.
+- [ ] Provide print output with readable text, spacing and no clipping. Check 1200 px/390 px, keyboard, built-in themes and print preview. Validate representative output with an independent decoder where available; record physical printing/scanning limits if unverified.
+- [ ] **Reopen check:** save multiple codes, reopen, compare preview/Explorer, print, edit one and reopen. Old items and customized layouts retain data/order.
+
+## Alpha 0.3 — Notification Center
+
+**Owner requirements** — Give Notification Center a dedicated release. Let collectors turn off unwanted notifications for individual items while keeping them active for others.
+
+**Existing support** — Hoarder stores item release dates and stable item and copy numbers. [Backup and restore](frontend/src/pages/Backup/Backup.tsx) reports download requests. Alpha 0.2 will supply wanted searches and **Last checked**. The first missing piece is a way to save reminder settings and item exceptions with the collection.
+
+### Proposed reminders
+
+| Category | When it appears | Action |
 | --- | --- | --- |
-| [0.1 Book demo](#01-book-demo) · [0.2 Item catalog](#02-item-catalog) · [0.3 Collection browsing](#03-collection-browsing) · [0.4 Appearance and Help](#04-appearance-and-help) · [0.5 Owned copies](#05-owned-copies) · [0.6 Articles](#06-articles) · [0.7 Photos and galleries](#07-photos-and-galleries) · [0.8 Franchise pages](#08-franchise-pages) · [0.9 Custom pages and item layouts](#09-custom-pages-and-item-layouts) | [0.10 Vertical-slice demo](#010-vertical-slice-demo) | Select one collector outcome from the [later backlog](#later-backlog). |
+| Full backup | The chosen interval passes since enabling reminders or last confirming a full backup | Open **Backup and restore**. Only confirmation that the file was saved resets the interval. |
+| Wanted searches | A saved search has never been checked or its interval has elapsed since **Last checked** | Open the due searches in **Tracker**. **Mark checked** starts the next interval. |
+| Upcoming releases | A wanted item with a known release date reaches the chosen lead time or release day | Open the item. Recalculate when its date or wanted status changes. |
+| Personal reminders | A one-time or recurring reminder set on an item or copy comes due | Open the target, snooze or complete the occurrence. |
 
-About reads the application version from [VERSION](VERSION), now `0.10.0-pre-alpha`. The [session handoff](PLAN.md#session-handoff) records the working branch, tested baseline and local release changes. No post-pre-alpha release scope has been adopted yet.
+### Proposed controls and behavior
 
-## 0.1 Book demo
+- [ ] In **Settings → Notifications**, let collectors turn each category on or off, choose intervals and set release lead time. Keep automatic reminders opt-in on fresh and upgraded collections.
+- [ ] From a notification or Settings, choose **Mute this category for this item** or **Mute all for this item**. Include the item's copies. Show exceptions in Settings so collectors can find and undo a mute even when the list is empty. Keep Explorer item pages read-only.
+- [ ] A disabled category suppresses it everywhere. Re-enabling it preserves item exceptions. Muting an item leaves its searches, wanted status and reminders intact. Collection-wide backup reminders have their own switch.
+- [ ] Show a React95 Notification Center with an unread count. Check on opening Hoarder and while it is running. Exclude muted and snoozed entries before grouping and counting. Open the relevant screen without discarding unsaved edits.
+- [ ] **Mark read** clears the unread indicator. **Snooze** hides an occurrence until the chosen time. Resolve finished or obsolete entries automatically. On unmute, show only what is still due, without replaying missed occurrences.
+- [ ] Save settings, item exceptions, personal reminders, read state and snoozes in the collection database. Preserve them through restart and full or database-only restore. Media-only restore leaves them unchanged.
+- [ ] **Reopen check** — Enable search and release reminders for two wanted items with due searches and upcoming releases. Mute only searches for the first. Toggle search reminders off and on, restart and verify one due search and both releases.
+- [ ] **Restore check** — Mute the first item entirely, export a full backup and restore it to an empty installation. Verify only the second item contributes to counts. Clear all exceptions for the first item in Settings and confirm both items appear without duplicates.
+- [ ] Verify a snoozed copy reminder across restart, completion of a recurring reminder, deletion of its target and a cancelled backup download. Check keyboard access, Help and desktop/narrow layouts.
 
-The original demo established how a collector moves from a list to an item.
+This release covers in-app reminders. Background delivery, marketplace monitoring, maintenance reports and collection milestones are deferred.
 
-- [x] Serve a small book collection through the backend, including a list of books and individual records.
-- [x] Create, update and delete a book through the demo API. Reject an ISBN already used by another book on creation.
-- [x] Show the collection in a React95 Collection Manager. Display an empty state when there are no records.
-- [x] Select a book and read it in the adjacent Explorer window.
-- [x] Open About from the app and find the project description and source link.
+## Alpha 0.4 — Saved shelves, incoming links, block templates and page themes
 
-## 0.2 Item catalog
+### Saved shelves and incoming links
 
-This release replaced the book-only demo with editable records for a mixed collection.
+Reopen a named collection view and discover articles/exhibits referencing an item.
 
-- [x] Store and reopen books, video games, films, board games, journal issues, figurines, miniatures and LEGO sets in SQLite.
-- [x] Start an item in Page Editor. Choose Item page, enter a title, choose its type and review the wizard choices before opening the editor.
-- [x] Add translated titles and short titles, select the display language, and record supported interface, text and voice languages.
-- [x] Set release date, ownership flag, format, genres, franchises, tags and description. Choose references by name and add new values where supported.
-- [x] Enter people and company credits with roles, and record barcode values and their types.
-- [x] Edit the fields specific to the chosen item type. Explorer renders those fields alongside the shared metadata.
-- [x] Upload a cover or item icon and preview the selection in the editor. Retry a failed image save without creating a second item.
-- [x] Reopen an item from Explorer in Page Editor, save changes to the same record, or cancel and return to its page.
-- [x] Delete an item from Explorer after confirming its title. Canceling the confirmation keeps the record.
+- [ ] Persist named category/ownership/sort combinations; proposed extension includes existing search/date filters. Rename/edit/delete a shelf without changing items; results reflect current data.
+- [ ] Add **Referenced by** links from articles and custom exhibits, deduplicating repeated links from one page. Decide inclusion of item-layout links in the active card after inspecting shared storage.
+- [ ] Keep incoming links live through rename/retarget/deletion; preserve legacy layouts and useful empty states.
+- [ ] **Reopen check:** save a shelf, add a matching item, reopen; follow an incoming link and return. Full backup/restore retains shelves and links.
 
-## 0.3 Collection browsing
+### Block templates
 
-This release made it possible to find a particular item as the catalog grew.
+Insert a saved “Condition report” on two items or pages and edit each report independently.
 
-- [x] Switch between List for small icons and names, Icons for larger thumbnails, and Table for title, release date and date added.
-- [x] Open Mini pages for a larger item icon, description, type, ownership and dates. The original PDF placed ownership in Table. The implemented views expose it here and in the ownership filter.
-- [x] Browse category folders by item type. Single-click selects a result. Double-click or Enter opens it in Explorer.
-- [x] Sort by title, release date or date added in either direction and page through the ordered results.
-- [x] Search across titles and short titles. Combine the search with category, ownership and release-date or date-added ranges. Clear or reset the criteria to broaden the results.
-- [x] Navigate Explorer with Back, Forward, Home and Refresh, and open an existing item by its `collection://item/<id>` address.
-- [x] Open Media Viewer, browse uploaded files as thumbnails and open an original image by double-clicking or pressing Enter.
-- [x] Generate 16, 32 and 64 pixel icons from an item's cover and display a fallback icon when an item icon cannot load.
+- [ ] Create/name/edit/remove templates from supported authored blocks. Define image ownership and allocate new block IDs on insertion.
+- [ ] Proposed semantics: copy structure and initial content; later template/instance edits do not rewrite other pages.
+- [ ] Reuse block editing, galleries, preview, Save/Cancel and keyboard ordering. Keep images while templates or inserted content reference them.
+- [ ] **Reopen check:** edit one report, reopen both, delete the template and verify saved reports/images. Cover templates in backups and upgrades.
 
-## 0.4 Appearance and Help
+### Named page themes
 
-Version 0.4 delivered the display controls and Help system. The remaining ideas from the original 0.4 list have entries in the [later backlog](#later-backlog).
+Create a named theme, apply it to several pages and reopen their saved appearance.
 
-- [x] Choose a React95 color scheme and preview it before applying it.
-- [x] Set the desktop color with swatches or numeric color controls. Save custom swatches for reuse.
-- [x] Browse for a wallpaper and preview Center, Tile, Stretch or Fit horizontally. Remove the wallpaper to show the desktop color.
-- [x] Apply changes, discard an unapplied preview, or restore the default theme, teal background and empty wallpaper. Applied choices survive a browser reload.
-- [x] Browse Help by topic, including Collection Manager, Explorer, creating and editing items, images and Settings. Use Back, Forward and Up within Help.
-- [x] Open the relevant Help topic from a window's question-mark control while keeping the original window open.
+- [ ] Expose bounded appearance controls using existing tokens, without arbitrary executable content/CSS.
+- [ ] Proposed scope: items and custom exhibits first. Define preview/assignment/cancellation and fallback to built-in themes before changing schemas.
+- [ ] Proposed semantics: named-theme edits update assigned pages. Choose a deletion policy in the active card before implementation: require a replacement or preserve a snapshot.
+- [ ] **Reopen check:** apply/edit one theme on two pages, reload both, verify fallback/readability and backup/restore.
 
-## 0.5 Owned copies
+## Alpha 0.5 — Barcode scanning and duplicate hints
 
-**Outcome.** A collector with two copies of the same game can read their grades and notes in Explorer and edit either copy in Copy Editor. Collection Manager includes the item in the Owned filter while any copy remains.
+Scan or enter a code, find an existing edition and add a copy, or deliberately create another edition.
 
-**Record a copy**
+- [ ] Implement Barcode Scanner using text/paste and keyboard scanner input first; camera capture is deferred.
+- [ ] Share a documented normalization policy across lookup and duplicate hints; preserve stored strings/leading zeroes and do not conflate identifier types without explicit conversion rules.
+- [ ] Handle zero/one/multiple matches. A duplicate is a hint, not a uniqueness constraint.
+- [ ] Offer Open item / Add copy / Continue as distinct edition while cataloging; preserve drafts and retry identities.
+- [ ] **Reopen check:** look up an item, add a copy, restart and find both; a deliberately distinct edition remains separate.
 
-- [x] Show the read-only **Owned copies** section even when an item has zero copies. Open **Copy Editor** from the Collection submenu with Collection Manager alongside it, or use Explorer’s **Edit → Edit copies…** or **Copies** toolbar button for the open item.
-- [x] Choose an existing condition grade, enter condition notes such as “split case,” and enter separate copy notes such as “gift from Ana.”
-- [x] Use **Add copy** in Copy Editor and show the saved copy immediately. Add a second copy with different details, reopen both after reload, and return to the item with **View in Explorer**.
-- [x] Keep draft values after a failed save. If the first save succeeded but its response was lost, retrying that submission yields one copy.
+## Alpha 0.6 — Language, starting guidance and alpha acceptance
 
-**Edit, remove and filter**
+Choose English or Russian and complete a cataloging flow with matching labels, validation and Help after reopening. After upgrade and restore, the same collection, links and photos remain usable.
 
-- [x] Open one saved copy, change its grade or notes and save it. Preserve its identity, photo references and sibling copies.
-- [x] Cancel an edit to leave the saved copy intact. Confirm a removal to delete only the selected copy.
-- [x] Browse Collection Manager while a copy is being edited. Opening a different item with unsaved changes offers **Keep editing** and **Discard changes**.
-- [x] Show an item as owned while it has recorded copies. Explain the displayed ownership when its manual Owned flag is clear.
-- [x] Use the same ownership rule in Collection Manager results and filters. After the last copy is removed, use the stored flag again. Preserve the existing treatment of true, false and unset flags on older records.
-- [x] Show each item’s recorded copy count in Table and Mini pages, with `-` for zero. Let collectors choose which Table columns to display and retain their choice when they reopen the app.
-- [x] Add Help for recording copies and finding them through the ownership filter.
-- [x] **Release demo.** Add a Good copy with a worn-box note and a Like New copy. Reopen, edit one and cancel a removal. Confirm removal of each in turn and verify the filter before and after the last removal. Cover the retry and flag-only cases in regression tests.
+### Language and starting guidance
 
-## 0.6 Articles
+- [ ] Persist application language separately from item title/display language; provide untranslated-content fallback without modifying collection data.
+- [ ] Translate one full create/edit/reopen item flow and Help, shared navigation and relevant validation. Define its exact coverage in PLAN; do not claim whole-app translation.
+- [ ] Expand About with shipped features, entry points, version and alpha limitations.
+- [ ] **Reopen check:** complete the flow in each language, reload Settings and reopen the same item with original metadata/titles.
 
-**Outcome.** A collector can write an article about a cataloged item, find it again in Explorer and follow its item link.
+### Alpha acceptance
 
-**Write and edit**
+Complete these checks before closing 0.6. They cover all six releases.
 
-- [x] Choose **Article** in the New page wizard, enter a title and open the article editor. Show a useful validation message for a blank title.
-- [x] Write two paragraphs in one plain-text block and save the article. After restarting, reopen it and check the title, text and paragraph break.
-- [x] Add an item-link block after the text by choosing an existing catalog item by title. Reopen the blocks in their saved order. Resolve the target by item ID so renaming it preserves the destination.
-- [x] Reopen the article in Page Editor, change its title, text or link target, and save to the same page. Canceling an edit restores the saved version.
+- [ ] Build the pre-alpha game/book/copies/article/franchise/exhibit workflow on a fresh fixture, then exercise barcodes, shelves, incoming links, templates, themes and shopping.
+- [ ] Reopen Notification Center after upgrade and full restore. Verify category settings, item exceptions, snoozes and links to the correct items and copies.
+- [ ] Upgrade a populated pre-alpha fixture; compare fields, IDs, retired-number reservations, media hashes and legacy layouts.
+- [ ] Export all three modes. Restore full to a second empty data directory; verify partial scopes on separate fixtures, including failure/recovery paths.
+- [ ] Restart backend/browser and follow original item/article/franchise/exhibit addresses. Alpha records survive backup/restore.
+- [ ] Check keyboard, unsaved drafts, Help, translation scope, 1200 px/390 px and barcode print output.
+- [ ] Run backend/frontend tests, lint, build and API-type check; record commands, revision, warnings and walkthrough evidence.
+- [ ] Update About/Help, VERSION, roadmap and handoff together. Do not mark an unchecked required outcome complete to meet a date.
 
-**Find and follow**
+## Backlog traceability and deferred work
 
-- [x] Add an authored-page list reachable from Explorer. Show article titles and a way to create the first page when the list is empty.
-- [x] Open a saved article from the list and by its own stable Explorer address. Keep existing item and home addresses working.
-- [x] Follow the article's item link and use Back to return. If a linked item has been deleted, identify the unavailable target and keep the article readable.
-- [x] **Release demo.** Create an article linking to a game, reload it from the page list, rename the game and follow the link. Edit the article and verify its original address still opens the revised text.
+Every unchecked entry from the [pre-alpha later backlog](docs/history/PRE_ALPHA_ROADMAP.md#later-backlog) has a destination:
 
-## 0.7 Photos and galleries
+| Original entry | Alpha destination / disposition |
+| --- | --- |
+| Reusable block templates | 0.4 |
+| Named reusable page themes | 0.4 |
+| Wanted list; named marketplace searches; Last checked; Shopping List | 0.2; all four retained |
+| Referenced by; saved shelves | 0.4 |
+| Duplicate hint; Barcode Scanner | 0.5 |
+| Barcode generation/printing | 0.2; expanded with below-Languages placement |
+| Portable backup | 0.1; expanded to three modes and selected-file restore |
+| Persistent English/Russian choice and one translated flow | 0.6 |
+| Expanded About | 0.6 |
+| Distinct Explorer home/error styling | Already complete; retain in regression checks |
+| Right-side banner prototype | Deferred after alpha: optional layout experiment; check narrow content readability when resumed |
 
-**Outcome.** A collector can photograph wear on a specific copy and reuse the picture in an article. This extends the copies from 0.5 and the article editor from 0.6.
-
-**Photograph a copy**
-
-- [x] In Copy Editor, choose one or more images for a new or saved copy, preview them and add an optional description to each.
-- [x] Reopen the copy and see its captioned thumbnails. Open an original from the copy or find it by filename and copy number in Media Viewer.
-- [x] Edit a caption or remove an attachment from the selected copy. Preserve the other copy's photos and the item's cover.
-- [x] Explain an invalid file or failed upload and allow a retry without duplicating previously saved photos.
-
-**Use collection images on a page**
-
-- [x] Save an ordered gallery of existing images and captions through the article API. Reopen it in Explorer alongside the original text and link. Keep the original image while a copy or gallery still uses it.
-- [x] In Page Editor, add a gallery to an existing article by choosing copy photos or other existing images from the collection.
-- [x] In Page Editor, add multiple images, change their order and captions, and remove an entry. Save and reopen the gallery in Explorer, or cancel and keep the saved version.
-- [x] **Release demo.** Photograph a game's front and back, add both to an article and reload. Remove the front from the gallery and the back from the copy. Open each photo from its surviving location.
-
-## 0.8 Franchise pages
-
-**Outcome.** A game and a book assigned to one franchise lead to the same page. A collector writes the introduction once and the catalog supplies the member list.
-
-- [x] Choose **Franchise page** in the New Page Wizard and select an existing franchise by name. Reuse its catalog identity, including associations created before this release.
-- [x] Give the franchise a page with an editable introduction. Reopening the same franchise for authoring finds its existing page.
-- [x] Expose the franchise page in the authored-page list and make it reachable from the franchise name on a member item's Explorer page.
-- [x] Display each associated item's title and type. Open a member from the list and use Back to return to the franchise.
-- [x] Refresh membership when a collector adds or removes an item's franchise association. With no members, retain the introduction and show an empty list.
-- [x] **Release demo.** Open the same franchise from a game and a book, edit its introduction and reopen its original address after restarting Hoarder. Remove the book's association. Confirm only the game remains on the franchise page and the book still opens in the catalog. Remove the final association and reopen the introduction from **Authored pages**.
-
-## 0.9 Custom pages and item layouts
-
-**Outcome.** A collector can curate a standalone exhibit and use the same blocks to arrange an item page. Reopening the item in Explorer shows the chosen section order, authored content and page theme.
-
-**Build an exhibit**
-
-- [x] Choose **Custom page** in Page Editor, give it a title and save it as a standalone page discoverable from Explorer.
-- [x] Add and edit text and gallery blocks using the controls introduced for articles. Allow more than one block of the same kind.
-- [x] Add link blocks targeting a catalog item, an article or a franchise page. Show the target title and open the chosen record.
-- [x] Move blocks up and down, including by keyboard. Remove a block while preserving the linked record or source image.
-- [x] Save the block sequence and reopen it for editing. Cancel a pending reorder or removal to retain the saved layout.
-
-**Arrange and theme an item**
-
-- [x] Open the item’s layout in Page Editor. Move a built-in section such as **Owned copies** above **Description**, including by keyboard. Insert a collector’s note, gallery or link between sections.
-- [x] Preview the page, choose a theme for it and save. Reopen the item in Explorer and compare it with the preview. Open another item and check that it uses its own appearance. Cancel a second layout or theme edit and reopen the saved version.
-- [x] Edit or remove an authored block independently of the catalog record. Add a copy in Copy Editor and verify that the repositioned **Owned copies** section shows it on the next visit.
-- [x] Open an older item without a saved layout and see the usual sections in their original positions. Open an older article and see its existing text, gallery and links in order.
-- [x] **Release demo.** Build an exhibit linking an article and franchise. Move its gallery above the text and reopen it. On a book, move **Owned copies** above **Description**, insert a note between them and apply a theme. Reopen the book in Explorer, remove the note in Page Editor and verify the section order, cover and catalog details.
-
-## 0.10 Vertical-slice demo
-
-**Outcome.** Someone can build and revisit a small illustrated collection using the released interface. Use a disposable collection for the main walkthrough and a separate disposable copy of an older collection for the upgrade check. Record the tested revision and results in [PLAN.md](PLAN.md).
-
-**Build the collection**
-
-- [x] Catalog a game with a platform and a book with a page count. Give each a cover and assign both to the same franchise. Find the book by title and the game by category.
-- [x] Record two copies of the game. Give one a worn-box note and a photo. Edit the other copy's grade. Find the game using the Owned filter and identify both copies.
-- [x] Write an article with text, a captioned gallery and a link to the game. Open it from the page list and follow the link.
-- [x] Write the franchise introduction, follow its member link to the book and return with Back. Arrange the book’s sections, insert a collector’s note and choose a page theme.
-- [x] Build a custom exhibit linking the article and franchise. Move the gallery above the text and save.
-
-**Reopen and verify**
-
-- [x] Restart the backend and reload the browser. Find the exhibit from Explorer. Follow both links and verify the block order, captions, covers and copy photo. Reopen the book and check its section order, note and page theme.
-- [x] Use the keyboard to reach the page list, open a page, follow a link and return. Open contextual Help from the editing workflow and return to the work in progress.
-- [x] On the older collection, open a saved item address, compare its metadata, cover and original ownership flag, then link to that item from a new page. Reload and verify both records.
-- [x] Fix defects that prevent a step above from succeeding. Add Help at any step where the next action was unclear, then repeat the affected steps.
-- [x] **Pre-alpha exit.** Record the revision, results for both collections and verification evidence in the handoff. Close pre-alpha when the complete walkthrough passes.
-
-## Later backlog
-
-These proposals can be scheduled after the collection-and-pages demo. The PDF's original 0.5 Tracker moved here, its 0.6 owned-copy editor now starts in 0.5, and its 0.7 page ideas span 0.6–0.9.
-
-**Reusable blocks and themes**
-
-- [ ] Proposed · Let a collector define a reusable block template, such as a “Condition report” with a heading, notes and a photo. Insert it on two items and give each report its own content.
-- [ ] Proposed · Let a collector create a named page theme and reuse it on several pages. Reopen both pages and verify the chosen styling.
-
-**Marketplace tracking and shopping**
-
-- [ ] Add an existing catalog item to a persistent wanted list and remove it when the search ends.
-- [ ] Save multiple named marketplace search links per item, including Avito and eBay. Open one individually or open the item's full set in a separate window.
-- [ ] Mark an item as checked and show the saved time in a Last checked column.
-- [ ] Open a Shopping List of wanted items to consult while browsing or visiting a shop.
-
-**Collection tools**
-
-- [ ] **Referenced by.** On an item, list the articles and exhibits that link to it and open any of those pages.
-- [ ] **Saved shelves.** Save a named combination of category, ownership and sort order. Reopen it against the current catalog.
-- [ ] **Duplicate hint.** When an entered barcode matches an existing item, offer to open it and add a copy. Allow the collector to continue creating a distinct edition.
-- [ ] **Barcode generation.** Render and print a barcode from a value already stored on an item.
-- [ ] **Barcode Scanner.** Look up a scanned barcode value and open the matching catalog record.
-- [ ] **Portable backup.** Export the catalog, authored pages and media together. Restore into an empty collection on another machine and open the original page links and photos.
-
-**Remaining appearance and language ideas from 0.4**
-
-- [ ] Add a persistent English/Russian language choice in Settings. Translate one complete cataloging flow, including validation messages and its Help topic.
-- [ ] Expand About with a description of available features and where to start.
-- [x] Give the Explorer home and error pages distinct styling, with a clear route back to the collection.
-- [ ] Prototype the original right-side banners in unused space and check that item content remains readable in narrow windows.
+Previously disabled Explorer/Collection Manager controls remain visible until deliberately scoped. Cloud sync, multi-user access, marketplace automation, camera scanning, bulk import and scheduled/encrypted backups need separate outcomes after alpha.

@@ -11,17 +11,38 @@ python export_openapi.py
 
 For a fresh demo collection, run `python -m app.db.seed --examples`. Open **Collection → Copy Editor** and choose **Catan** for four copies, including one awaiting a grade, or **Blade Runner** for three Blu-ray copies. The example seed skips collections that already contain items.
 
+## Collection storage and backups
+
+The default collection stays in `backend/data/`. To use a separate collection, set `HOARDER_DATA_DIR` to an absolute local directory before starting Python. For example, from this directory in a POSIX shell, run
+
+```sh
+export HOARDER_DATA_DIR="$(mktemp -d)"
+uvicorn app.main:app
+```
+
+Keep that path to reopen the same collection. Use a dedicated directory on one local filesystem. Run a single server process per root and stop it before using the seed command. The server and CLI hold an exclusive lock. Other programs must leave the DB and media alone. Reload open tabs after a server restart or restore. The example seed references sample photos that may be absent. Full backup requires all referenced files.
+
+Use **Collection → Backup and restore** to download or preview a ZIP. Archives contain private, unencrypted files. Only restore trusted backups. The default limits are 1 GiB and 10,000 files. Configure `HOARDER_BACKUP_MAX_BYTES` and `HOARDER_BACKUP_MAX_FILES` before startup.
+
+Even a partial restore needs room for a recovery copy of the entire current database and managed media, in addition to staged files and 8 MiB spare. Hoarder verifies the copy before replacing any files. See the [v1 contract](../docs/specs/BACKUP_RESTORE.md#implementation-and-recovery-policy) for retention and recovery. Leave `.hoarder-backup/` and `.hoarder.lock` in place. If a file is locked during recovery, release the lock and restart the server.
+
 ## Structure
 
 ```text
 app/
   main.py              FastAPI setup and application lifespan
   config.py            Environment settings and media paths
+  storage.py           Root ownership and admission during maintenance
+  backup/              Snapshot, ZIP validation, preview, installation and recovery
   database.py          Engine, sessions, SQLite setup, table initialization
   errors.py            Application errors and HTTP exception handlers
   names.py             Shared Unicode name normalization
   media.py             Image storage, icon generation, cleanup, legacy migration
   routers/             HTTP endpoints and request handling
+    items.py           Catalog endpoints; composes the copy and image routers
+    item_copies.py     Copy metadata and multipart photo submissions
+    item_images.py     Cover/icon uploads and icon generation
+    uploads.py         Shared bounded image-upload reading
   db/
     base.py            Shared item fields
     models/            SQLModel database tables

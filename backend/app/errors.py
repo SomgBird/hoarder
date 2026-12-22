@@ -67,6 +67,29 @@ class PayloadTooLargeError(AppError):
     code = "upload_too_large"
 
 
+_VALIDATION_MESSAGES = {
+    "missing": "Field required",
+    "extra_forbidden": "Unexpected field.",
+    "string_too_short": "Enter a longer value.",
+    "string_too_long": "Enter a shorter value.",
+    "too_short": "Add the required entries.",
+    "int_parsing": "Enter a whole number.",
+    "literal_error": "Choose a supported value.",
+}
+
+
+def _validation_issue(issue: dict) -> dict:
+    # Pydantic can attach the entire submission to a single missing field.
+    kind = issue["type"]
+    location = list(issue["loc"])
+    if kind == "extra_forbidden" and location:
+        location.pop()  # Unknown keys come from the submitted data.
+    message = _VALIDATION_MESSAGES.get(kind, "Check this value.")
+    if kind == "value_error" and location in (["query", "release_date_to"], ["query", "date_added_to"]):
+        message = "End date must be on or after start date"
+    return {"loc": location, "type": kind, "msg": message}
+
+
 def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def _app_error(_: Request, exc: AppError):
@@ -79,7 +102,7 @@ def register_exception_handlers(app: FastAPI) -> None:
             content={
                 "detail": "Validation failed",
                 "code": "validation_error",
-                "errors": jsonable_encoder(exc.errors()),
+                "errors": [_validation_issue(issue) for issue in exc.errors()],
             },
         )
 

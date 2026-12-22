@@ -1,6 +1,7 @@
 import { Button, Fieldset } from "@react95/core";
 import type { ReactNode } from "react";
-import type { FieldSpec, Values } from "./pageEditorFields";
+import type { FieldSpec } from "./pageEditorFields";
+import type { Values } from "./itemForm";
 import { ReferencePicker } from "./ReferencePicker";
 import styles from "./PageEditorWorkspace.module.css";
 

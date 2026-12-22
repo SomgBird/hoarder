@@ -34,6 +34,38 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
       <p>Changing the selection does not change the page currently open in Explorer.</p>
     </>, related: ["filters", "explorer", "new-item"],
   },
+  backup: {
+    introduction: "Use Collection → Backup and restore to move your collection or recover an earlier copy.",
+    content: <>
+      <h2>Download a backup</h2>
+      <p>Choose <strong>Full collection</strong> for all records, layouts, page themes and managed photos.
+        <strong> Database only</strong> saves records and photo references. <strong>Media only</strong> saves files.
+        Browser wallpaper, desktop colors and table columns stay on this computer.</p>
+      <p>Choose <strong>Download backup</strong> and check your browser’s downloads for the ZIP.
+        Keep it private. Backups are unencrypted. The default limit is 1 GiB and 10,000 files.
+        Only original, uncompressed Hoarder v1 ZIPs are supported. Leave the archive intact.</p>
+      <h2>Restore a collection</h2>
+      <ol>
+        <li>Save edits in all tabs, then download a full backup of the current collection.</li>
+        <li>Choose a trusted backup file and select <strong>Preview backup</strong>.
+          Check the date, scope and media differences. Cancel leaves your collection unchanged.</li>
+        <li>Full restore replaces the database and media together. Database only keeps current media.
+          Media only replaces all files and keeps current records. It cannot create items.
+          Missing or different photos can leave broken links or show the wrong picture.</li>
+        <li>Review the warning, then choose <strong>Restore</strong> to replace the listed data.
+          Reload other tabs before making changes.</li>
+      </ol>
+      <h2>After an interruption</h2>
+      <p>Keep this tab open. Return to Backup and restore in the same tab to see the result.
+        If the server is busy or offline, wait until it is available and choose <strong>Check restore status</strong>.
+        Checking never repeats the restore.</p>
+      <p>If recovery needs a restart, close files open in other programs and restart the Hoarder server.
+        A rolled-back restore means Hoarder recovered the previous collection. Preview the ZIP again to retry.
+        If there is no matching result, inspect your items and photos before dismissing the message.</p>
+      <p>Previews expire after 15 minutes or when replaced. Preview again if the collection changed.
+        For a busy collection, wait for saving to finish and retry. For a damaged file, try a different backup.</p>
+    </>, related: ["collection", "media", "settings"],
+  },
   filters: {
     introduction: "Search and filters narrow the items shown in Collection Manager.",
     content: <>
@@ -80,7 +112,7 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
     introduction: "The New Page Wizard opens Page Editor for an item, article, franchise page or custom page.",
     content: <>
       <h2>Creating a page</h2>
-      <ol><li>Open <strong>Page Editor</strong> from the main menu or choose <strong>File → New page…</strong> in Explorer.</li><li>Choose Item page.</li><li>Enter a title and select an item type. Both are required.</li><li>Review the details and click Finish.</li><li>Complete the editor and click Create to save the item.</li></ol>
+      <ol><li>Open <strong>Page Editor</strong> and select <strong>New page…</strong>, or choose <strong>File → New page…</strong> in Explorer.</li><li>Choose Item page.</li><li>Enter a title and select an item type. Both are required.</li><li>Review the details and click Finish.</li><li>Complete the editor and click Create to save the item.</li></ol>
       <p>To write an article, choose <strong>Article</strong>, enter its title and finish the wizard. Write in the Text field and choose <strong>Save article</strong>. Explorer shows the saved article. Bookmark the browser page or enter its <code>collection://article/</code> address with the article number in Explorer to reopen it.</p>
       <p>To link a catalog item after the text, choose <strong>Add item link…</strong>, search by title and select the item. The number beside each result distinguishes items with the same title. The saved link displays the item’s current title.</p>
       <p>To write a franchise introduction, choose <strong>Franchise page</strong> and select an existing franchise by name. Choose <strong>Finish</strong>, write the introduction, and select <strong>Save franchise page</strong>. To assign items to the franchise, use their <strong>Catalog</strong> tab in Page Editor.</p>
@@ -91,12 +123,16 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
     </>, related: ["edit-item", "images", "collection"],
   },
   "edit-item": {
-    introduction: "Open an item, article, franchise page or custom page in Explorer and choose Edit to revise it.",
+    introduction: "Use Page Editor to find an item, article, franchise page or custom page to edit.",
     content: <>
+      <h2>Choosing a page</h2>
+      <p>Open <strong>Page Editor</strong> and choose a page type. Browse the list or type part of a title. Select a result to edit it. The numbers distinguish pages with the same title. <strong>Cancel</strong> returns to the list without saving.</p>
+      <p>For a new page, choose <strong>New page…</strong> to start the wizard. Use this option to write a franchise’s first introduction.</p>
+      <p>If the page is already open in Explorer, choose <strong>Edit → Edit page…</strong> or click Edit in the toolbar. Cancel returns to Explorer.</p>
       <h2>Saving changes</h2>
-      <ol><li>Open the item and choose <strong>Edit → Edit page…</strong> or click Edit in the toolbar.</li><li>Update its title, description, references, credits, languages, barcodes, or other details.</li><li>Click Save to update that item. Cancel returns without saving.</li></ol>
+      <p>Update the item’s title, description, references, credits, languages, barcodes, or other details. Click <strong>Save</strong> to view the changes in Explorer.</p>
       <p>The item keeps its type and Explorer address. Save applies the fields you changed. When you edit a list such as alternative titles or credits, Save replaces that list with the rows shown in the editor.</p>
-      <p>For an article, edit the title or text, or choose <strong>Change linked item…</strong> to select a different target. <strong>Save article</strong> reopens the revised page at its original address. <strong>Cancel</strong> returns to the saved version.</p>
+      <p>For an article, edit the title or text, or choose <strong>Change linked item…</strong> to select a different target. <strong>Save article</strong> reopens the revised page at its original address. <strong>Cancel</strong> discards the draft.</p>
       <p>Under <strong>Gallery</strong>, choose <strong>Add images…</strong>, select photos from your collection, and choose <strong>Add selected</strong>. Give each image its own caption. Use <strong>Move up</strong>, <strong>Move down</strong>, or <strong>Remove</strong> to arrange the gallery before saving.</p>
       <p>For a franchise page, edit the <strong>Introduction</strong> and choose <strong>Save franchise page</strong>. The member list follows the franchise assignments on the items.</p>
       <p>For a custom page, edit each text, gallery or link independently. Use <strong>Move up</strong> and <strong>Move down</strong> to arrange blocks. With a block's controls focused, <strong>Alt+Up</strong> and <strong>Alt+Down</strong> also move it. <strong>Remove block</strong> removes it from the page and keeps linked records and photos used elsewhere. Save keeps the new order at the original address; <strong>Cancel</strong> discards pending content, reorder and removal changes.</p>
@@ -188,6 +224,6 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
     content: <>
       <p>The About page shows the application version, author, and links to the project’s source code. Open it from the main menu or Explorer’s Help menu.</p>
       <p>Use Collection Manager for your catalog, Page Editor to create or edit items, Media Viewer for uploaded images, and Settings for display preferences.</p>
-    </>, related: ["welcome", "collection", "settings"],
+    </>, related: ["welcome", "collection", "backup", "settings"],
   },
 };

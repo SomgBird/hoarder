@@ -24,7 +24,7 @@ export function ExplorerMenuBar() {
       <MenuBar
         items={[
           { label: "File", mnemonicIndex: 0, entries: [
-            { label: "New page…", mnemonicIndex: 0, icon: <Mshtml32541 variant="16x16_4" />, onClick: () => navigateTo("/page-editor") },
+            { label: "New page…", mnemonicIndex: 0, icon: <Mshtml32541 variant="16x16_4" />, onClick: () => navigateTo("/page-editor?new=item") },
             { separator: true },
             { label: "Delete item…", mnemonicIndex: 0, icon: <RecycleEmpty variant="16x16_4" />, disabled: !isItem,
               onClick: () => { if (current.page === "item") setDeleteId(current.id); } },

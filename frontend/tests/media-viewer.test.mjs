@@ -144,7 +144,9 @@ test("pending loads expose a loading state and abort when leaving the page", asy
   let signal;
   globalThis.fetch = async (_url, options) => {
     signal = options.signal;
-    return new Promise(() => {});
+    return new Promise((resolve, reject) => {
+      signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+    });
   };
   await render();
   assert.match(container.textContent, /Loading media/);

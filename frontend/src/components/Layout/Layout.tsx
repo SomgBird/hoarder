@@ -14,7 +14,7 @@ function Layout() {
   return (
     <div className={`${styles.page} ${editorLayout}`}>
       <NavBar className={styles.navbar} />
-      <main className={styles.content}>
+      <main tabIndex={-1} className={styles.content}>
         <Suspense fallback="Loading…">
           <Outlet />
         </Suspense>

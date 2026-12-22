@@ -1,4 +1,5 @@
 import "./helpers/register-source-loader.mjs";
+import { waitFor } from "./helpers/waitFor.mjs";
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
 import { JSDOM } from "jsdom";
@@ -69,7 +70,6 @@ const type = (node, value) => act(async () => {
   node.dispatchEvent(new Event("input", { bubbles: true }));
 });
 const choose = (node, value) => act(async () => { assert.ok(node); node.value = value; node.dispatchEvent(new Event("change", { bubbles: true })); });
-const pause = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 240)); });
 const blocks = () => [...container.querySelectorAll('ol[aria-label="Page blocks"] > li')];
 const writes = () => calls.filter(({ method }) => method === "POST" || method === "PUT");
 const openEditor = () => click(button("Edit", container.querySelector('[aria-label="Explorer commands"]')));
@@ -92,7 +92,7 @@ test("custom wizard validates, adds repeated text and all link targets, retries 
     }
     const entry = blocks().at(-1);
     await click(button("Choose link…", entry));
-    if (kind === "item") await pause();
+    if (kind === "item") await waitFor(() => button(`${names.item} (#42)`, entry), "item link target");
     else await choose(container.querySelector("#page-link-kind"), kind);
     await click(button(`${names[kind]} (#${kind === "item" ? 42 : kind === "article" ? 7 : 3})`, entry));
   }
@@ -152,7 +152,7 @@ test("keyboard block moves retain identity and focus; cancel discards a reorder 
   await act(async () => {
     controls.focus(); controls.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", altKey: true, bubbles: true, cancelable: true }));
   });
-  await pause();
+  await waitFor(() => document.activeElement.dataset.blockId === original.blocks[1].id, "moved block focus");
   assert.equal(document.activeElement.dataset.blockId, original.blocks[1].id);
   assert.equal(blocks()[0].querySelector('[role="group"]').dataset.blockId, original.blocks[1].id);
   await click(button("Remove block", blocks()[2]));

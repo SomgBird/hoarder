@@ -18,12 +18,18 @@ def configure_sqlite(connection, _record) -> None:
 
 engine = create_engine(
     DATABASE_URL,
-    echo=True,
+    echo=False,
     connect_args={"check_same_thread": False},
 )
 
 
+SCHEMA_VERSION = 1
+
+
 def create_db_and_tables() -> None:
+    with engine.connect() as connection:
+        if connection.exec_driver_sql("PRAGMA user_version").scalar_one() not in (0, SCHEMA_VERSION):
+            raise RuntimeError("Unsupported collection schema. Open with a compatible Hoarder version.")
     SQLModel.metadata.create_all(engine)
     # create_all does not add columns to existing SQLite tables.
     with engine.begin() as connection:
@@ -46,6 +52,8 @@ def create_db_and_tables() -> None:
         connection.exec_driver_sql(
             "INSERT OR IGNORE INTO item_number (id) SELECT id FROM item ORDER BY id DESC LIMIT 1"
         )
+        if connection.exec_driver_sql("PRAGMA user_version").scalar_one() == 0:
+            connection.exec_driver_sql(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
 
 def get_session():

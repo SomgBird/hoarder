@@ -1,4 +1,5 @@
 import "./helpers/register-source-loader.mjs";
+import { waitFor } from "./helpers/waitFor.mjs";
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
 import { JSDOM } from "jsdom";
@@ -296,7 +297,43 @@ const routed = (path) => createElement(MemoryRouter, { initialEntries: [path] },
   createElement(Routes, null,
     createElement(Route, { path: "/collection-view", element: createElement(CollectionView) }),
     createElement(Route, { path: "/page-editor", element: createElement(PageEditor) })));
+const pageTypeLabel = (label) => [...container.querySelectorAll('[role="radiogroup"] label')]
+  .find((node) => node.textContent.trim() === label);
+
 const editButton = () => [...container.querySelectorAll('[role="toolbar"] button')].find((node) => node.textContent.trim() === "Edit");
+
+test("item metadata from multiple tabs survives a failed save and retries as one partial update", async () => {
+  await render(routed("/page-editor?itemId=42"));
+  await type(container.querySelector('[aria-label="Title"]'), "Revised title");
+  await type(container.querySelector('[aria-label="Page count"]'), "400");
+  await click(tab("Catalog"));
+  await type(section("Barcodes").querySelector('[aria-label="Code"]'), "0012345678905");
+  await click(tab("Languages"));
+  await choose(container.querySelector('[aria-label="Display language"]'), "en");
+
+  failUpdate = true;
+  await click(button("Save"));
+  assert.match(container.querySelector('[role="alert"]').textContent, /Update failed/);
+  assert.equal(container.querySelector('[aria-label="Display language"]').value, "en");
+  await click(tab("Catalog"));
+  assert.equal(section("Barcodes").querySelector('[aria-label="Code"]').value, "0012345678905");
+  await click(tab("General"));
+  assert.equal(container.querySelector('[aria-label="Title"]').value, "Revised title");
+  assert.equal(container.querySelector('[aria-label="Page count"]').value, "400");
+
+  failUpdate = false;
+  await click(button("Save"));
+  const updates = calls.filter(({ path, method }) => path === "/items/42" && method === "PATCH");
+  assert.equal(updates.length, 2);
+  assert.deepEqual(JSON.parse(updates[0].body), JSON.parse(updates[1].body));
+  assert.equal(savedPayload.titles[0].title_text, "Revised title");
+  assert.deepEqual(savedPayload.details, { type_name: "book", page_count: 400 });
+  assert.deepEqual(savedPayload.barcodes, [{ code: "0012345678905", barcode_type_id: 10 }]);
+  assert.equal(savedPayload.selected_language_code, "en");
+  for (const untouched of ["author_credits", "company_credits", "languages", "page_layout", "cover_image_path", "icon_image_path"]) {
+    assert.equal(untouched in savedPayload, false, untouched);
+  }
+});
 
 test("franchise wizard selects an existing franchise and retains an introduction through retry and cancel", async () => {
   const fetchOther = globalThis.fetch;
@@ -317,7 +354,8 @@ test("franchise wizard selects an existing franchise and retains an introduction
     return Response.json(franchise);
   };
   await render(routed("/page-editor"));
-  await click([...container.querySelectorAll("label")].find((label) => label.textContent.trim() === "Franchise page"));
+  await click(button("New page…"));
+  await click(pageTypeLabel("Franchise page"));
   await click(button("Next >"));
   await click(button("Next >"));
   assert.equal(container.querySelector('[role="alert"]').textContent, "Choose a franchise.");
@@ -368,7 +406,8 @@ test("Article wizard validates the title, retains a failed draft and opens the s
     return fetchOther(url, options);
   };
   await render(routed("/page-editor"));
-  await click([...container.querySelectorAll("label")].find((label) => label.textContent.trim() === "Article"));
+  await click(button("New page…"));
+  await click(pageTypeLabel("Article"));
   await click(button("Next >"));
   assert.equal(container.querySelector("#new-item-type"), null);
   await type(container.querySelector("#new-page-title"), "   ");
@@ -435,7 +474,7 @@ test("article edits can be cancelled or retarget a link while preserving indepen
   await type(container.querySelector("#article-title"), "Revised title");
   await click(button("Change linked item…"));
   await type(container.querySelector("#article-item-search"), "Original");
-  await act(async () => new Promise((resolve) => setTimeout(resolve, 250)));
+  await waitFor(() => button("Original title (#42)"), "matching title");
   assert.ok(searches.includes("Original"));
   await click(button("Original title (#42)"));
   await click(button("Save article"));
@@ -733,4 +772,125 @@ test("generation failures keep the checkbox selected and retry without updating 
   assert.equal(calls.filter((call) => call.method === "PATCH").length, 1);
   assert.equal(calls.filter((call) => call.path.endsWith("/from-cover")).length, 2);
   assert.match(section("Icon").querySelector("img").src, /generated.ico$/);
+});
+
+test("stalled item creation unlocks the draft and warns before any retry", async (context) => {
+  await render(createElement(PageEditorWorkspace, {
+    initialData: { pageType: "item", itemType: "book", title: "Unconfirmed draft" }, onClose() {},
+  }));
+  context.mock.timers.enable({ apis: ["setTimeout"] });
+  let attempts = 0;
+  globalThis.fetch = (_, { signal }) => new Promise((resolve, reject) => {
+    attempts++;
+    signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+  });
+  await click(button("Create"));
+  assert.equal(button("Creating...").disabled, true);
+  await act(async () => context.mock.timers.tick(60_000));
+  assert.match(container.querySelector('[role="alert"]').textContent, /timed out.*Check the collection before retrying/);
+  assert.equal(container.querySelector('[aria-label="Title"]').value, "Unconfirmed draft");
+  assert.equal(button("Create").disabled, false);
+  assert.equal(attempts, 1);
+});
+
+test("a superseded search cannot overwrite a newer link target", async () => {
+  const { ArticleItemPicker } = await import("../src/pages/PageEditor/ArticleItemPicker.tsx");
+  const previous = Promise.withResolvers();
+  let previousSignal;
+  globalThis.fetch = async (url, { signal }) => {
+    if (new URL(url).searchParams.get("q") === "latest") {
+      return Response.json({ items: [{ id: 2, title: "Latest" }], total: 1 });
+    }
+    previousSignal = signal;
+    return previous.promise;
+  };
+  await render(createElement(ArticleItemPicker, { onChoose() {}, onCancel() {} }));
+  await waitFor(() => previousSignal, "first request");
+  await type(container.querySelector("#article-item-search"), "latest");
+  assert.equal(previousSignal.aborted, true);
+  await waitFor(() => button("Latest (#2)"), "newer result");
+  await act(async () => {
+    previous.resolve(Response.json({ items: [{ id: 1, title: "Older" }], total: 1 }));
+  });
+  assert.ok(button("Latest (#2)"));
+  assert.equal(button("Older (#1)"), undefined);
+});
+
+test("Page Editor opens an existing item and saves at its original address without creating a new item", async () => {
+  await render(routed("/page-editor"));
+  assert.equal(button("Next >"), undefined);
+  await waitFor(() => button("Original title (#42)"), "saved item");
+  await click(button("Original title (#42)"));
+  assert.equal(container.querySelector('[aria-label="Title"]').value, "Original title");
+  await type(container.querySelector('[aria-label="Title"]'), "New edition");
+  await click(button("Save"));
+  assert.deepEqual(calls.filter(({ method }) => method !== "GET").map(({ path, method }) => [path, method]),
+    [["/items/42", "PATCH"]]);
+  assert.equal(savedPayload.titles[0].title_text, "New edition");
+  assert.ok([...container.querySelectorAll("input")].some((input) => input.value === "collection://item/42"));
+});
+
+test("Page Editor retries the list, filters duplicate titles and cancels back to the selected type", async () => {
+  let attempts = 0;
+  const requests = [];
+  globalThis.fetch = async (url, options) => {
+    const { pathname } = new URL(url);
+    requests.push([pathname, options.method ?? "GET"]);
+    if (pathname === "/articles/") {
+      if (++attempts === 1) throw new Error("Connection lost");
+      return Response.json([{ id: 3, title: "Notes" }, { id: 4, title: "Notes" }, { id: 5, title: "Index" }]);
+    }
+    if (pathname === "/articles/4") return Response.json({
+      id: 4, title: "Notes", blocks: [{ id: 11, kind: "text", text: "Second set" }],
+    });
+    if (pathname === "/franchise-pages/") return Response.json([{ id: 4, title: "Series" }]);
+    if (pathname === "/franchise-pages/4") return Response.json({
+      id: 4, title: "Series", introduction: "First volume", members: [],
+    });
+    if (pathname === "/custom-pages/") return Response.json([{ id: 4, title: "Exhibit" }]);
+    if (pathname === "/custom-pages/4") return Response.json({ id: 4, title: "Exhibit", blocks: [] });
+    throw new Error(`Unexpected request ${pathname}`);
+  };
+  await render(routed("/page-editor"));
+  await click(pageTypeLabel("Article"));
+  assert.match(container.querySelector('[role="alert"]').textContent, /Connection lost/);
+  await click(button("Retry"));
+  const search = container.querySelector("#page-link-search");
+  await type(search, "missing");
+  assert.equal(container.querySelector('[role="status"]').textContent, "No matching pages.");
+  await type(search, " NOTE ");
+  assert.equal(button("Index (#5)"), undefined);
+  assert.ok(button("Notes (#3)"));
+  await click(button("Notes (#4)"));
+  assert.equal(container.querySelector("#article-text").value, "Second set");
+  await type(container.querySelector("#article-text"), "Not saved");
+  await click(button("Cancel"));
+  assert.ok(button("Notes (#4)"));
+  await click(pageTypeLabel("Franchise page"));
+  await click(button("Series (#4)"));
+  assert.equal(container.querySelector("#franchise-introduction").value, "First volume");
+  await click(button("Cancel"));
+  await click(pageTypeLabel("Custom page"));
+  await click(button("Exhibit (#4)"));
+  assert.equal(container.querySelector("#custom-page-title").value, "Exhibit");
+  assert.ok(requests.every(([, method]) => method === "GET"));
+});
+
+test("cancelling the wizard brings back the picker and leaves a fresh wizard for the next attempt", async () => {
+  await render(routed("/page-editor"));
+  await click(pageTypeLabel("Article"));
+  assert.match(container.textContent, /No pages of this type yet/);
+  await click(button("New page…"));
+  await click(button("Next >"));
+  assert.equal(container.querySelector("#new-item-type"), null);
+  await type(container.querySelector("#new-page-title"), "Discarded draft");
+  await click(button("Cancel"));
+  await click(button("No"));
+  assert.equal(container.querySelector("#new-page-title").value, "Discarded draft");
+  await click(button("Cancel"));
+  await click(button("Yes"));
+  assert.ok(container.querySelector('label[for="page-link-search"]'));
+  await click(button("New page…"));
+  await click(button("Next >"));
+  assert.equal(container.querySelector("#new-page-title").value, "");
 });

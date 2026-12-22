@@ -1,0 +1,311 @@
+{
+  "fixtureRevision": "d17c37f",
+  "testedBase": "35d1463",
+  "changes": "Uncommitted restore status changes",
+  "restore": {
+    "state": "restored",
+    "mode": "full"
+  },
+  "source": {
+    "records": {
+      "/items/1": {
+        "release_date": null,
+        "cover_image_path": "/media/covers/1-24971730e848425594712661c81d8676.png",
+        "icon_image_path": "/media/icons/1-108c30a1c91744498c9e938823518155.ico",
+        "is_owned": false,
+        "description": null,
+        "id": 1,
+        "page_layout": null,
+        "item_type": {
+          "id": 2,
+          "name": "game",
+          "description": "Video game"
+        },
+        "format": null,
+        "selected_language": null,
+        "titles": [
+          {
+            "id": 1,
+            "title_text": "Harbor Routes",
+            "short_text": null,
+            "language": {
+              "id": 37,
+              "code": "en",
+              "name": "English"
+            }
+          }
+        ],
+        "languages": [],
+        "genres": [],
+        "franchises": [
+          {
+            "id": 1,
+            "name": "Harbor Routes",
+            "description": null,
+            "parent_franchise_id": null
+          }
+        ],
+        "tags": [],
+        "barcodes": [],
+        "owned_copies": [
+          {
+            "id": 1,
+            "notes": "Original",
+            "condition": null,
+            "photos": [
+              {
+                "id": 1,
+                "file_path": "/media/copies/1-c4ee4dc995cf4877b52fb106470a2e78.png",
+                "name": "box.png",
+                "description": "Worn corner"
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "notes": "Spare",
+            "condition": null,
+            "photos": []
+          }
+        ],
+        "author_credits": [],
+        "company_credits": [],
+        "details": {
+          "type_name": "game",
+          "game_platform": null
+        },
+        "display_title": "Harbor Routes"
+      },
+      "/items/2": {
+        "release_date": null,
+        "cover_image_path": "/media/covers/2-a616a18420dc4f89983271a4356a1601.png",
+        "icon_image_path": "/media/icons/2-54597d92bd7f40d5adab8fd0c647f365.ico",
+        "is_owned": false,
+        "description": null,
+        "id": 2,
+        "page_layout": {
+          "theme": "paper",
+          "blocks": [
+            {
+              "id": "7991f67d-280a-4c01-b565-d6be93910af9",
+              "kind": "section",
+              "section": "info",
+              "column": "main"
+            },
+            {
+              "id": "fc820862-8ec4-405a-9f8d-0d6496413a5d",
+              "kind": "section",
+              "section": "copies",
+              "column": "main"
+            },
+            {
+              "id": "86cfd24f-0369-4682-a3e6-2f5e7b414ae6",
+              "kind": "text",
+              "text": "Collector note",
+              "column": "main"
+            },
+            {
+              "id": "f15aeec1-4445-4ba6-971d-229c7c7bbe38",
+              "kind": "section",
+              "section": "description",
+              "column": "main"
+            },
+            {
+              "id": "895fa07a-c5d9-4975-8a78-7d3a2f5de26d",
+              "kind": "section",
+              "section": "cover",
+              "column": "sidebar"
+            },
+            {
+              "id": "cbfa96f3-5885-43b4-a6ef-dc5c6cbb5a18",
+              "kind": "section",
+              "section": "languages",
+              "column": "sidebar"
+            },
+            {
+              "id": "3b6c56a5-d447-434d-ab32-ecf7914c9385",
+              "kind": "section",
+              "section": "barcodes",
+              "column": "sidebar"
+            },
+            {
+              "id": "8d157e2a-6f3b-4053-b0d6-f5a1100458e7",
+              "kind": "gallery",
+              "entries": [
+                {
+                  "path": "/media/covers/1-24971730e848425594712661c81d8676.png",
+                  "caption": "Game cover"
+                },
+                {
+                  "path": "/media/copies/1-c4ee4dc995cf4877b52fb106470a2e78.png",
+                  "caption": "Shared copy detail"
+                }
+              ],
+              "column": "sidebar"
+            }
+          ]
+        },
+        "item_type": {
+          "id": 1,
+          "name": "book",
+          "description": "Book"
+        },
+        "format": null,
+        "selected_language": null,
+        "titles": [
+          {
+            "id": 2,
+            "title_text": "Field Guide",
+            "short_text": null,
+            "language": {
+              "id": 37,
+              "code": "en",
+              "name": "English"
+            }
+          }
+        ],
+        "languages": [],
+        "genres": [],
+        "franchises": [
+          {
+            "id": 1,
+            "name": "Harbor Routes",
+            "description": null,
+            "parent_franchise_id": null
+          }
+        ],
+        "tags": [],
+        "barcodes": [],
+        "owned_copies": [],
+        "author_credits": [],
+        "company_credits": [],
+        "details": {
+          "type_name": "book",
+          "page_count": null
+        },
+        "display_title": "Field Guide"
+      },
+      "/articles/1": {
+        "id": 1,
+        "title": "Copy notes",
+        "blocks": [
+          {
+            "id": 1,
+            "kind": "text",
+            "text": "Both copies"
+          },
+          {
+            "id": 2,
+            "kind": "item-link",
+            "item_id": 1,
+            "item_title": "Harbor Routes"
+          },
+          {
+            "id": 3,
+            "kind": "gallery",
+            "entries": [
+              {
+                "path": "/media/covers/1-24971730e848425594712661c81d8676.png",
+                "caption": "Game cover"
+              },
+              {
+                "path": "/media/copies/1-c4ee4dc995cf4877b52fb106470a2e78.png",
+                "caption": "Shared copy detail"
+              }
+            ]
+          }
+        ]
+      },
+      "/franchise-pages/1": {
+        "id": 1,
+        "title": "Harbor Routes",
+        "introduction": "A voyage around the coast.",
+        "members": [
+          {
+            "id": 2,
+            "title": "Field Guide",
+            "item_type": "book"
+          },
+          {
+            "id": 1,
+            "title": "Harbor Routes",
+            "item_type": "game"
+          }
+        ]
+      },
+      "/custom-pages/1": {
+        "id": 1,
+        "title": "Harbor exhibit",
+        "blocks": [
+          {
+            "id": "24cda8cd-64a9-467e-87af-bb8760a16276",
+            "kind": "gallery",
+            "entries": [
+              {
+                "path": "/media/covers/1-24971730e848425594712661c81d8676.png",
+                "caption": "Game cover"
+              },
+              {
+                "path": "/media/copies/1-c4ee4dc995cf4877b52fb106470a2e78.png",
+                "caption": "Shared copy detail"
+              }
+            ]
+          },
+          {
+            "id": "ecac2c85-0895-441f-b4b3-5e43869722e0",
+            "kind": "link",
+            "target_kind": "article",
+            "target_id": 1,
+            "target_title": "Copy notes"
+          },
+          {
+            "id": "d39189c6-e0b5-4a9e-a16a-83e44aa800c2",
+            "kind": "link",
+            "target_kind": "franchise",
+            "target_id": 1,
+            "target_title": "Harbor Routes"
+          },
+          {
+            "id": "270422f6-13c8-4515-be1a-c023416e5a0a",
+            "kind": "link",
+            "target_kind": "item",
+            "target_id": 2,
+            "target_title": "Field Guide"
+          }
+        ]
+      }
+    },
+    "media": {
+      "/media/covers/2-a616a18420dc4f89983271a4356a1601.png": "ab94a56e211d5d7c4017736a024da959bfd8418cd1aefcb4932e37cfe4644b57",
+      "/media/covers/1-24971730e848425594712661c81d8676.png": "5d7da9318dabca5c07ff8bb6b7ec8180670ea787b843a52ad40615c78a4b48bc",
+      "/media/icons/2-54597d92bd7f40d5adab8fd0c647f365.ico": "470856a11f8df63cc1c215a2b0f84db1a68a531be8dbe908b98a4d6235287128",
+      "/media/icons/1-108c30a1c91744498c9e938823518155.ico": "1af54a12b2bcef1f97a861e9824b24f5e2f3e946fb133a9ab86f27a9158c4c55",
+      "/media/copies/1-c4ee4dc995cf4877b52fb106470a2e78.png": "4f2dac5dabe8eb2baf03ea912d0022072d072e7d4b1e9568a74dd48974e8feeb"
+    }
+  },
+  "afterRestart": {
+    "recordSha256": {
+      "/items/1": "9123dd971cdd93d34ae971b46491137fec3f677d8d20cc925cd6e9cc243dcc30",
+      "/items/2": "e25bb4dfdd38fa200dcbc89ffaebe8bd7adb6d2941b7d449df414f0efee9e405",
+      "/articles/1": "e5066f7bf4a9a838b09244ced80361b1be1fc0cf1a4fdcc1b235d8168f27e54c",
+      "/franchise-pages/1": "dea86408d91d61f35f42d6027fa71036519b139d1b532ce5c3bae9bdb0a454ce",
+      "/custom-pages/1": "6f5df1c2db31ce5be0669e3b821a23fc6f5309562b328efcf8fd108434dc69f9"
+    },
+    "media": {
+      "/media/covers/2-a616a18420dc4f89983271a4356a1601.png": "ab94a56e211d5d7c4017736a024da959bfd8418cd1aefcb4932e37cfe4644b57",
+      "/media/covers/1-24971730e848425594712661c81d8676.png": "5d7da9318dabca5c07ff8bb6b7ec8180670ea787b843a52ad40615c78a4b48bc",
+      "/media/icons/2-54597d92bd7f40d5adab8fd0c647f365.ico": "470856a11f8df63cc1c215a2b0f84db1a68a531be8dbe908b98a4d6235287128",
+      "/media/icons/1-108c30a1c91744498c9e938823518155.ico": "1af54a12b2bcef1f97a861e9824b24f5e2f3e946fb133a9ab86f27a9158c4c55",
+      "/media/copies/1-c4ee4dc995cf4877b52fb106470a2e78.png": "4f2dac5dabe8eb2baf03ea912d0022072d072e7d4b1e9568a74dd48974e8feeb"
+    }
+  },
+  "sourceRecordSha256": {
+    "/items/1": "9123dd971cdd93d34ae971b46491137fec3f677d8d20cc925cd6e9cc243dcc30",
+    "/items/2": "e25bb4dfdd38fa200dcbc89ffaebe8bd7adb6d2941b7d449df414f0efee9e405",
+    "/articles/1": "e5066f7bf4a9a838b09244ced80361b1be1fc0cf1a4fdcc1b235d8168f27e54c",
+    "/franchise-pages/1": "dea86408d91d61f35f42d6027fa71036519b139d1b532ce5c3bae9bdb0a454ce",
+    "/custom-pages/1": "6f5df1c2db31ce5be0669e3b821a23fc6f5309562b328efcf8fd108434dc69f9"
+  },
+  "nextItem": 4,
+  "nextCopy": 4
+}

@@ -21,7 +21,7 @@ from sqlmodel import Session, SQLModel, create_engine, select
 from app.database import create_db_and_tables, get_session
 from app.db.models import (
     Author, AuthorRoleItemLink, Book, Company, CompanyRoleItemLink, Condition,
-    ConditionType, CopyPhoto, Item, ItemLanguageLink, ItemTag, ItemTagLink, ItemType, Language,
+    ConditionType, CopyPhoto, Item, ItemLanguageLink, ItemTag, ItemTagLink, ItemType, ItemTypeFormatLink, ItemTypeGenreLink, Language,
     OwnedCopy, Title,
 )
 from app.errors import AppError, register_exception_handlers
@@ -116,6 +116,24 @@ class ItemApiTests(unittest.TestCase):
         self.assertEqual(len(self.client.get("/reference/authors", params={"q": "ПУШ"}).json()), 1)
         self.assertEqual(len(self.client.get("/reference/companies", params={"q": "МИР"}).json()), 1)
         self.assertEqual(self.client.get("/reference/authors", params={"q": "%"}).json(), [])
+
+    def test_validation_keeps_field_guidance_without_echoing_the_submission(self):
+        response = self.client.post("/items/", json={"details": {"type_name": "book"}, "description": "private-marker"})
+        self.assertEqual(response.status_code, 422)
+        self.assertNotIn("private-marker", response.text)
+        self.assertIn({"loc": ["body", "titles"], "type": "missing", "msg": "Field required"},
+                      response.json()["errors"])
+
+    def test_cleanup_failure_logs_safe_diagnostics_without_private_paths(self):
+        item_id = self.create()["id"]
+        self.upload(item_id)
+        failure = PermissionError(13, "Access denied", "/private-marker/cover.png")
+        with patch("app.media.Path.unlink", side_effect=failure), self.assertLogs("app.media") as logs:
+            response = self.client.patch(f"/items/{item_id}", json={"cover_image_path": None})
+        self.assertEqual(response.status_code, 200)
+        output = " ".join(logs.output)
+        self.assertIn("PermissionError (errno=13)", output)
+        self.assertNotIn("private-marker", output)
 
     def test_title_is_required_and_trimmed(self):
         for titles in (None, [], [{"title_text": " \t\u2003", "language_code": "en"}]):
@@ -563,7 +581,7 @@ class ItemApiTests(unittest.TestCase):
         self.assertEqual(self.save_photos(item, draft, [good, invalid]).status_code, 400)
         self.assertEqual(self.save_photos(item, draft, [good]).status_code, 400)
         self.assertEqual(self.save_photos(item, {**draft, "descriptions": ["a" * 241]}, [good]).status_code, 422)
-        with patch("app.routers.items.MAX_UPLOAD_BYTES", 4):
+        with patch("app.routers.uploads.MAX_UPLOAD_BYTES", 4):
             self.assertEqual(self.save_photos(item, draft, [good, good]).status_code, 413)
         changes = [{"id": sibling["photos"][0]["id"], "file_path": path, "remove": True}]
         self.assertEqual(self.save_photos(item, {**draft, "changes": changes}, [good, good]).status_code, 409)
@@ -686,7 +704,7 @@ class ItemApiTests(unittest.TestCase):
         for content, mime in ((b"not an image", "image/png"), (self.image(), "image/jpeg"), (b"svg", "image/svg+xml")):
             response = self.upload(item["id"], content=content, mime=mime)
             self.assertEqual(response.status_code, 400, response.text)
-        with patch("app.routers.items.MAX_UPLOAD_BYTES", 8):
+        with patch("app.routers.uploads.MAX_UPLOAD_BYTES", 8):
             self.assertEqual(self.upload(item["id"]).status_code, 413)
         with patch("app.media.MAX_COVER_PIXELS", 3):
             self.assertEqual(self.upload(item["id"]).status_code, 400)
@@ -784,7 +802,14 @@ class ItemApiTests(unittest.TestCase):
     def test_builtin_and_example_seeds_with_foreign_keys(self):
         with Session(self.engine) as session, redirect_stdout(StringIO()):
             seed_builtin(session)
+            format_links = select(ItemTypeFormatLink.item_type_id, ItemTypeFormatLink.format_id)
+            genre_links = select(ItemTypeGenreLink.item_type_id, ItemTypeGenreLink.genre_id)
+            formats = set(session.exec(format_links))
+            genres = set(session.exec(genre_links))
+            self.assertTrue(formats and genres)
             seed_builtin(session)
+            self.assertEqual(set(session.exec(format_links)), formats)
+            self.assertEqual(set(session.exec(genre_links)), genres)
             seed_examples(session)
             self.assertEqual(len(session.exec(select(Author).where(Author.name == "Frank Herbert")).all()), 1)
             self.assertEqual(len(session.exec(select(Company).where(Company.name == "Nintendo")).all()), 1)
@@ -869,7 +894,7 @@ class ItemApiTests(unittest.TestCase):
         self.assertEqual(first.json()["cover_image_path"], cover)
         self.assertEqual(self.client.get(path).status_code, 200)
         self.assertEqual(icon(b"invalid").status_code, 400)
-        with patch("app.routers.items.MAX_UPLOAD_BYTES", 8):
+        with patch("app.routers.uploads.MAX_UPLOAD_BYTES", 8):
             self.assertEqual(icon().status_code, 413)
         self.assertEqual(self.client.get(f"/items/{item['id']}").json()["icon_image_path"], path)
         replacement = icon().json()["icon_image_path"]
@@ -941,7 +966,7 @@ class ItemApiTests(unittest.TestCase):
         cover = self.upload(item["id"]).json()["cover_image_path"]
         icon = self.client.post(f"/items/{item['id']}/icon/from-cover").json()["icon_image_path"]
         original_files = set(self.covers.iterdir()) | set(self.icons.iterdir())
-        with patch("app.routers.items.crud.update_item", side_effect=AppError("Save failed", code="save_failed")):
+        with patch("app.routers.item_images.crud.update_item", side_effect=AppError("Save failed", code="save_failed")):
             response = self.client.post(f"/items/{item['id']}/icon/from-cover")
         self.assertEqual(response.status_code, 400, response.text)
         self.assertEqual(set(self.covers.iterdir()) | set(self.icons.iterdir()), original_files)

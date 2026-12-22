@@ -10,7 +10,7 @@ export function HomePage() {
       <hr />
       <p>Double-click an item in Collection Manager or select it and press Enter to read its page here.</p>
       <ul>
-        <li><Link to="/page-editor">Create an item page…</Link></li>
+        <li><Link to="/page-editor?new=item">Create an item page…</Link></li>
         <li><ExplorerLink to={{ page: "pages" }}>Authored pages</ExplorerLink></li>
         <li><a href={helpUrl("collection", true)} target="hoarder-help">Collection Manager Help</a></li>
       </ul>

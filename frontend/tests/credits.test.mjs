@@ -1,13 +1,7 @@
+import "./helpers/register-source-loader.mjs";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import ts from "typescript";
-
-// Compile the real form builder, resolving its one runtime alias without Vite.
-const typesUrl = new URL("../src/types/itemTypes.ts", import.meta.url).href;
-const source = readFileSync(new URL("../src/pages/PageEditor/PageEditorWorkspace/pageEditorFields.ts", import.meta.url), "utf8");
-const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2023 } }).outputText;
-const { buildItemCreate } = await import(`data:text/javascript;base64,${Buffer.from(compiled.replace('"@types"', JSON.stringify(typesUrl))).toString("base64")}`);
+const { buildItemCreate } = await import("../src/pages/PageEditor/PageEditorWorkspace/itemForm.ts");
 const form = (changes = {}) => ({ itemType: "book", item: {}, details: {},
   titles: [{ title_text: "Example", language_code: "en" }], languages: [], barcodes: [],
   authorCredits: [], companyCredits: [], ...changes });

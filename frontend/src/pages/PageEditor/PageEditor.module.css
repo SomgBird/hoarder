@@ -52,3 +52,14 @@
 .blockControls { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0; }
 .blockControls:focus-visible { outline: 1px dotted currentColor; outline-offset: 2px; }
 .blockStatus { padding: 0 8px; }
+
+.pickerHeader { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 12px; }
+.picker { min-width: 0; margin: 8px; padding: 10px; overflow-wrap: anywhere; }
+.picker [role="radiogroup"] {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  margin-bottom: 12px;
+}
+.picker input:not([type="radio"]) { box-sizing: border-box; width: 100%; margin: 4px 0 8px; }
+.picker ul { max-height: 260px; }
+.picker span[role="status"] { align-self: center; margin-inline: 4px; }
+.picker li button { padding: 3px 7px; cursor: pointer; overflow-wrap: anywhere; }

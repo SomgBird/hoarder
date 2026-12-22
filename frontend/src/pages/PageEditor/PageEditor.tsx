@@ -4,11 +4,12 @@ import { FileFind, FileText } from "@react95/icons";
 import { PageEditorWindow } from "./PageEditorWindow";
 import styles from "./PageEditor.module.css";
 import { Button } from "@react95/core";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { itemService } from "@services";
 import { articleService, type ArticleRead } from "@services/articleService";
 import { franchisePageService, type FranchisePageRead } from "@services/franchisePageService";
 import { ITEM_TYPES, type ItemRead } from "@types";
+import { PagePicker } from "./PagePicker";
 import { PageEditorWizard } from "./PageEditorWizard/PageEditorWizard";
 import { PageEditorWorkspace } from "./PageEditorWorkspace/PageEditorWorkspace";
 import { ArticleEditor } from "./ArticleEditor";
@@ -21,8 +22,12 @@ export function PageEditor() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const kind = RECORD_PAGES.find((page) => searchParams.has(`${page}Id`));
-  // null = still in the wizard, otherwise the wizard's result
-  const [pageData, setPageData] = useState<PageData | null>(null);
+  const [pickerType, setPickerType] = useState<RecordPage>("item");
+  const { state } = useLocation();
+  const fromPicker = state?.fromPagePicker === true;
+  const closeToPicker = () => fromPicker
+    ? navigate(-1)
+    : navigate("/page-editor", { replace: true });
 
   if (kind) {
     const id = parseRecordId(searchParams.get(`${kind}Id`));
@@ -33,41 +38,44 @@ export function PageEditor() {
         <div className={styles.actions}><Button onClick={back}>Back to collection</Button></div>
       </PageEditorWindow>;
     }
+    const showPage = () => navigate(collectionPath({ page: kind, id }));
     return <ExistingPageEditor key={`${kind}-${id}`} kind={kind} id={id}
-      onClose={() => navigate(collectionPath({ page: kind, id }))} />;
+      onClose={fromPicker ? closeToPicker : showPage} onSaved={showPage} />;
   }
 
+  const initialType = RECORD_PAGES.find((page) => page === searchParams.get("new"));
+  if (!initialType) return <PagePicker kind={pickerType} onChange={setPickerType} />;
+  return <NewPageEditor key={initialType} initialType={initialType} onClose={closeToPicker} />;
+}
+
+function NewPageEditor({ initialType, onClose }: { initialType: RecordPage; onClose: () => void }) {
+  const navigate = useNavigate();
+  const [pageData, setPageData] = useState<PageData | null>(null);
   if (!pageData) {
-    const initialType = RECORD_PAGES.find((page) => page === searchParams.get("new"));
-    return <PageEditorWizard initialType={initialType} onFinish={setPageData} />;
+    return <PageEditorWizard initialType={initialType} onFinish={setPageData} onCancel={onClose} />;
   }
 
   if (pageData.pageType === "article") {
-    return <ArticleEditor initialTitle={pageData.title.trim()} onClose={() => setPageData(null)}
-      onSaved={(id) => navigate(`/collection-view?articleId=${id}`)} />;
+    return <ArticleEditor initialTitle={pageData.title.trim()} onClose={onClose}
+      onSaved={(id) => navigate(collectionPath({ page: "article", id }))} />;
   }
 
   if (pageData.pageType === "custom") {
-    return <CustomPageEditor initialTitle={pageData.title.trim()} onClose={() => setPageData(null)}
+    return <CustomPageEditor initialTitle={pageData.title.trim()} onClose={onClose}
       onSaved={(id) => navigate(collectionPath({ page: "custom", id }))} />;
   }
 
   if (pageData.pageType === "franchise" && pageData.franchise) {
     const { id } = pageData.franchise;
-    return <ExistingPageEditor kind="franchise" id={id} onClose={() => setPageData(null)}
+    return <ExistingPageEditor kind="franchise" id={id} onClose={onClose}
       onSaved={() => navigate(collectionPath({ page: "franchise", id }))} />;
   }
 
-  return (
-    <PageEditorWorkspace
-      initialData={pageData}
-      onClose={() => setPageData(null)} // back to a fresh wizard
-    />
-  );
+  return <PageEditorWorkspace initialData={pageData} onClose={onClose} />;
 }
 
-function ExistingPageEditor({ kind, id, onClose, onSaved = onClose }: {
-  kind: RecordPage; id: number; onClose: () => void; onSaved?: () => void;
+function ExistingPageEditor({ kind, id, onClose, onSaved }: {
+  kind: RecordPage; id: number; onClose: () => void; onSaved: () => void;
 }) {
   const [page, setPage] = useState<ItemRead | ArticleRead | FranchisePageRead | CustomPageRead | null>(null);
   const [error, setError] = useState("");

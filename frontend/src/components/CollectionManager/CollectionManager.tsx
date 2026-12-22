@@ -54,7 +54,9 @@ function CollectionManager({ selectedItemId, onSelectItem, onOpenItem, refreshKe
   useEffect(() => {
     if (showingFolders) return;
     const controller = new AbortController();
-    itemService.list(offset, PAGE_SIZE, controller.signal, ordering, category ?? undefined, searchQuery, filters)
+    itemService.list({
+      offset, limit: PAGE_SIZE, signal: controller.signal, ordering, itemType: category ?? undefined, query: searchQuery, filters,
+    })
       .then((page) => {
         if (controller.signal.aborted) return;
         if (offset > 0 && offset >= page.total) {

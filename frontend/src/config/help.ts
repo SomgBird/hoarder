@@ -9,6 +9,7 @@ export const HELP_TOPICS = {
   images: "Covers and icons",
   "delete-item": "Deleting an item",
   media: "Media Viewer",
+  backup: "Backup and restore",
   "image-viewer": "Viewing an image",
   settings: "Display Properties",
   "color-picker": "Choosing a color",
@@ -27,7 +28,7 @@ export const HELP_GROUPS = [
   {
     id: "collection", label: "Collection",
     description: "Browse, search, and organize the items in your collection.",
-    topics: ["collection", "filters", "explorer", "copies"],
+    topics: ["collection", "filters", "explorer", "copies", "backup"],
   },
   {
     id: "item-pages", label: "Item pages",

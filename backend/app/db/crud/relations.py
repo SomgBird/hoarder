@@ -33,27 +33,27 @@ from .lookups import (
 def _build_language_links(
     session: Session, languages: list[ItemLanguageCreate]
 ) -> list[ItemLanguageLink]:
-    out: dict[str, ItemLanguageLink] = {}
-    for lang in languages:
-        if lang.language_code in out:
+    links: dict[str, ItemLanguageLink] = {}
+    for language in languages:
+        if language.language_code in links:
             continue
-        out[lang.language_code] = ItemLanguageLink(
-            language_id=get_language(session, lang.language_code).id,
-            ui=lang.ui,
-            text=lang.text,
-            voice=lang.voice,
+        links[language.language_code] = ItemLanguageLink(
+            language_id=get_language(session, language.language_code).id,
+            ui=language.ui,
+            text=language.text,
+            voice=language.voice,
         )
-    return list(out.values())
+    return list(links.values())
 
 
 def _build_titles(session: Session, titles: list[TitleCreate]) -> list[Title]:
     return [
         Title(
-            title_text=t.title_text,
-            short_text=t.short_text,
-            language_id=get_language(session, t.language_code).id,
+            title_text=title.title_text,
+            short_text=title.short_text,
+            language_id=get_language(session, title.language_code).id,
         )
-        for t in titles
+        for title in titles
     ]
 
 
@@ -66,58 +66,58 @@ def _build_tags(session: Session, names: list[str]) -> list[ItemTag]:
 
 
 def _build_barcodes(session: Session, barcodes: list[BarcodeCreate]) -> list[Barcode]:
-    out: list[Barcode] = []
-    for b in barcodes:
-        if b.barcode_type_id is not None:
-            _require(session, BarcodeType, b.barcode_type_id, "barcode_type")
-        code = "".join(b.code.split())
+    records: list[Barcode] = []
+    for barcode in barcodes:
+        if barcode.barcode_type_id is not None:
+            _require(session, BarcodeType, barcode.barcode_type_id, "barcode_type")
+        code = "".join(barcode.code.split())
         if not code:
-            raise InvalidReferenceError("barcode", b.code, "Barcode is empty")
-        out.append(Barcode(code=code, barcode_type_id=b.barcode_type_id))
-    return out
+            raise InvalidReferenceError("barcode", barcode.code, "Barcode is empty")
+        records.append(Barcode(code=code, barcode_type_id=barcode.barcode_type_id))
+    return records
 
 
 def _build_author_credits(
     session: Session, credits: list[AuthorCreditCreate]
 ) -> list[AuthorRoleItemLink]:
-    out: list[AuthorRoleItemLink] = []
+    links: list[AuthorRoleItemLink] = []
     seen: set[tuple[int, int]] = set()
-    for c in credits:
-        author = resolve_author(session, author_id=c.author_id, name=c.author_name)
-        role = get_or_create_author_role(session, c.role_name)
+    for credit in credits:
+        author = resolve_author(session, author_id=credit.author_id, name=credit.author_name)
+        role = get_or_create_author_role(session, credit.role_name)
         if (author.id, role.id) in seen:
             continue
         seen.add((author.id, role.id))
-        out.append(
+        links.append(
             AuthorRoleItemLink(
                 author_id=author.id,
                 role_id=role.id,
-                involvement_date=c.involvement_date,
-                comments=c.comments,
+                involvement_date=credit.involvement_date,
+                comments=credit.comments,
             )
         )
-    return out
+    return links
 
 
 def _build_company_credits(
     session: Session, credits: list[CompanyCreditCreate]
 ) -> list[CompanyRoleItemLink]:
-    out: list[CompanyRoleItemLink] = []
+    links: list[CompanyRoleItemLink] = []
     seen: set[tuple[int, int]] = set()
-    for c in credits:
+    for credit in credits:
         company = resolve_company(
-            session, company_id=c.company_id, name=c.company_name
+            session, company_id=credit.company_id, name=credit.company_name
         )
-        role = get_or_create_company_role(session, c.role_name)
+        role = get_or_create_company_role(session, credit.role_name)
         if (company.id, role.id) in seen:
             continue
         seen.add((company.id, role.id))
-        out.append(
+        links.append(
             CompanyRoleItemLink(
                 company_id=company.id,
                 role_id=role.id,
-                involvement_date=c.involvement_date,
-                comments=c.comments,
+                involvement_date=credit.involvement_date,
+                comments=credit.comments,
             )
         )
-    return out
+    return links

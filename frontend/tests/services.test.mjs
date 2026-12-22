@@ -43,7 +43,7 @@ test("JSON content type preserves custom headers and abort signal", async () => 
   globalThis.fetch = async (url, options) => {
     assert.equal(options.headers.get("content-type"), "application/json");
     assert.equal(options.headers.get("x-test"), "retained");
-    assert.equal(options.signal, controller.signal);
+    assert.equal(options.signal.aborted, false);
     return Response.json({ id: 1 });
   };
   await request("/items/", { method: "POST", headers: new Headers({ "X-Test": "retained" }), body: "{}", signal: controller.signal });
@@ -67,10 +67,10 @@ test("pagination sends offset and limit without a JSON content type on GET", asy
   globalThis.fetch = async (url, options) => {
     assert.equal(url, `${API_BASE}/items/itemlist?offset=20&limit=20`);
     assert.equal(options.headers.has("content-type"), false);
-    assert.equal(options.signal, controller.signal);
+    assert.equal(options.signal.aborted, false);
     return Response.json({ items: [{ id: 21 }], total: 21, offset: 20, limit: 20 });
   };
-  assert.equal((await itemService.list(20, 20, controller.signal)).items[0].id, 21);
+  assert.equal((await itemService.list({ offset: 20, limit: 20, signal: controller.signal })).items[0].id, 21);
 });
 
 test("reference search encodes Unicode and literal special characters", async () => {
@@ -92,10 +92,10 @@ test("collection ordering and category are sent with pagination", async () => {
     assert.equal(params.get("sort_by"), "release_date");
     assert.equal(params.get("sort_direction"), "desc");
     assert.equal(params.get("item_type"), "game");
-    assert.equal(options.signal, controller.signal);
+    assert.equal(options.signal.aborted, false);
     return Response.json({ items: [], total: 0, offset: 20, limit: 20 });
   };
-  await itemService.list(20, 20, controller.signal, { sortBy: "release_date", direction: "desc" }, "game");
+  await itemService.list({ offset: 20, limit: 20, signal: controller.signal, ordering: { sortBy: "release_date", direction: "desc" }, itemType: "game" });
 });
 
 test("collection search encodes literal special characters and retains the category and ordering", async () => {
@@ -107,10 +107,10 @@ test("collection search encodes literal special characters and retains the categ
     assert.equal(params.get("item_type"), "book");
     assert.equal(params.get("sort_by"), "title");
     assert.equal(params.get("sort_direction"), "desc");
-    assert.equal(options.signal, controller.signal);
+    assert.equal(options.signal.aborted, false);
     return Response.json({ items: [], total: 0, offset: 20, limit: 20 });
   };
-  await itemService.list(20, 20, controller.signal, { sortBy: "title", direction: "desc" }, "book", "  ПУШ % & ? _  ");
+  await itemService.list({ offset: 20, limit: 20, signal: controller.signal, ordering: { sortBy: "title", direction: "desc" }, itemType: "book", query: "  ПУШ % & ? _  " });
 });
 
 test("reference lists preserve item type scope and creation sends a name instead of an ID", async () => {
@@ -127,4 +127,44 @@ test("reference lists preserve item type scope and creation sends a name instead
   };
   assert.equal((await referenceService.list("formats", "game"))[0].name, "Cartridge");
   assert.equal((await referenceService.create("franchises", { name: "A new franchise" })).id, 12);
+});
+
+test("caller cancellation still interrupts a pending request", async () => {
+  const controller = new AbortController();
+  globalThis.fetch = (_, { signal }) => new Promise((resolve, reject) => {
+    signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+  });
+  const pending = itemService.list({ signal: controller.signal });
+  controller.abort();
+  await assert.rejects(pending, { name: "AbortError" });
+});
+
+test("deadline covers a stalled response body even after headers arrive", async (context) => {
+  context.mock.timers.enable({ apis: ["setTimeout"] });
+  const reading = Promise.withResolvers();
+  globalThis.fetch = async (_, { signal }) => ({
+    ok: true, status: 200, headers: new Headers(),
+    json() {
+      reading.resolve();
+      return new Promise((resolve, reject) => {
+        signal.addEventListener("abort", () => reject(new DOMException("Stopped", "AbortError")), { once: true });
+      });
+    },
+  });
+  const pending = itemService.create({});
+  await reading.promise;
+  context.mock.timers.tick(60_000);
+  await assert.rejects(pending, { name: "TimeoutError" });
+});
+
+test("a tab keeps its original collection generation across reloads of item data", async () => {
+  const generations = [];
+  globalThis.fetch = async (_, options) => {
+    generations.push(options.headers.get("X-Hoarder-Generation"));
+    return Response.json({ id: 1 }, { headers: { "X-Hoarder-Generation": generations.length === 1 ? "first" : "new" } });
+  };
+  await itemService.get(1);
+  await itemService.get(1);
+  await request("/items/1", { method: "PATCH", body: "{}" });
+  assert.deepEqual(generations, [null, "first", "first"]);
 });

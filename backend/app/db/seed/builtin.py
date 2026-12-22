@@ -172,9 +172,12 @@ def _ensure(session: Session, model: type[SQLModel], key: str, value, **fields):
     return obj
 
 
-def _ensure_link(session: Session, link_model, **ids) -> None:
-    if session.get(link_model, tuple(ids.values())) is None:
-        session.add(link_model(**ids))
+def _link_item_types(session: Session, types: dict[str, ItemType], scope: list[str],
+                     link_model: type[ItemTypeFormatLink] | type[ItemTypeGenreLink], **target_id: int) -> None:
+    for type_name in scope:
+        keys = {"item_type_id": types[type_name].id, **target_id}
+        if session.get(link_model, keys) is None:
+            session.add(link_model(**keys))
 
 
 def seed_languages(session: Session) -> None:
@@ -188,17 +191,20 @@ def seed_languages(session: Session) -> None:
 
 
 def seed_item_types(session: Session) -> dict[str, ItemType]:
-    return {n: _ensure(session, ItemType, "name", n, description=d) for n, d in ITEM_TYPES}
+    return {
+        name: _ensure(session, ItemType, "name", name, description=description)
+        for name, description in ITEM_TYPES
+    }
 
 
 def seed_formats(session: Session, types: dict[str, ItemType]) -> None:
-    for name, short, desc, scope in FORMATS:
-        fmt = _ensure(session, Format, "name", name, short_name=short, description=desc)
-        for type_name in scope:
-            _ensure_link(session, ItemTypeFormatLink, item_type_id=types[type_name].id, format_id=fmt.id)
+    for name, short_name, description, scope in FORMATS:
+        media_format = _ensure(session, Format, "name", name, short_name=short_name, description=description)
+        _link_item_types(session, types, scope, ItemTypeFormatLink, format_id=media_format.id)
 
 
 def seed_genres(session: Session, types: dict[str, ItemType]) -> None:
+    # Create all genres first so a child can precede its parent in the list.
     genres = {}
     for name, _parent, _scope in GENRES:
         genres[name] = _ensure(session, Genre, "name", name)
@@ -206,8 +212,7 @@ def seed_genres(session: Session, types: dict[str, ItemType]) -> None:
         genre = genres[name]
         if parent and genre.parent_genre_id is None:
             genre.parent_genre_id = genres[parent].id
-        for type_name in scope:
-            _ensure_link(session, ItemTypeGenreLink, item_type_id=types[type_name].id, genre_id=genre.id)
+        _link_item_types(session, types, scope, ItemTypeGenreLink, genre_id=genre.id)
 
 
 def seed_builtin(session: Session) -> None:
@@ -217,10 +222,10 @@ def seed_builtin(session: Session) -> None:
         types = seed_item_types(session)
         seed_formats(session, types)
         seed_genres(session, types)
-        for name, desc in CONDITION_TYPES:
-            _ensure(session, ConditionType, "name", name, description=desc)
-        for name, desc in BARCODE_TYPES:
-            _ensure(session, BarcodeType, "name", name, description=desc)
+        for name, description in CONDITION_TYPES:
+            _ensure(session, ConditionType, "name", name, description=description)
+        for name, description in BARCODE_TYPES:
+            _ensure(session, BarcodeType, "name", name, description=description)
         for scale in SCALES:
             _ensure(session, Scale, "scale", scale)
         for name in AUTHOR_ROLES:

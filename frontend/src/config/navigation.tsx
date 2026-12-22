@@ -8,6 +8,7 @@ import {
 import {
   ComputerFind,
   Defrag9,
+  Diskcopy1,
   Files,
   HelpBook,
   Inetcpl1319,
@@ -57,6 +58,12 @@ export const navigation: readonly NavEntry[] = [
         Component: lazy(() =>
           import("@pages").then(({ MediaViewer }) => ({ default: MediaViewer })),
         ),
+      },
+      {
+        path: "/backup",
+        label: "Backup and restore",
+        icon: <Diskcopy1 variant="32x32_4" />,
+        Component: lazy(() => import("@pages/Backup/Backup")),
       },
     ],
   },
