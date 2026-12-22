@@ -224,6 +224,6 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
     content: <>
       <p>The About page shows the application version, author, and links to the project’s source code. Open it from the main menu or Explorer’s Help menu.</p>
       <p>Use Collection Manager for your catalog, Page Editor to create or edit items, Media Viewer for uploaded images, and Settings for display preferences.</p>
-    </>, related: ["welcome", "collection", "settings"],
+    </>, related: ["welcome", "collection", "backup", "settings"],
   },
 };

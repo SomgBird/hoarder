@@ -18,7 +18,7 @@ const APP: AppInfo = {
   author: "SomgBird",
   year: 2026,
   description:
-    "A personal catalog and tracker for your games, books, journals, merch, and everything. Manage your collection and track wanted items in a single app.",
+    "Catalog your games, books, journals, and collectibles. Create pages for your collection and back up or restore its records and photos.",
   repo: "https://github.com/SomgBird/hoarder",
 };
 

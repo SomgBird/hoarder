@@ -1,6 +1,6 @@
 # Alpha 0.1 backup and restore contract
 
-The owner requires three scopes, one archive per export and restore from a chosen backup in the app. The working tree implements the following v1 defaults. [Verification notes](../releases/alpha-0.1/README.md) distinguish checks completed from release work.
+The owner requires three scopes, one archive per export and restore from a chosen backup in the app. Alpha 0.1 implements the following v1 defaults. [Release evidence](../releases/alpha-0.1/README.md) records verified behavior and test limits.
 
 ## User journey and scope
 

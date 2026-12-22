@@ -13,7 +13,7 @@ Pre-alpha **0.10** completes the collection-and-exhibit walkthrough: catalog gam
 - [Backup and restore specification](docs/specs/BACKUP_RESTORE.md) — single-file format, three scopes, restore preview and recovery requirements.
 - [Completed pre-alpha roadmap](docs/history/PRE_ALPHA_ROADMAP.md) — preserved milestone and backlog history.
 
-Run the app using the [backend guide](backend/README.md) and [frontend guide](frontend/README.md). See the [backup verification notes](docs/releases/alpha-0.1/README.md) for tested behavior and outstanding release checks.
+Run the app using the [backend guide](backend/README.md) and [frontend guide](frontend/README.md). See the [Alpha 0.1 release evidence](docs/releases/alpha-0.1/README.md) for verified backup and restore behavior.
 
 # references:
 

@@ -6,7 +6,7 @@ Subsequent project-wide maintainability review, refactors and fresh automated ch
 
 ## What is already usable
 
-Pre-alpha provides eight item types, translated titles and rich metadata, owned copies/photos, list/icon/table/mini collection views, search/filter/sort, articles/galleries, franchise pages, custom exhibits, item layouts/themes, desktop appearance and contextual Help. The connected fresh/upgrade walkthrough and test results are recorded in [0.10 evidence](../releases/0.10/README.md). The current version remains `0.10.0-pre-alpha`.
+Pre-alpha provides eight item types, translated titles and rich metadata, owned copies/photos, list/icon/table/mini collection views, search/filter/sort, articles/galleries, franchise pages, custom exhibits, item layouts/themes, desktop appearance and contextual Help. The connected fresh/upgrade walkthrough and test results are recorded in [0.10 evidence](../releases/0.10/README.md). The storage findings below describe that planning baseline. Configurable storage and portable backups are now verified in [Alpha 0.1](../releases/alpha-0.1/README.md).
 
 The architecture already supports incremental feature work: FastAPI routers delegate database operations to CRUD modules; SQLModel schemas drive generated TypeScript contracts; frontend services wrap APIs; React95 pages share Explorer navigation, block rendering and editor preview. Stable addresses and block/copy identities are valuable compatibility constraints, not disposable implementation details.
 

@@ -1,6 +1,33 @@
-# Alpha 0.1 backup verification in progress
+# Alpha 0.1 release evidence
 
-Branch `hoarder-alpha-0.1`. VERSION remains `0.10.0-pre-alpha`. Windows recovery verification remains open.
+Verified 2026-12-22 as `0.1.0-alpha` on `hoarder-alpha-0.1` at `48ec80f` with local VERSION, About and Help changes. Collectors can download one ZIP for each of the three backup scopes, preview a chosen file and restore it. A restored full collection reopens with the same addresses, records, layouts and photos. See the [scope and recovery contract](../../specs/BACKUP_RESTORE.md).
+
+## Windows closeout checks
+
+| Directory | Command | Result |
+| --- | --- | --- |
+| backend | `python -m unittest discover -s tests` | 98 run, 97 passed. The media symlink test skipped because the Windows session lacks symlink privileges. The Windows file-lock test passed. Windows NT build 26300, repository Python 3.14.7. Starlette warned about its TestClient httpx dependency. |
+| backend | `python -m unittest discover -v -s tests -p test_backups.py` | All 15 passed on the workspace's G: NTFS volume. `TEMP`, `TMP` and `HOARDER_DATA_DIR` pointed into a disposable workspace directory. |
+| frontend | `npm test`, `npm run lint`, `npm run build` | 161 tests passed, plus lint, TypeScript and production build on Node 24.21.0. Vite reported a 582 kB main chunk. Rebuilt with the default API endpoint after testing against a disposable loopback API. |
+| frontend | `npm run generate:types`, `npm run check:types` | Passed with `PYTHON` set to the backend interpreter. Generated API types were unchanged. |
+| root | `git diff --check` and local link checks | Passed. |
+
+### Windows recovery
+
+- The [Windows file-sharing test](../../../backend/tests/test_backups.py) held the live database open, received `backup_storage` and verified the previous record and `rolled_back` status. After closing the handle, a fresh preview and retry succeeded.
+- The process-loss test exited the installer after each filesystem replacement, six times for full restore and four each for database and media. Following startup recovery, the 11 pre-commit exits showed the original record and photo. The three post-commit exits showed the replacement and any retained component. Each restart checked the restore status, item response and photo bytes.
+
+### Windows collector walkthrough
+
+Chrome 159 tested the production app at 1200 px and 390 px. About displayed `0.1.0-alpha` and the About and Backup screens fit both widths without horizontal scrolling. The Backup Help link loaded its download instructions. At 390 px, Enter downloaded a full ZIP and opened the preview. Restore stayed disabled until confirmation. Cancelling kept the changed item. A second preview accepted keyboard confirmation, applied the archive and reported success after reload.
+
+After restarting the loopback FastAPI server against the same disposable root, `/items/1` matched the saved item response. The cover matched the exported photo with SHA-256 `5d7da9318dabca5c07ff8bb6b7ec8180670ea787b843a52ad40615c78a4b48bc`. The [earlier upgraded exhibit walkthrough](#exhibit-transfer-and-recovery) covers all three scopes and the original Explorer links.
+
+### Closeout
+
+- All required release checks passed. Physical power loss and an actually full drive remain outside the tested conditions. The tests simulate insufficient space.
+- Updated VERSION, About, Help, [roadmap](../../../ROADMAP.md) and [PLAN](../../../PLAN.md). The next task prepares wanted-list persistence and saved searches for Alpha 0.2.
+- Stopped the temporary servers and browser and removed the disposable test roots. The release commit includes the closeout changes and evidence.
 
 ## Restore checkpoint verification
 
@@ -60,7 +87,3 @@ Chrome and FastAPI used a temporary collection outside the checkout. The walkthr
 - After stopping and reopening FastAPI and Chrome, item 3 matched the saved response. Explorer rendered the original image. Its bytes matched the archived cover, SHA-256 `a3d30ab7a2a796a567a9e0ed6b6a6eb561fcc0cb69f668d1706ec1bf472e3465`. Cancelling navigation from Page Editor kept it open. Keyboard navigation at 390 px had no horizontal overflow.
 - The [backend tests](../../../backend/tests/test_backups.py) reproduce an older article schema upgraded at startup, a themed item layout with a shared Unicode image, retired numbers and copy retry replay after full restore into a fresh root. They also compare retained partial components, exercise unknown schemas, invalid ZIPs, stale previews, expiry, cancellation, lock contention, low disk space, a simulated open file, an in-flight writer and recovery from each pending rename boundary.
 - Initial static-media fixture failures and a frontend timeout mock missing response headers were corrected. Final suites passed. Temporary servers were stopped. No personal data or ZIPs are part of this change.
-
-## Still open for release
-
-On Windows, run `python -m unittest discover -s tests -p test_backups.py` from backend with a new temporary HOARDER_DATA_DIR. Verify the open database prevents replacement, retry succeeds after closing it, and all 14 process exits recover correctly on the target filesystem. Record the environment and results before closing VERSION, About and the next card. Physical power loss and a full drive were not exercised.
