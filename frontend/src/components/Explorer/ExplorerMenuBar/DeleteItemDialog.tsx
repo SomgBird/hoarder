@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Button } from "@react95/core";
 import { RecycleEmpty } from "@react95/icons";
 import { ConfirmDialog } from "@components/ConfirmDialog/ConfirmDialog";
 import { itemService } from "@services";
@@ -59,7 +60,7 @@ export function DeleteItemDialog({ id, onDeleted, onDismiss }: Props) {
         <p>This deletes the item and its page from your collection. This cannot be undone.</p>
       </> : loadError ? <div role="alert">
         <p>Could not load item. {loadError}</p>
-        <button type="button" onClick={() => { setLoadError(""); setAttempt((value) => value + 1); }}>Retry</button>
+        <Button type="button" onClick={() => { setLoadError(""); setAttempt((value) => value + 1); }}>Retry</Button>
       </div> : <p role="status">Loading item…</p>}
       {busy && <p role="status">Deleting item…</p>}
       {deleteError && <p role="alert">Could not delete item. {deleteError}</p>}

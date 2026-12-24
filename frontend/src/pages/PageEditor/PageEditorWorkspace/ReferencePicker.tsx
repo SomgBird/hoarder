@@ -1,5 +1,6 @@
 import { Button } from "@react95/core";
 import { useContext, useState } from "react";
+import { SelectField } from "@components/SelectField/SelectField";
 import type { ReferenceResource } from "../../../services/referenceService";
 import { ReferenceContext } from "./referenceData";
 import styles from "./PageEditorWorkspace.module.css";
@@ -54,12 +55,12 @@ export function ReferencePicker({ resource, label, value, multiple, onChange }: 
       <input type="search" className={styles.input} aria-label={`Search ${label.toLowerCase()}`}
         placeholder={`Find ${label.toLowerCase()}…`} value={query} disabled={data.loading || !!data.error}
         onChange={(e) => setQuery(e.target.value)} />
-      <span className={styles.selectControl}><select className={styles.input} aria-label={label} value={multiple ? "" : selected[0] ?? ""}
+      <SelectField aria-label={label} value={multiple ? "" : selected[0] ?? ""}
         disabled={data.loading || !!data.error}
         onChange={(e) => { if (e.target.value || !multiple) choose(e.target.value); }}>
         <option value="">{data.loading ? "Loading…" : multiple ? `Choose ${label.toLowerCase()}…` : "— None selected —"}</option>
         {visible.map((entry) => <option key={entry.value} value={entry.value}>{entry.label}</option>)}
-      </select></span>
+      </SelectField>
       {!data.loading && !data.error && visible.length === 0 && <small>No matching entries.</small>}
       {resource !== "languages" && !adding && <Button type="button" className={styles.button}
         disabled={data.loading || !!data.error} onClick={() => { setAdding(true); setName(query); setError(""); }}>

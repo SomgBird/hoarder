@@ -1,5 +1,5 @@
 import { FileIcons, Wangimg128 } from "@react95/icons";
-import { Button } from "@react95/core";
+import { Button, Frame } from "@react95/core";
 import { useEffect, useRef, useState } from "react";
 import { coverUrl } from "@services";
 import { imageRequirements, imageTypes, isValidImageFile } from "@services/imageUpload";
@@ -34,15 +34,20 @@ export function ImageUpload({ label, file, savedPath, error, onSelect }: Props) 
       {url ? <img className={styles.image_preview} src={url} alt={`${label} preview`} />
         : <><Placeholder variant="32x32_4" aria-hidden="true" /><small>{file ? file.name : `No ${label.toLowerCase()} selected`}</small></>}
     </div>
-    <label>
-      Upload {label.toLowerCase()}
-      <input ref={input} type="file" accept={imageTypes.join(",")} onChange={(event) => {
-        const selected = event.target.files?.[0] ?? null;
-        const invalid = selected && !isValidImageFile(selected);
-        onSelect(invalid ? null : selected, invalid ? "Choose a JPEG, PNG or WebP image no larger than 5 MB." : "");
-        if (invalid) event.target.value = "";
-      }} />
-    </label>
+    <div className={styles.imageFileRow}>
+      <Frame className={styles.imageFilename} bgColor="$inputBackground" boxShadow="$in" role="status">
+        {file?.name || "No file selected"}
+      </Frame>
+      <Button type="button" aria-label={`Browse for ${label.toLowerCase()}`} onClick={() => input.current?.click()}>
+        Browse…
+      </Button>
+    </div>
+    <input ref={input} hidden type="file" accept={imageTypes.join(",")} onChange={(event) => {
+      const selected = event.target.files?.[0] ?? null;
+      const invalid = selected && !isValidImageFile(selected);
+      onSelect(invalid ? null : selected, invalid ? "Choose a JPEG, PNG or WebP image no larger than 5 MB." : "");
+      if (invalid) event.target.value = "";
+    }} />
     <small>{imageRequirements}</small>
     {(file || error) && <Button type="button" className={styles.button} onClick={() => onSelect(null, "")}>Clear selection</Button>}
     {error && <p role="alert" className={styles.error}>{error}</p>}

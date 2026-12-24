@@ -1,4 +1,5 @@
 import { ITEM_TYPE_OPTIONS } from "@types";
+import { SelectField } from "@components/SelectField/SelectField";
 import { EditorPanel, type EditorSection } from "./EditorTabs";
 import { Box, FieldInput, InfoTable, RowsEditor } from "./FormControls";
 import { CreditsEditor } from "./CreditsEditor";
@@ -38,13 +39,13 @@ export function ItemMetadataPanels({ metadata, active, editing }: {
         <Box title="Item details">
           <InfoTable specs={GENERAL_FIELDS}
             values={item} onChange={setItem}>
-            <tr><th scope="row">Item type</th><td><span className={styles.selectControl}>
-              <select className={styles.input} aria-label="Item type" disabled={editing}
+            <tr><th scope="row">Item type</th><td>
+              <SelectField aria-label="Item type" disabled={editing}
                 value={itemType ?? ""} onChange={(e) => changeItemType(ITEM_TYPE_OPTIONS.find((o) => o.value === e.target.value)?.value ?? null)}>
                 {!itemType && <option value="">—</option>}
                 {ITEM_TYPE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-              </select>
-            </span></td></tr>
+              </SelectField>
+            </td></tr>
           </InfoTable>
           {detailSpecs.length > 0 && <InfoTable specs={detailSpecs} values={details} onChange={setDetails} />}
         </Box>

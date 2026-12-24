@@ -1,4 +1,4 @@
-import { Button, Fieldset } from "@react95/core";
+import { Button, Checkbox, Fieldset } from "@react95/core";
 import type { ReactNode } from "react";
 import type { FieldSpec } from "./pageEditorFields";
 import type { Values } from "./itemForm";
@@ -13,7 +13,7 @@ interface FieldInputProps {
   onChange: (value: Values[string]) => void;
 }
 
-/** One native control, chosen by the spec's kind. The label comes from the surrounding table. */
+/** The field spec determines the control. The surrounding table displays the label. */
 export function FieldInput({ spec, value, onChange }: FieldInputProps) {
   if (spec.kind === "reference" && spec.reference) {
     return <ReferencePicker resource={spec.reference} label={spec.label} multiple={spec.multiple}
@@ -21,8 +21,8 @@ export function FieldInput({ spec, value, onChange }: FieldInputProps) {
   }
   if (spec.kind === "bool") {
     return (
-      <input
-        type="checkbox"
+      <Checkbox
+        className={styles.tableCheckbox}
         aria-label={spec.label}
         checked={value === true}
         onChange={(e) => onChange(e.target.checked)}

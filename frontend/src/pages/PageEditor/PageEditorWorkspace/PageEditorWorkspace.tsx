@@ -1,4 +1,4 @@
-import { Button, Frame } from "@react95/core";
+import { Button, Checkbox, Frame } from "@react95/core";
 import { FilePen, Save } from "@react95/icons";
 import { ITEM_TYPE_LABELS, type ItemRead } from "@types";
 import { PageEditorWindow } from "../PageEditorWindow";
@@ -53,13 +53,13 @@ export function PageEditorWorkspace({ onClose, onSaved, ...source }: PageEditorW
                   onSelect={(file, message) => { setCoverFile(file); setCoverError(message); }} />
               </Box>
               <Box title="Icon">
-                <label className={styles.generate_icon}>
-                  <input type="checkbox" checked={generateIconFromCover} disabled={!hasCover} onChange={(event) => {
+                <Checkbox className={styles.generateIcon} checked={generateIconFromCover} disabled={!hasCover}
+                  onChange={(event) => {
                     setAutoGenerateIcon(event.target.checked);
                     if (event.target.checked) { setIconFile(null); setIconError(""); }
-                  }} />
+                  }}>
                   Generate icon from cover
-                </label>
+                </Checkbox>
                 <p className={styles.icon_help}>{hasCover
                   ? "Creates 16×16, 32×32 and 64×64 sizes when saving. Replaces the current icon."
                   : "Upload a cover to generate an icon."}</p>

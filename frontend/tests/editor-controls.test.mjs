@@ -277,7 +277,7 @@ test("editor clears scoped selections on type change and submits chosen language
   assert.equal("icon_image_path" in savedPayload, false);
 });
 
-test("image controls reject invalid files and clear their selection", async () => {
+test("image Browse opens the picker, shows the selected file and permits clearing invalid selections", async (t) => {
   function Upload() {
     const [file, setFile] = useState(null);
     const [error, setError] = useState("");
@@ -286,6 +286,17 @@ test("image controls reject invalid files and clear their selection", async () =
   }
   await render(createElement(Upload));
   const input = container.querySelector('input[type="file"]');
+  const openPicker = t.mock.method(input, "click", () => {});
+  await click(container.querySelector('button[aria-label="Browse for icon"]'));
+  assert.equal(openPicker.mock.callCount(), 1);
+  assert.equal(input.hidden, true);
+
+  Object.defineProperty(input, "files", { configurable: true, value: [new File(["image"], "icon.png", { type: "image/png" })] });
+  await act(async () => input.dispatchEvent(new Event("change", { bubbles: true })));
+  assert.equal(container.querySelector('[role="status"]').textContent, "icon.png");
+  await click(button("Clear selection"));
+  assert.equal(container.querySelector('[role="status"]').textContent, "No file selected");
+
   Object.defineProperty(input, "files", { configurable: true, value: [new File(["text"], "file.txt", { type: "text/plain" })] });
   await act(async () => input.dispatchEvent(new Event("change", { bubbles: true })));
   assert.match(container.querySelector('[role="alert"]').textContent, /JPEG, PNG or WebP/);

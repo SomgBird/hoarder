@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { Button, Frame, TitleBar } from "@react95/core";
+import { Button, Fieldset, Frame, TitleBar } from "@react95/core";
 import { Bookmark } from "@react95/icons";
 import { HelpButton } from "@components/HelpButton/HelpButton";
+import { SelectField } from "@components/SelectField/SelectField";
 import { ITEM_TYPE_OPTIONS, type ItemFilters, type ItemType } from "@types";
 import styles from "./CollectionFiltersDialog.module.css";
 
@@ -74,23 +75,22 @@ export default function CollectionFiltersDialog({ id, category, filters, onApply
         }}>
           <p id={`${fieldId}-hint`} className={styles.hint}>Show items matching all selected settings. Leave dates blank for no limit.</p>
           <label className={styles.field} htmlFor={`${fieldId}-category`}>Category
-            <select ref={categoryInput} id={`${fieldId}-category`} value={draftCategory}
+            <SelectField ref={categoryInput} id={`${fieldId}-category`} value={draftCategory}
               onChange={(event) => setDraftCategory(event.target.value as ItemType | "")}>
               <option value="">All categories</option>
               {ITEM_TYPE_OPTIONS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
-            </select>
+            </SelectField>
           </label>
           <label className={styles.field} htmlFor={`${fieldId}-ownership`}>Ownership
-            <select id={`${fieldId}-ownership`} value={draft.is_owned == null ? "" : String(draft.is_owned)}
+            <SelectField id={`${fieldId}-ownership`} value={draft.is_owned == null ? "" : String(draft.is_owned)}
               onChange={(event) => setDraft({ ...draft, is_owned: event.target.value === "" ? undefined : event.target.value === "true" })}>
               <option value="">Any ownership</option>
               <option value="true">Owned</option>
               <option value="false">Not owned</option>
-            </select>
+            </SelectField>
           </label>
           {DATE_FIELDS.map(({ label, from, to }) => (
-            <fieldset key={from} className={styles.range}>
-              <legend>{label}</legend>
+            <Fieldset key={from} className={styles.range} legend={label}>
               <label className={styles.field} htmlFor={`${fieldId}-${from}`}>From
                 <input id={`${fieldId}-${from}`} type="date" aria-label={`${label} from`} value={draft[from] ?? ""}
                   onChange={(event) => setDraft({ ...draft, [from]: event.target.value || undefined })} />
@@ -101,7 +101,7 @@ export default function CollectionFiltersDialog({ id, category, filters, onApply
                   aria-describedby={invalidRange?.to === to ? `${fieldId}-error` : undefined}
                   onChange={(event) => setDraft({ ...draft, [to]: event.target.value || undefined })} />
               </label>
-            </fieldset>
+            </Fieldset>
           ))}
           {invalidRange && <p id={`${fieldId}-error`} role="alert" className={styles.error}>
             {invalidRange.label}: end date must be on or after start date.

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Button, Frame, TitleBar } from "@react95/core";
+import { Button, Checkbox, Fieldset, Frame, RadioButton, TitleBar } from "@react95/core";
 import { Diskcopy1 } from "@react95/icons";
 import { HelpButton } from "@components/HelpButton/HelpButton";
 import { backupModes, backupService, type BackupMode, type BackupPreview } from "@services/backupService";
@@ -166,40 +166,46 @@ export default function Backup() {
         <TitleBar.OptionsBox><HelpButton topic="backup" /></TitleBar.OptionsBox>
       </TitleBar>
       <div className={styles.body} aria-busy={busy || checking}>
-        <fieldset disabled={busy || !!pending || !!preview}>
-          <legend>Save a backup</legend>
-          {backupModes.map((value) => <label key={value}>
-            <input type="radio" name="scope" checked={mode === value} onChange={() => setMode(value)} />
-            {labels[value]}
-          </label>)}
+        <Fieldset legend="Save a backup" className={styles.group} disabled={busy || !!pending || !!preview}>
+          <div className={styles.scopes}>
+            {backupModes.map((value) => <RadioButton key={value} name="scope" value={value}
+              className={styles.scope} checked={mode === value} onChange={() => setMode(value)}>
+              {labels[value]}
+            </RadioButton>)}
+          </div>
           <p>{mode === "full" ? "All records, layouts, page themes and managed media."
             : mode === "media" ? "Originals, icons and photos only. No records."
             : "All records, layouts, page themes and photo references. No media files."}</p>
           <p>Browser wallpaper, colors and table columns stay in this browser.</p>
           <Button onClick={() => run("Preparing backup…", download)}>Download backup</Button>
-        </fieldset>
-        <fieldset disabled={busy || !!pending}>
-          <legend>Restore from a file</legend>
+        </Fieldset>
+        <Fieldset legend="Restore from a file" className={styles.group} disabled={busy || !!pending}>
           <p>Choose a trusted Hoarder ZIP. Preview it before replacing any data.</p>
-          <input ref={picker} type="file" aria-label="Backup file" accept=".zip,application/zip"
+          <div className={styles.fileRow}>
+            <Frame className={styles.filename} bgColor="$inputBackground" boxShadow="$in" role="status">
+              {file?.name || "No backup selected"}
+            </Frame>
+            <Button type="button" disabled={!!preview} onClick={() => picker.current?.click()}>Browse…</Button>
+          </div>
+          <input ref={picker} hidden type="file" accept=".zip,application/zip"
             disabled={!!preview} onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
           {preview ? <>
             <Review preview={preview} />
-            {needsReview && <label>
-              <input type="checkbox" checked={acknowledge} onChange={(event) => setAcknowledge(event.target.checked)} />
+            {needsReview && <Checkbox className={styles.confirmation} checked={acknowledge}
+              onChange={(event) => setAcknowledge(event.target.checked)}>
               I accept the listed differences. Photos may be missing or incorrect.
-            </label>}
-            <label>
-              <input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} />
+            </Checkbox>}
+            <Checkbox className={styles.confirmation} checked={confirmed}
+              onChange={(event) => setConfirmed(event.target.checked)}>
               I saved my edits in all tabs and want to replace the data shown above.
-            </label>
+            </Checkbox>
             <div className={styles.actions}>
               <Button disabled={!confirmed || (needsReview && !acknowledge)}
                 onClick={() => run("Restoring collection…", restore)}>Restore</Button>
               <Button onClick={() => run("Cancelling…", cancel)}>Cancel</Button>
             </div>
           </> : <Button disabled={!file} onClick={() => run("Checking backup…", inspect)}>Preview backup</Button>}
-        </fieldset>
+        </Fieldset>
         <Frame className={styles.status} boxShadow="$in" role={alert ? "alert" : "status"}>
           {checking ? "Checking restore status…" : alert || status || "Ready"}
         </Frame>

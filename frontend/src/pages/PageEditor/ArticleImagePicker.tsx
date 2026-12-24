@@ -1,5 +1,5 @@
-import { Button, Input } from "@react95/core";
-import { useState } from "react";
+import { Button, Checkbox, Input } from "@react95/core";
+import { useId, useState } from "react";
 import { useMediaFiles } from "../../hooks/useMediaFiles";
 import { describeMediaFile } from "@services/mediaService";
 import { coverUrl } from "@services/utils";
@@ -12,6 +12,7 @@ export function ArticleImagePicker({ onChoose, onCancel }: {
 }) {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const checkboxId = useId();
   const { result, refresh } = useMediaFiles();
 
   function select(path: string, checked: boolean) {
@@ -37,14 +38,17 @@ export function ArticleImagePicker({ onChoose, onCancel }: {
     {result?.error && <p role="alert">{result.error} <Button type="button" onClick={refresh}>Retry</Button></p>}
     {matches?.length === 0 && <p role="status">{filter ? "No matching images." : "No collection images yet."}</p>}
     {matches && matches.length > 0 && <ul aria-label="Collection images" className={styles.imageResults}>
-      {matches.map(({ file, name, details }) => <li key={file.path}>
-        <label className={styles.imageResult}>
-          <input type="checkbox" checked={selected.has(file.path)} aria-label={`${name} · ${details}`}
-            onChange={(event) => select(file.path, event.currentTarget.checked)} />
-          <img src={coverUrl(file.path) ?? undefined} alt="" width={48} height={40} loading="lazy" />
-          <span>{name}{details !== name && <small>{details}</small>}</span>
-        </label>
-      </li>)}
+      {matches.map(({ file, name, details }, index) => {
+        const id = `${checkboxId}-${index}`;
+        return <li key={file.path} className={styles.imageResult}>
+          <Checkbox id={id} className={styles.imageCheckbox} checked={selected.has(file.path)}
+            aria-label={`${name} · ${details}`} onChange={(event) => select(file.path, event.currentTarget.checked)} />
+          <label htmlFor={id} className={styles.imageResultLabel}>
+            <img src={coverUrl(file.path) ?? undefined} alt="" width={48} height={40} loading="lazy" />
+            <span>{name}{details !== name && <small>{details}</small>}</span>
+          </label>
+        </li>;
+      })}
     </ul>}
     <div className={fields.inline_actions}>
       <Button type="button" disabled={!selected.size} onClick={() => onChoose([...selected])}>Add selected</Button>

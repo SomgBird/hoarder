@@ -44,7 +44,7 @@ The generator defaults to `python3`; see the [workflow](../docs/development/WORK
 | Appearance, layouts and columns | `src/config/`, `src/components/AppearanceProvider/` |
 | Contextual Help | `src/pages/Help/`, `src/config/help.ts` |
 
-Keep React95 conventions, shared preview rendering, stable Explorer addresses and unsaved-draft behavior. Desktop preferences live in browser local storage; catalog records and item layouts/themes live in the backend. VERSION at the repository root supplies the About version during the build.
+Follow the [React95 interface guidelines](../docs/development/CODING_GUIDELINES.md#react95-interface) and preserve shared preview rendering, stable Explorer addresses and unsaved-draft behavior. Desktop preferences live in browser local storage; catalog records and item layouts/themes live in the backend. VERSION at the repository root supplies the About version during the build.
 
 Inside `src/pages/PageEditor/PageEditorWorkspace/`, `PageEditorWorkspace.tsx` composes the window, `ItemMetadataPanels.tsx` renders catalog fields, and `useItemEditor.ts` owns draft state and save/image-retry checkpoints. `pageEditorFields.ts` defines labels and controls; `itemForm.ts` converts between API records and editable values and builds partial updates. Keep API calls in the existing services and `saveNewItem.ts` orchestration. Tests use the shared source loader before dynamically importing modules with source aliases.
 

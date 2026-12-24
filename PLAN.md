@@ -38,8 +38,8 @@ Alpha 0.1 is verified as `0.1.0-alpha`. See the [release evidence](docs/releases
 
 | Field | Checkpoint |
 | --- | --- |
-| Date, branch, revision | 2026-12-22. Alpha 0.1 was verified on `hoarder-alpha-0.1` at `48ec80f` with the release closeout changes. |
-| Outcome/tree | The Alpha 0.1 closeout includes VERSION, About, Help and release documentation. Alpha 0.2 is planned on `hoarder-alpha-0.2`. |
-| Checks and evidence | [Alpha 0.1 release evidence](docs/releases/alpha-0.1/README.md) records the Windows file-lock retry, 14 interrupted restores, automated checks and browser walkthrough. |
+| Date, branch, revision | 2026-12-24 on `hoarder-alpha-0.2`. The React95 control changes were based on `1254fc8`. |
+| Outcome/tree | React95 control updates cover Backup, Settings, Page Editor, Copy Editor, Collection Filters and the Explorer delete dialog. The [interface guidelines](docs/development/CODING_GUIDELINES.md#react95-interface) identify the upstream React95 repository and document control choices. |
+| Checks and evidence | Frontend tests passed (162), including image Browse and clearing, backup preview cancellation and restore confirmation. Lint and production build passed with a bundle-size warning. Headless Chrome stalled on a standalone render, so desktop and narrow visual checks remain open. See [Alpha 0.1 release evidence](docs/releases/alpha-0.1/README.md) for the historical restore checks. |
 | Open issues | Closing the restore tab can lose its pending token. The prior review's [navigation and manual create retry findings](docs/development/CODE_REVIEW.md#remaining-findings) remain open. |
 | Next action | Define the Alpha 0.2 wanted-entry and saved-search schema and its compatibility with Alpha 0.1 archives. |

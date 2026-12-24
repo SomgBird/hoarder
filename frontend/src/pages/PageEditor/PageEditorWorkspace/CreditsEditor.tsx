@@ -1,6 +1,7 @@
 import { SEARCH_DEBOUNCE_MS } from "../searchTiming";
 import { Button } from "@react95/core";
 import { useEffect, useState } from "react";
+import { SelectField } from "@components/SelectField/SelectField";
 import { referenceService } from "@services";
 import { InfoTable } from "./FormControls";
 import { CREDIT_FIELDS } from "./pageEditorFields";
@@ -44,11 +45,11 @@ function CreditRow({ kind, row, onChange }: {
     <>
       <label>
         {kind === "author" ? "Author" : "Company"}
-        <span className={styles.selectControl}><select className={styles.input} value={creating ? "new" : "existing"}
+        <SelectField value={creating ? "new" : "existing"}
           onChange={(event) => onChange({ ...row, reference_mode: event.target.value, [`${kind}_id`]: "", [`${kind}_name`]: "", selected_name: "" })}>
           <option value="existing">Select existing {label}</option>
           <option value="new">Create new {label}</option>
-        </select></span>
+        </SelectField>
       </label>
       {creating ? (
         <label>

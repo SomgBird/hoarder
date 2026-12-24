@@ -36,6 +36,15 @@ Apply these defaults to new and changed code. A collector workflow should be und
 
 Start with a neighboring endpoint in [items.py](../../backend/app/routers/items.py). Define or reuse the schema and CRUD operation, then expose it through the router. Regenerate types for contract changes. Add the request to [itemService.ts](../../frontend/src/services/itemService.ts) and connect the relevant view or editor. Keep Explorer read-only. Follow the [backend guide](../../backend/README.md) for subtype registration and the [frontend guide](../../frontend/README.md) for editor responsibilities. Cover success, failure and retry where applicable.
 
+## React95 interface
+
+Hoarder uses `@react95/core` for components and `@react95/icons` for icons. Use the documentation and examples from the [React95 GitHub repository](https://github.com/react95/react95).
+
+- Use React95 `Button`, `Checkbox`, `RadioButton`, `Fieldset`, `Input`, `TextArea` and `Dropdown` for new controls when they meet the interaction requirements. Check empty, focused, disabled and error states for browser-default styling as well as the main screen.
+- Keep native behavior when it supports features such as date entry, list boxes or distinct option labels and values. Use a theme-aware surface and a visible keyboard focus indicator. Use the shared [SelectField](../../frontend/src/components/SelectField/SelectField.tsx) for single-choice selects whose option values differ from their display labels.
+- Open file inputs with an accessible React95 **Browse…** or **Add…** button. Keep the native input hidden and display selected filenames or previews in the app. Give the button a specific accessible name when a screen has more than one picker.
+- Build custom controls with React95 theme colors and bevels. Preserve semantic elements, keyboard behavior and system high-contrast support. Check desktop and narrow layouts and confirm that focus and disabled states are visible with the default scheme and another built-in scheme.
+
 ## Comments and tests
 
 - Improve unclear names and expressions first. Write complete sentences for non-obvious constraints, sources, empty-value semantics and tradeoffs. For example, explain why omitting a layout on PATCH preserves it while sending null resets it. Remove commentary that only repeats the code. Keep experiments and plans in project notes. Document module roles and connections in guides instead of duplicating function inventories.

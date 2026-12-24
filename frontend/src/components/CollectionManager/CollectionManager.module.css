@@ -122,13 +122,8 @@
   white-space: nowrap;
 }
 
-.columnChoices, .columnChoices label {
-  display: flex;
-  gap: 6px;
-}
-
-.columnChoices { flex-direction: column; }
-.columnChoices label { align-items: center; }
+.columnChoices { display: grid; gap: 2px; }
+.columnChoices label { height: auto; margin-block: 0; }
 
 .tableTitle,
 .item {

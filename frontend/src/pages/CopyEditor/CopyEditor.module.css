@@ -104,7 +104,7 @@
 .panel:not([hidden]) { display: grid; align-content: start; gap: 10px; }
 .group label, .photo > div { display: grid; gap: 4px; }
 .group label + label { margin-top: 9px; }
-.group textarea, .group input[type="text"], .selectControl select {
+.group textarea, .group input[type="text"] {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
@@ -112,26 +112,7 @@
   color: inherit;
 }
 .group textarea { resize: vertical; min-height: 42px; }
-.selectControl { position: relative; width: min(100%, 210px); }
-.selectControl select {
-  appearance: none;
-  border: 0;
-  border-radius: 0;
-  padding: 4px 22px 4px 5px;
-  background: var(--r95-color-inputBackground);
-  box-shadow: var(--r95-shadow-in);
-}
-.selectControl::after {
-  content: "▾";
-  position: absolute;
-  inset: 2px 2px 2px auto;
-  display: grid;
-  place-items: center;
-  width: 17px;
-  background: var(--r95-color-material);
-  box-shadow: var(--r95-shadow-out);
-  pointer-events: none;
-}
+.grade { width: min(100%, 210px); }
 .photoTools, .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .noPhotos { margin: 10px 0 0; }
 .photo {
@@ -169,7 +150,5 @@
   .panel { padding: 7px; }
 }
 @media (forced-colors: active) {
-  .selectControl select { appearance: auto; }
-  .selectControl::after { display: none; }
   .list tr[data-selected="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
 }

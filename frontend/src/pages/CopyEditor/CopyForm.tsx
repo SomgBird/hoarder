@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Button, Fieldset, Frame, TextArea } from "@react95/core";
+import { SelectField } from "@components/SelectField/SelectField";
 import { Camera, FileText } from "@react95/icons";
 import { PropertyPanel, PropertyTabs } from "@components/PropertyTabs/PropertyTabs";
 import { itemService, referenceService } from "@services";
@@ -105,10 +106,11 @@ export function CopyForm({ itemId, copy, onSaved, onCancel, onEditState }: Props
       <PropertyPanel prefix="copy" title="General" active={active} className={styles.panel}>
         <Fieldset legend="Condition" className={styles.group} disabled={busy}>
           <label>Condition grade
-            <span className={styles.selectControl}><select value={draft.grade} disabled={!grades} onChange={(event) => change("grade", event.target.value)}>
+            <SelectField className={styles.grade} value={draft.grade} disabled={!grades}
+              onChange={(event) => change("grade", event.target.value)}>
               <option value="">Ungraded</option>
               {grades?.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
-            </select></span>
+            </SelectField>
           </label>
           <label>Condition notes
             <TextArea rows={2} value={draft.conditionNotes} onChange={(event) => change("conditionNotes", event.target.value)} />

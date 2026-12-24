@@ -6,7 +6,7 @@
   overflow-wrap: anywhere;
 }
 
-.body, .body fieldset {
+.body, .body .group {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 10px;
@@ -15,14 +15,32 @@
   margin: 0;
 }
 
-.body fieldset { border: 2px groove white; }
-.body legend { font-weight: bold; padding: 0 4px; }
 .body p { margin: 0; }
-.body label, .actions { display: flex; gap: 8px; align-items: flex-start; }
-.body input[type="file"] { width: 100%; font: inherit; }
-.body input { margin: 2px 0; flex-shrink: 0; }
 .body button { justify-self: start; min-width: 88px; }
+.body .scope { margin: 0; }
+.scopes { display: grid; gap: 4px; }
+.body .confirmation { height: auto; margin-block: 0; }
+.fileRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+.filename { padding: 4px 6px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
 .review { display: grid; gap: 6px; padding: 10px; }
-.review summary { cursor: pointer; }
+.review summary { display: block; cursor: pointer; }
+.review summary::before {
+  content: "+" / "";
+  display: inline-grid;
+  place-items: center;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border: 1px solid var(--r95-color-borderDark);
+  font: 10px/1 monospace;
+}
+.review details[open] summary::before { content: "−" / ""; }
+.review summary:focus-visible { outline: 1px dotted; }
 .review ul { max-height: 110px; overflow: auto; padding-left: 20px; }
 .status { padding: 5px 8px; }

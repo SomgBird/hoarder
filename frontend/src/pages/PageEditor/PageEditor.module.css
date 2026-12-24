@@ -13,7 +13,7 @@
 
 .caption { background-image: var(--editor-caption); }
 .articleFields, .galleryFields { min-width: 0; margin: 10px 8px; padding: 6px 10px 12px; }
-.articleFields label:not(.imageResult) { display: block; margin: 6px 0 3px; }
+.articleFields label:not(.imageCheckbox, .imageResultLabel) { display: block; margin: 6px 0 3px; }
 .articleFields input:not([type="checkbox"]):not([type="radio"]) { width: 100%; box-sizing: border-box; }
 
 .galleryLabel { display: block; margin-bottom: 3px; }
@@ -28,10 +28,20 @@
 }
 .imageResult {
   display: grid;
-  grid-template-columns: auto 48px minmax(0, 1fr);
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  padding: 6px;
+}
+.imageResult .imageCheckbox {
+  margin: 0;
+  padding-left: 0;
+}
+.imageResultLabel {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
   align-items: center;
   gap: 8px;
-  padding: 6px;
   cursor: pointer;
   overflow-wrap: anywhere;
 }

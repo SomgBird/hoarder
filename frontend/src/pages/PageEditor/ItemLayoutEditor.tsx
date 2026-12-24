@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import type { ItemRead } from "@types";
 import ItemView from "@components/Explorer/explorer_pages/ItemPage/ItemView";
+import { SelectField } from "@components/SelectField/SelectField";
 import { PageBlocksEditor } from "./PageBlocksEditor";
 import { PAGE_THEMES, previewLayout, type DraftItemLayout, type LayoutColumn, type DraftBlock } from "./itemLayout";
 import styles from "./PageEditorWorkspace/PageEditorWorkspace.module.css";
@@ -26,10 +27,10 @@ export function ItemLayoutEditor({ layout, onChange, item, disabled, onPickingCh
   }
   return <>
     <label className={styles.field} htmlFor="item-page-theme">Page theme
-      <select id="item-page-theme" className={styles.input} value={layout.theme} disabled={disabled}
+      <SelectField id="item-page-theme" value={layout.theme} disabled={disabled}
         onChange={(event) => onChange({ ...layout, theme: event.target.value as DraftItemLayout["theme"] })}>
         {Object.entries(PAGE_THEMES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-      </select>
+      </SelectField>
     </label>
     <p>Move sections and add your own blocks in either column. Use Move up or Move down, or focus a block and press Alt+Up or Alt+Down. Built-in sections always show the current catalog details.</p>
     <div ref={columns} className={styles.columns}>
