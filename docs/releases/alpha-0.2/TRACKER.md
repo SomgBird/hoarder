@@ -53,3 +53,10 @@ The [Tracker column type](../../../backend/app/db/models/tracker.py) now handles
 Conda lacks the optional TestClient dependency `httpx`, so direct ASGI checks ran there and the automated suite ran in the repository environment. The new regression uses literal SQLite timestamps. Frontend code was unchanged. The API type comparison passed.
 
 After the fix, `python -m unittest discover -s tests` in backend passed 104 tests with one Windows-only skip. Local links, fragments and `git diff --check` passed.
+
+## Long wanted lists
+
+Local UI changes based on `954974c`. From `frontend`, `npm test` passed 165 tests, `npm run lint` passed and `npm run build` passed with a Vite chunk size warning. Backend and API contracts were unchanged.
+
+- Used a disposable collection and headless Chrome with three wanted items and 36 searches, including long addresses. At 1200 × 800 and 390 × 800 the document matched the viewport and the wanted list scrolled internally. Checked the brick theme at both widths and Windows 95 at 390 px.
+- Used Page Down inside the list, filtered to one title, collapsed the matching list, cleared the filter and toggled all lists. Saved a search by keyboard, reloaded, marked a search checked and cancelled an edit. After restarting the API and reloading, all 37 searches appeared with one recorded check. Enter opened the updated Tracker Help. Filters and folding are temporary view settings.

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button, Fieldset, Frame, Input, TitleBar } from "@react95/core";
 import { ComputerFind } from "@react95/icons";
 import { Link } from "react-router-dom";
@@ -41,7 +41,7 @@ function CatalogPicker({ disabled, onAdd }: { disabled: boolean; onAdd: (id: num
     setAttempt(value => value + 1);
   }
 
-  return <Fieldset legend="Add a catalog item" className={styles.group} disabled={disabled}>
+  return <Fieldset legend="Add a catalog item" className={`${styles.group} ${styles.catalog}`} disabled={disabled}>
     <label>Find by title<Input value={query} onChange={event => {
       setQuery(event.target.value);
       loadPage(0);
@@ -70,6 +70,9 @@ function CatalogPicker({ disabled, onAdd }: { disabled: boolean; onAdd: (id: num
 
 export default function Tracker() {
   const [entries, setEntries] = useState<Wanted[]>();
+  const [filter, setFilter] = useState("");
+  const [collapsed, setCollapsed] = useState<Set<number>>(new Set());
+  const list = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useState<Draft>();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Failure>();
@@ -150,7 +153,30 @@ export default function Tracker() {
     void change(() => trackerService.save({ itemId, id, draft: { name, url, previous } }), "Search saved.");
   }
 
+  function filterItems(value: string) {
+    setFilter(value);
+    if (list.current) list.current.scrollTop = 0;
+  }
+
+  function toggleSearches(itemIds: number[], shouldCollapse: boolean) {
+    setCollapsed(previous => {
+      const next = new Set(previous);
+      for (const id of itemIds) {
+        if (shouldCollapse) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
+  }
+
   const locked = busy || !!draft;
+  const query = filter.trim().toLowerCase();
+  const visible = entries?.filter(({ item, searches }) =>
+    !query || item.title.toLowerCase().includes(query) || `#${item.id}`.includes(query)
+    || item.item_type.toLowerCase().includes(query)
+    || searches.some(search => search.name.toLowerCase().includes(query))) ?? [];
+  const withSearches = visible.filter(entry => entry.searches.length).map(entry => entry.item.id);
+  const allCollapsed = withSearches.length > 0 && withSearches.every(id => collapsed.has(id));
   return <Frame className={styles.window} bgColor="$material" boxShadow="$out" padding="$3">
     <TitleBar title="Tracker" icon={<ComputerFind variant="16x16_4" />}>
       <TitleBar.OptionsBox><HelpButton topic="tracker" /></TitleBar.OptionsBox>
@@ -159,62 +185,82 @@ export default function Tracker() {
       <CatalogPicker disabled={locked || !entries} onAdd={id =>
         change(() => trackerService.add(id), `Item #${id} is on your wanted list.`)} />
       <div className={styles.actions}>
-        <strong>Wanted {entries && `(${entries.length})`}</strong>
+        <strong>Wanted {entries && (query ? `(${visible.length} of ${entries.length})` : `(${entries.length})`)}</strong>
+        <Input className={styles.filter} aria-label="Filter wanted items" placeholder="Filter wanted items…"
+          disabled={locked} value={filter} onChange={event => filterItems(event.target.value)} />
+        <Button disabled={locked || !filter} onClick={() => filterItems("")}>Clear</Button>
+        <Button disabled={locked || !withSearches.length} onClick={() => toggleSearches(withSearches, !allCollapsed)}>
+          {allCollapsed ? "Expand all" : "Collapse all"}
+        </Button>
         <Button disabled={locked} onClick={refresh}>Refresh</Button>
-        <span role="status">{busy ? "Working…" : notice}</span>
       </div>
+      <span role="status">{busy ? "Working…" : notice}</span>
       {failure && <div role="alert">{failure.message}{" "}
         {(failure.retry || !entries) && <Button disabled={busy} onClick={failure.retry ?? refresh}>Retry</Button>}
       </div>}
-      {entries?.length === 0 && <p>Your wanted list is empty. Add an item above to start tracking searches.</p>}
-      {entries?.map(({ item, searches }) => <Fieldset key={item.id} legend={`Item #${item.id}`} className={styles.group}>
-        <div className={styles.actions}>
-          <Link to={`/collection-view?itemId=${item.id}`}>{item.title}</Link>
-          <span>{item.is_owned ? "Owned" : "No ownership recorded"}</span>
-          <Button disabled={locked} onClick={() => edit({
-            itemId: item.id, id: crypto.randomUUID(), name: "", url: "",
-          })}>Add search</Button>
-          <Button disabled={locked} onClick={() => {
-            const count = searches.length;
-            const effect = count ? ` This also deletes ${count} saved ${count === 1 ? "search" : "searches"}.` : "";
-            if (window.confirm(`Remove ${item.title} from wanted?${effect} The item and copies will stay.`))
-              void change(() => trackerService.remove(item.id), "Removed from wanted.");
-          }}>Remove from wanted</Button>
-        </div>
-        {draft?.itemId === item.id && <form className={styles.group} onSubmit={event => {
-          event.preventDefault();
-          save(draft);
-        }}>
-          <label>Search name<Input autoFocus required disabled={busy} value={draft.name}
-            onChange={event => { edit({ ...draft, name: event.target.value }); }} /></label>
-          <label>Search URL<Input required disabled={busy} value={draft.url} placeholder="https://"
-            onChange={event => { edit({ ...draft, url: event.target.value }); }} /></label>
+      <div className={styles.list} ref={list} role="region" aria-label="Wanted items" tabIndex={0}>
+        {entries?.length === 0 && <p>Your wanted list is empty. Add an item above to start tracking searches.</p>}
+        {!!entries?.length && !visible.length && <p>No matching wanted items.</p>}
+        {visible.map(({ item, searches }) => <section key={item.id} className={styles.item}>
           <div className={styles.actions}>
-            <Button type="submit" disabled={busy}>Save search</Button>
-            <Button type="button" disabled={busy} onClick={() => { setDraft(undefined); setFailure(undefined); }}>Cancel</Button>
+            <Link to={`/collection-view?itemId=${item.id}`}>#{item.id} · {item.title}</Link>
+            <span>{item.item_type} · {item.is_owned ? "Owned" : "No ownership recorded"}</span>
           </div>
-        </form>}
-        {!searches.length && !draft && <span>No saved searches yet.</span>}
-        {searches.map(search => <Frame key={search.id} className={styles.search} bgColor="$inputBackground" boxShadow="$in">
-          <strong>{search.name}</strong>
-          <span>{search.url}</span>
-          <span>Last checked · {search.last_checked_at ? new Date(search.last_checked_at).toLocaleString() : "Never checked"}</span>
           <div className={styles.actions}>
-            <Button disabled={locked} onClick={() => openSearch(item.id, search)}>Open search</Button>
+            <Button disabled={!searches.length} aria-expanded={!collapsed.has(item.id) && !!searches.length}
+              aria-controls={`searches-${item.id}`} onClick={() => toggleSearches([item.id], !collapsed.has(item.id))}>
+              {collapsed.has(item.id) || !searches.length ? "+" : "−"} Searches ({searches.length})
+            </Button>
             <Button disabled={locked} onClick={() => {
-              const check = { url: search.url, checked_at: new Date().toISOString() };
-              void change(() => trackerService.check({ itemId: item.id, id: search.id, check }), "Check recorded.");
-            }}>Mark checked</Button>
-            <Button disabled={locked} onClick={() => edit({
-              ...search, itemId: item.id, previous: search,
-            })}>Edit</Button>
+              toggleSearches([item.id], false);
+              edit({ itemId: item.id, id: crypto.randomUUID(), name: "", url: "" });
+            }}>Add search</Button>
             <Button disabled={locked} onClick={() => {
-              if (window.confirm(`Delete the saved search “${search.name}”?`))
-                void change(() => trackerService.deleteSearch(item.id, search.id), "Search deleted.");
-            }}>Delete</Button>
+              const count = searches.length;
+              const effect = count ? ` This also deletes ${count} saved ${count === 1 ? "search" : "searches"}.` : "";
+              if (window.confirm(`Remove ${item.title} from wanted?${effect} The item and copies will stay.`))
+                void change(() => trackerService.remove(item.id), "Removed from wanted.");
+            }}>Remove from wanted</Button>
           </div>
-        </Frame>)}
-      </Fieldset>)}
+          {draft?.itemId === item.id && <form className={styles.group} onSubmit={event => {
+            event.preventDefault();
+            save(draft);
+          }}>
+            <label>Search name<Input autoFocus required disabled={busy} value={draft.name}
+              onChange={event => { edit({ ...draft, name: event.target.value }); }} /></label>
+            <label>Search URL<Input required disabled={busy} value={draft.url} placeholder="https://"
+              onChange={event => { edit({ ...draft, url: event.target.value }); }} /></label>
+            <div className={styles.actions}>
+              <Button type="submit" disabled={busy}>Save search</Button>
+              <Button type="button" disabled={busy} onClick={() => { setDraft(undefined); setFailure(undefined); }}>Cancel</Button>
+            </div>
+          </form>}
+          <div id={`searches-${item.id}`} hidden={collapsed.has(item.id) || !searches.length}>
+            {searches.map(search => <Frame key={search.id} className={styles.search} bgColor="$inputBackground" boxShadow="$in">
+              <div>
+                <strong>{search.name}</strong>
+                <span> · Last checked · {search.last_checked_at
+                  ? new Date(search.last_checked_at).toLocaleString() : "Never checked"}</span>
+                <div className={styles.url}>{search.url}</div>
+              </div>
+              <div className={styles.actions}>
+                <Button disabled={locked} onClick={() => openSearch(item.id, search)}>Open search</Button>
+                <Button disabled={locked} onClick={() => {
+                  const check = { url: search.url, checked_at: new Date().toISOString() };
+                  void change(() => trackerService.check({ itemId: item.id, id: search.id, check }), "Check recorded.");
+                }}>Mark checked</Button>
+                <Button disabled={locked} onClick={() => edit({
+                  ...search, itemId: item.id, previous: search,
+                })}>Edit</Button>
+                <Button disabled={locked} onClick={() => {
+                  if (window.confirm(`Delete the saved search “${search.name}”?`))
+                    void change(() => trackerService.deleteSearch(item.id, search.id), "Search deleted.");
+                }}>Delete</Button>
+              </div>
+            </Frame>)}
+          </div>
+        </section>)}
+      </div>
     </div>
   </Frame>;
 }

@@ -40,6 +40,9 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
       <h2>Track an edition</h2>
       <p>Find an existing title, select its catalog number and choose <strong>Add to wanted</strong>.
         Select the title in your wanted list to open its item page.</p>
+      <p>Filter wanted items by title, number, type or saved search name. Choose <strong>Clear</strong> to see every item.
+        Use <strong>Searches</strong> to fold or unfold one list. <strong>Collapse all</strong> and
+        <strong> Expand all</strong> apply to the visible items.</p>
       <p>Choose <strong>Add search</strong>. Give the search a name and paste the full HTTP or HTTPS address
         from your browser. Leave out passwords and private details. Full and database backups include these links.</p>
       <h2>Check a search</h2>

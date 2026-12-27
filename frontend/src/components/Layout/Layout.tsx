@@ -9,10 +9,10 @@ function Layout() {
   if (pathname === "/help" && params.get("window") === "1") {
     return <main className={styles.helpWindow}><Suspense fallback="Loading…"><Outlet /></Suspense></main>;
   }
-  const editorLayout = pathname === "/copy-editor" ? styles.copyEditorLayout
-    : pathname === "/page-editor" ? styles.editorLayout : "";
+  const editorLayout = pathname === "/copy-editor" || pathname === "/page-editor" ? styles.editorLayout : "";
+  const viewportLayout = pathname === "/copy-editor" || pathname === "/tracker" ? styles.viewportLayout : "";
   return (
-    <div className={`${styles.page} ${editorLayout}`}>
+    <div className={`${styles.page} ${editorLayout} ${viewportLayout}`}>
       <NavBar className={styles.navbar} />
       <main tabIndex={-1} className={styles.content}>
         <Suspense fallback="Loading…">

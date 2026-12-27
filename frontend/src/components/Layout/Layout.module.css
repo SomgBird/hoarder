@@ -30,13 +30,12 @@
     color-mix(in srgb, var(--r95-color-headerBackground) 35%, #c8e0f4));
 }
 
-.copyEditorLayout {
-  composes: editorLayout;
+.viewportLayout {
   height: 100dvh;
   min-height: 0;
   grid-template-rows: minmax(0, 1fr);
 }
-.copyEditorLayout .content { align-self: stretch; min-height: 0; }
+.viewportLayout .content { align-self: stretch; min-height: 0; }
 
 @media (max-width: 660px) {
   .page {
@@ -45,5 +44,5 @@
     gap: 8px;
   }
   .navbar { justify-self: start; }
-  .copyEditorLayout { grid-template-rows: auto minmax(0, 1fr); }
+  .viewportLayout { grid-template-rows: auto minmax(0, 1fr); }
 }

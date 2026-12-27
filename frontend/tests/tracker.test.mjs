@@ -37,7 +37,7 @@ test("failed checks retry the same instant and leave the other search unchecked"
   const container = document.getElementById("app");
   const root = createRoot(container);
   context.after(() => act(() => root.unmount()));
-  await act(() => root.render(createElement(MemoryRouter, null, createElement(Tracker))));
+  await act(async () => root.render(createElement(MemoryRouter, null, createElement(Tracker))));
   const button = label => [...container.querySelectorAll("button")].find(node => node.textContent === label);
   assert.ok(container.querySelector('a[href="/help?topic=tracker&window=1"]'));
   await act(async () => button("Mark checked").click());
@@ -57,4 +57,58 @@ test("opening rejects a replaced link and unsafe destinations", async context =>
   for (const value of ["javascript:alert(1)", "https://name:password@example.org", "https:///missing", "/relative"]) {
     assert.equal(isDestination(value), false);
   }
+});
+
+test("filtering and folding visible search lists preserve other items and saved searches", async context => {
+  const entries = [
+    { item: { id: 42, title: "Album", item_type: "book" }, searches: [search] },
+    { item: { id: 51, title: "Cartridge", item_type: "game" }, searches: [{ ...search, name: "Loose" }] },
+  ];
+  context.mock.method(trackerService, "list", async () => entries);
+  context.mock.method(globalThis, "fetch", async () => Response.json({ items: [], total: 0, limit: 20, offset: 0 }));
+  const container = document.getElementById("app");
+  const root = createRoot(container);
+  context.after(() => act(() => root.unmount()));
+  await act(async () => root.render(createElement(MemoryRouter, null, createElement(Tracker))));
+  const input = container.querySelector('[aria-label="Filter wanted items"]');
+  async function filter(value) {
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(input, value);
+      input.dispatchEvent(new window.Event("input", { bubbles: true }));
+    });
+  }
+  async function click(label) {
+    const button = [...container.querySelectorAll("button")].find(node => node.textContent === label);
+    await act(async () => button.click());
+  }
+  const list = container.querySelector('[aria-label="Wanted items"]');
+  const titles = () => [...list.querySelectorAll("a")].map(link => link.textContent);
+  list.scrollTop = 400;
+  await filter("  ALB ");
+  assert.equal(list.scrollTop, 0);
+  assert.deepEqual(titles(), ["#42 · Album"]);
+  await click("Collapse all");
+  await click("Clear");
+  assert.equal(document.getElementById("searches-42").hidden, true);
+  assert.equal(document.getElementById("searches-51").hidden, false);
+  await filter("boxed");
+  assert.deepEqual(titles(), ["#42 · Album"]);
+  await click("Expand all");
+  assert.equal(document.getElementById("searches-42").hidden, false);
+  await filter("game");
+  assert.deepEqual(titles(), ["#51 · Cartridge"]);
+  await filter("#42");
+  const toggle = list.querySelector("[aria-controls]");
+  await act(async () => toggle.click());
+  assert.equal(toggle.getAttribute("aria-expanded"), "false");
+  await click("Add search");
+  assert.equal(toggle.getAttribute("aria-expanded"), "true");
+  assert.equal(input.disabled, true);
+  await click("Cancel");
+  await filter("missing");
+  assert.match(list.textContent, /No matching wanted items/);
+  await click("Clear");
+  assert.equal(titles().length, 2);
+  assert.match(list.textContent, /Boxed/);
+  assert.match(list.textContent, /Loose/);
 });
