@@ -1,0 +1,235 @@
+# Alpha 0.2 catalog database and migration
+
+**Status — Proposed, 2026-12-28.** This is a design for the [Alpha 0.2 milestone](../../ROADMAP.md#alpha-02--wanted-tracking-catalog-upgrade-shopping-and-barcode-printing). The [media inventory](ALPHA_0_2.md#what-to-record-for-each-format), [game matrix](ALPHA_0_2.md#game-platform-and-format-matrix) and [hardware examples](ALPHA_0_2.md#consoles-handhelds-and-accessories) define the collector-facing fields. The [active task](../../PLAN.md) remains wanted tracking. No table or migration below has shipped.
+
+**Owner requirements** — Plan a database upgrade covering the current media and their combinations, including a GBA cartridge, consoles and related items. Retain wanted tracking before scanning, named marketplace searches, shopping and barcode printing.
+
+**Proposed boundary** — Continue to use local SQLite, SQLModel, FastAPI and the generated client. Keep the existing item as the independently addressable catalog entry for a release or model. An item can be as vague as a title until the collector knows more. Add structure only as facts become available. Preserve every existing entry, even if two look identical. Follow the [edition and copy examples](ALPHA_0_2.md#choosing-between-an-edition-and-a-copy). No mandatory work/title hierarchy, global deduplication, automatic enrichment or storage of original audiovisual works.
+
+[Tables and keys](#relational-model) · [Detail fields](#typed-detail-records) · [Sample records](#example-records) · [Editor and API](#editing-and-api-contract) · [Version policy](#version-policy) · [Local upgrade](#local-upgrade) · [Conversion map](#conversion-map) · [Restore](#archive-upgrade-and-confirmation) · [Acceptance](#verification-matrix)
+
+## Starting point
+
+| Verified at `b4610cb` | Consequence for 0.2 |
+| --- | --- |
+| [Item creation](../../backend/app/db/crud/items.py) allocates an `item_number`, then an item and matching subtype row. Existing [detail tables](../../backend/app/db/models/details.py) share the item key. The type cannot change on PATCH. | Extend these records. Keep `item.id`, the primary format, the original `video_game.game_platform_id` and every existing type name. |
+| [Format and genre links](../../backend/app/db/models/links.py) scope by item type. [References](../../backend/app/db/crud/reference.py) can have user-defined names and links. | Do not assume numerical seed IDs or a closed platform list. Derive suggested fields from type, format, platform and carrier. |
+| [Barcodes](../../backend/app/db/models/barcodes.py) are repeatable. [Writes](../../backend/app/db/crud/relations.py) strip whitespace, and a supplied list can replace rows. | Preserve stored strings exactly on upgrade. Never make a component, search or observation depend on a replaceable barcode row ID. |
+| [Owned copies](../../backend/app/db/models/ownership.py) have independent IDs, optional grade, notes and photos. [Copy allocation](../../backend/app/db/crud/copies.py) consults live and reserved numbers. | Leave reservations and request fingerprints intact. Adding inventory cannot allocate a new copy. |
+| [Startup](../../backend/app/main.py) recovers first, [initializes schema 0 or 1](../../backend/app/database.py), migrates icons and seeds. The [CLI](../../backend/app/db/seed/__main__.py) has a separate startup path. | Both entry points need one version-aware initializer. Check the source before applying current metadata or seeding. |
+| [ZIP validation](../../backend/app/backup/archive.py) and [SQLite inspection](../../backend/app/backup/database.py) accept the current schema only. [Confirmation](../../backend/app/backup/service.py) compares the stage with the original manifest. | A version bump alone would reject existing backups. A migrated DB has different bytes. Retain two verified inventories through confirmation. |
+
+## Relational model
+
+Keep identities, ownership, compatibility, counts, identifiers and searches in indexed relations. The long list of carrier-specific attributes varies between a paperback, a GBA board and a digital stream. Use small versioned, strictly typed records for those details. This keeps the common queries simple and avoids hundreds of mostly empty columns.
+
+```text
+item ── 0..1 wanted_entry ── 0..* saved_search
+  ├── 1 subtype (eight existing types or hardware)
+  ├── 0..1 edition
+  ├── 0..* platform_support ── 1 game_platform
+  ├── 0..* item_relation ── 1 other item
+  ├── 0..* component ─────┐
+  └── 0..* owned_copy ───┴── 0..* copy_component
+
+item, component, owned_copy or copy_component
+  ├── 0..* catalog_identifier ── 1 catalog_source
+  └── 0..* detail_record ────── 1 catalog_source
+```
+
+The diagram describes new writes. Tolerate old rows with missing optional details. A source can support multiple values. A single supplied part can be recorded without creating another item.
+
+### Keys and values
+
+- Existing entity IDs remain integers. New repeatable rows use stable client-assigned UUIDs in the repository’s SQLModel UUID representation. Use the same ID on retry and reorder. PK means primary key, FK means foreign key, UQ means unique. A trailing `?` permits SQL NULL. Unmarked fields are required. Foreign keys are enabled on every connection.
+- Text preserves printed punctuation, case, leading zeros and meaningful whitespace. Codes, issue numbers, version labels, serials and dates as printed are text. Use separate normalized lookup values where justified. Store exact calendar dates as ISO dates and event instants as UTC with a consistent precision. A partial publication date stays a label with year/month precision. Never substitute January 1 or today.
+- Quantities and positions are integers. Positions start at zero. Known counts are nonnegative, expected quantities positive. Use bounded finite measurements with explicit units and subject (product, box, base, display). Distinguish nominal scale from measured dimensions. Use integer byte counts and durations in seconds for new technical data. Keep the existing film length in minutes. Use minor currency units with a currency code and decimal scale for purchases. Unknown, false and zero remain distinct.
+- Put `CHECK` constraints on enums, numeric bounds and required nonblank names. Validate cross-record applicability and ranges in CRUD inside the write transaction and again on staged import. Index referencing columns and test query plans for item, copy, identifier and due-search lookups.
+
+### Schema 2 — Wanted entries
+
+| Table | Columns and constraints | Behavior |
+| --- | --- | --- |
+| `wanted_entry` | `item_id INTEGER PK FK → item.id`, `added_at UTC` | Zero or one per item. Insert once under concurrent add/retry. Preserve the first timestamp. |
+| `saved_search` | `id UUID PK`, `item_id FK → wanted_entry.item_id`, `name TEXT`, `url TEXT`, `position INTEGER`, `last_checked_at UTC?`, UQ `(item_id, position)` | Many per entry. Index `(last_checked_at, item_id)`. A never-checked link has NULL. |
+
+Deleting the item cascades to its wanted entry. Removing the entry also removes its searches after showing the effect, leaving item, copies and ownership untouched. Re-adding starts empty. No new flags on `item`. Shopping List reads the same rows. Start with absolute HTTP(S) destinations with a host and no embedded login. Keep useful query parameters. Never open links automatically or send private copy fields to a search site.
+
+**Mark checked** sets just one search’s instant. Send the same instant on retry, reject implausible input and keep a newer saved instant on an out-of-order retry. Opening a link leaves its timestamp alone. Show local time and **Never checked**, oldest first with NULL first and stable ties. Renaming preserves the timestamp. Changing the destination resets it after explicit review. Use the search ID to target future reminders. If a URL changes, reject an old check against the previous destination.
+
+### Schema 3 — Editions and contents
+
+| Table | Columns and constraints | Meaning |
+| --- | --- | --- |
+| `edition` | `item_id INTEGER PK FK → item.id`, `edition_label?`, `series?`, `volume_label?`, `printing?`, `variant?`, `packaging?`, `release_label?`, `release_precision?`, `source_id?` | Optional descriptive text. Keep exact release dates on `item`. An edition label or packaging change never renumbers a record. |
+| `component` | `id UUID PK`, `item_id FK → item`, `position INTEGER`, `kind TEXT`, `label TEXT`, `medium TEXT?`, `role TEXT?`, `quantity INTEGER?`, `optional BOOLEAN`, `source_id?`, UQ `(item_id,id)` and `(item_id,position)` | One expected content line, such as “disc 2”, “red road ×15”, “map” or “volume II”. A mixed set can contain several media. Use separate rows for components needing distinct evidence. |
+| `copy_component` | `item_id`, `copy_id`, `component_id`, `quantity_seen INTEGER?`, `state TEXT`, `notes TEXT?`, `source_id?`, PK `(item_id,copy_id,component_id)` | One inventory comparison per copy and component. States include unknown, present, missing, partial, substituted and extra. Index `(item_id,component_id)`. |
+
+Add a unique index on the existing `owned_copy(item_id,id)` to support a composite FK without changing the copy PK. Reference `owned_copy(item_id,id)` and `component(item_id,id)` from the matching pairs on `copy_component`. Reject a copy of one game paired with another game’s manual. Also validate ownership in CRUD for a useful error.
+
+- No inventory row means unchecked. A missing part requires a seen count of zero. A present part may have an unknown count. Positive known counts below the expected quantity are partial. A substitute is explicitly indicated even if quantities match. Avoid marking a whole box complete when required contents are unchecked. Leave the collector’s condition grade independent.
+- Use a separate optional component with unknown expected quantity for an unlisted extra. Other copies acquire no assertion about that extra. A spare line can be excluded from completeness calculations. A separately collected release can have an `item_relation`. Neither creates an owned copy automatically.
+- Reorder by UUID with collision-safe position updates in one transaction. Preserve component IDs across edits. Show affected copies before deleting a referenced component and require explicit removal or reassignment of observations. A normal change of format or platform never deletes contents.
+
+### Schema 3 — Hardware and relationships
+
+| Table | Columns and constraints | Meaning |
+| --- | --- | --- |
+| `hardware` | `id INTEGER PK FK → item.id`, `kind TEXT`, `family TEXT?`, `model TEXT?`, `revision TEXT?`, `color TEXT?`, `source_id?` | Ninth subtype. Use company credits for the maker. Model is shared. Serial belongs to a copy. Use no format by default. |
+| `platform_support` | `id UUID PK`, `item_id FK → item`, `platform_id FK → game_platform`, `role TEXT`, `support TEXT`, `restrictions TEXT?`, `source_id`, UQ `(item_id,platform_id,role)` | Additional game targets and original platforms, hardware hosts or supported game platforms. Index `(platform_id,role,item_id)`. |
+| `item_relation` | `id UUID PK`, `item_id FK → item`, `target_item_id FK → item`, `kind TEXT`, `component_id?`, `notes TEXT?`, `source_id?` | Directed links such as `expands`, `requires`, `works_with`, `bundles`, `port_of` and `variant_of`. Optional component belongs to the source item. Index both directions. |
+
+Retain the primary game platform exclusively in `video_game.game_platform_id`. The support table describes additional roles. For hardware, use separate roles for what an adapter plugs into and what it accepts. Support values are native, backward, adapter, limited, incompatible or unknown. Keep restrictions such as “only with drive” visible. Record conflicting or narrower test results as observations. Never infer support transitively or from the existence of a seeded pair.
+
+Reject self-links, duplicate edges with the same endpoints, kind and optional component, and cycles in containment. Use separate unique indexes for links with and without a component, since NULLs are distinct in SQLite. Deleting a target removes only the relationship after review. Its source item, physical inventory and pre-existing authored page links retain their own semantics. A model can be wanted with no owned machine. Multiple consoles can share the same platform.
+
+### Schema 3 — Identifiers, evidence and observations
+
+| Table | Columns and constraints |
+| --- | --- |
+| `catalog_source` | `id UUID PK`, `item_id FK → item`, `method TEXT`, `locator TEXT?`, `observed_at UTC?`, `tool TEXT?`, `tool_version TEXT?`, `note TEXT?`, UQ `(item_id,id)` |
+| `catalog_identifier` | `id UUID PK`, `item_id FK → item`, `component_id?`, `copy_id?`, `scheme TEXT`, `value TEXT`, `location TEXT?`, `source_id`. Index `(scheme,value)` without uniqueness. |
+| `detail_record` | `id UUID PK`, `item_id FK → item`, `component_id?`, `copy_id?`, `kind TEXT`, `schema_rev INTEGER`, `data_json TEXT`, `source_id`, `status TEXT`, `recorded_at UTC`. Index `(item_id,kind,status)` and `(copy_id,kind)`. |
+
+Apply the same owner rules to identifiers and detail records.
+
+| `copy_id` | `component_id` | Owner and example |
+| --- | --- | --- |
+| NULL | NULL | Edition or model, such as a publisher catalog ID |
+| NULL | Set | Expected component, such as the manual part number |
+| Set | NULL | Unit, such as a console serial or acquisition |
+| Set | Set | Audited part of that copy, such as disc 2’s matrix or a cartridge stamp |
+
+Use FKs on `(item_id,copy_id)`, `(item_id,component_id)` and `(item_id,copy_id,component_id)` to the parent pairs and inventory triple above. Each present reference must resolve. All `source_id` links use `(item_id,source_id)` → `catalog_source(item_id,id)`, using `hardware.id` for the hardware owner. Source methods include manual, packaging, publication, catalog, photo, inspection, system, report and test. A source describes where to look, such as “back label” or “publisher listing, page 3”. It owns no media path. Leave image ownership with covers, icons, copy photos and galleries. Do not rely on EXIF surviving [image re-encoding](../../backend/app/media.py).
+
+- Use existing item barcodes for ISBN-10, ISBN-13, ISSN, UPC-A, UPC-E, EAN-8, EAN-13, Other and custom/untyped retail codes. Use scoped identifiers for volume ISBNs, serial-medium links, DOIs, catalog numbers, product/part IDs, release codes, internal title IDs, board markings, serials, lots, store IDs and matrices. Record scheme, issuing system and exact transcription. Distinguish a game’s four-character code from its retail label. Keep duplicate codes across items, exact matches as hints and serials out of printing. No retroactive barcode reclassification.
+- An observation has one source. Split fields from different sources into different observations. Keep reported, accepted, disputed and superseded values distinguishable. A manual entry can start accepted. A reported value needs review before becoming the displayed edition fact. Retain both observations on disagreement. Apply a promotion by copying selected fields with provenance after confirmation. Never move or share a private copy record with another copy.
+- Display accepted values for the requested owner. If two accepted observations disagree on the same single-valued field, show both sources and **Needs review** until the collector chooses. Keep repeatable tracks, regions and dated tests distinct. Show identifiers with their scheme and location. An observed stamp, title or product code never silently replaces an existing catalog field. Use the dedicated model, barcode and identifier columns for lookup. Preserve raw report fields as evidence without treating them as additional canonical identifiers.
+- Cascade dependent facts when their owning inventory row or copy is explicitly removed. Remove unreferenced sources in the same transaction. Prevent deletion of a source still in use. Item deletion removes all its dependents and relationship edges in dependency order. Keep existing item-number reservations, copy reservation lifetime, shared-image cleanup and unavailable authored links unchanged. Component removal with data needs explicit review in every write path.
+
+### Typed detail records
+
+Use a closed discriminated union of **kind and schema revision** in the [strict API schemas](../../backend/app/db/schemas/base.py). The API sends typed objects. Persist their validated JSON as UTF-8 text with a size bound, valid-object check and positive revision. Reject unknown write fields, malformed JSON, duplicate keys, nonfinite numbers, unbounded lists and mismatched owners. Validate old revisions with their published schemas before an explicit conversion. New kinds or versions that older builds cannot preserve require a storage compatibility change. Define the whole schema 3 vocabulary before exporting schema 3 archives.
+
+The following are proposed revision 1 field groups. Each row can repeat for distinct subjects, tracks or observations. Fields within a group are optional unless needed to identify the subject. Require at least one measured or described fact. Text and enum fields keep the raw wording when interpretation matters. Use separate records for repeatable facts so adding a track or test preserves previous IDs.
+
+| Kind | Allowed subject | Fields and validation |
+| --- | --- | --- |
+| `release` | Item or component | Market, manufacture country, distributor territory, certification authority and rating, original year, publication label, release channel, run size and region scheme/value. One region or rating per row. |
+| `measurement` | Any | Subject, axis or quantity, value, unit, reference point, includes base/packaging. Nonnegative. Keep nominal scale on existing subtype. |
+| `publication` | Book, issue, volume or insert | Binding, board/cover, trim, paper, printing key, pagination label, plates, series number, cover date, supplement, abridgment, layout, accessibility, modified date. Preserve existing page and issue fields. |
+| `contents` | Publication, compilation or component | Position, title, contributor as credited, first/last page labels, chapter or program number, start time and duration. Support separately identified articles, extras and audiobooks. |
+| `play` | Game or board game | Mode, min/max players, min/max minutes, age, rules revision, mechanics, online requirements, controllers, save method, accessory and dependencies. Ordered ranges with positive player counts. |
+| `print_kit` | Board game or printable component | File revision, sheet count, sheet size, scale percentage, duplex edge, stock, cutting, supplied materials and assembly. Positive scale. |
+| `collectible` | Figurine, miniature, set or part | Character, line, sculpt, pose, finish, materials, color, articulation, system, faction, unit, base, build options, theme, inventory revision, spare flag. Part and set numbers use identifiers. Counts use component lines. |
+| `cartridge` | Game or cartridge component, including a specific copy | Family, shell, connector, mapper, mirroring, memory types/capacities, timing, enhanced models, controller/save support, battery role, RTC, sensors and link mode. Unknown flags remain null. |
+| `game_header` | Game or game component, including a specific copy | Platform family, internal titles, maker, game and destination codes, flags, revision, unit/device, fixed byte, reserved status, entry point, logo and complement results, ROM/RAM sizes if reported. Apply platform-specific widths. An iNES file header is a file observation. |
+| `game_build` | Game, disc, card or file, including a specific copy | Distribution channel, original/installed/update version, branch, region and timing, base or add-on, delivery window, required firmware, install bytes, storage blocks, data present on carrier, extra download, supported modes and host restrictions. Keep installed patches separate from the build shipped on the carrier. |
+| `board_part` | Hardware or cartridge, including a specific copy | PCB revision, panel position, reference designator, function, maker, part marking, date/lot text, capacity, chemistry, purpose and inferred date. Record parts independently. |
+| `disc` | Disc or side, including a specific copy | Family, diameter, layer count, side, index/count, role, volume ID, region scheme, capacity, revision, track layout, CAV/CLV. Ring identifiers can repeat by layer. |
+| `video` | Film, program, tape or side | Cut, censorship, standard, cassette, speed, aspect, anamorphic, resolution, frame rate numerator/denominator, codec, bit depth, gamut and HDR. Positive denominator. |
+| `track` | Program, audiobook or component | Position, type, language/code as given, codec, channels, sample rate, bitrate, duration, commentary, captions, forced, descriptive and default flags. Distinguish subtitle and audio languages. |
+| `digital` | Edition, component or copy | Provider, delivery mode, access model, version, build, OS, architecture, runtime, minimum requirements, offline/network conditions, file/container and bytes. Use identifiers for app, product and package IDs. |
+| `machine` | Hardware item or unit | CPU/GPU, RAM/storage, drive, accepted medium, display, inputs, outputs, radio, connector, power markings, firmware, supported features and accessories. Distinguish advertised from observed. |
+| `inspection` | Copy or its component | Seal, appearance, markings, damage, missing/replaced parts, print/assembly/paint state, location, observed date and comments. Keep the original condition and notes. |
+| `acquisition` | Copy | Date, origin, amount, currency, scale, storage location, entitlement and expiry. Exclude credentials, payment details and activation codes. |
+| `test`, `service` | Copy or its component | Event date, function or work, test setup/model, result (pass, fail, intermittent or untested), symptom, replacement, history and next check. Keep a history of repeated tests. |
+| `file_report` | Copy or its component | Scope (whole file, track, program or chip), measured bytes, digest scheme and value, reported save type, signature text and check outcomes. Preserve tool/version via source. |
+
+**Selection rules** — Start with type-specific fields, then add the primary format, any component medium, and compatible platform prompts from the [matrix](ALPHA_0_2.md#game-platform-and-format-matrix). Use reference IDs resolved in this collection. Never guess from a short name, region suffix or matched barcode. Show a generic form for unrecognized values and allow manual selection of a valid component profile. A saved observation outside the current suggestion list remains visible with its original kind. Explicit edits can retain, correct or remove it. Other item types cannot accept a GBA header accidentally.
+
+**Concrete validation example** — For a GBA header report, allow an internal title of up to 12 bytes, an exact four-byte game code, a two-byte maker code and integer revision and complement values from 0 through 255. Omit unavailable values. Do not pad a transcription to make it pass. Preserve an unreadable or nonstandard marking in the source note. A failed reported check is a valid observation. A reader’s file size goes in `file_report`. The clock and save chips belong in separate `board_part` rows. The [byte map](ALPHA_0_2.md#worked-example--game-boy-advance) explains why.
+
+### Example records
+
+These identifiers are shorthand for fixture IDs. The measurements illustrate the [GBA case study](ALPHA_0_2.md#worked-example--game-boy-advance). The inventories, test history and second copy are hypothetical.
+
+| Record | Values after saving |
+| --- | --- |
+| Item 42 | `game`, format Cartridge, primary platform Game Boy Advance, wanted, one named search. No platform ID is hard-coded. |
+| Components C, B, M | Item 42, ordered cartridge, box and manual, expected one of each |
+| Copies 7 and 9 | Both reference item 42. Inventory 7 has C=1, B=0, M=0. Inventory 9 has C=1, B=1, M=1. |
+| Label source L and identifier | Item 42, C, product code `AGB-AXVE-USA`, observed on a label and accepted for the edition |
+| Report source R and detail | Item 42, copy 7, C, `game_header` revision 1, game code `AXVE`, software revision 0, complement byte 65 (hex 41). Schema revision and software revision are unrelated. |
+| Inspection source P and details | Item 42, copy 7, C, stamp `12`, PCB `AGB-E05-01`, flash and clock as separate board parts. Battery health unknown. |
+| Service source S | Item 42, copy 9, C, dated battery replacement. Copy 7 remains unchanged. |
+| Item 55 | `hardware`, handheld, model `AGB-001`, platform support for Game Boy Advance. Unit 11 has its own private serial. No game ownership follows from this link. |
+
+## Editing and API contract
+
+- **Tracker** — Supply wanted-entry list, idempotent add/remove by item number, individual search writes by UUID and a check-time action. Return the referenced item summary. Keep the search order and visible effects of removing a wanted entry. Validate the destination and concurrent updates before opening or marking checked.
+- **Page Editor** — Extend the [item schemas](../../backend/app/db/schemas/items.py), [subtype registry](../../backend/app/db/crud/details.py), [reads](../../backend/app/db/crud/reads.py), CRUD and reference seed. Add `hardware` to both discriminated unions. Offer edition, component, relationship and source edits in the same item transaction. Omitted properties retain stored data. Explicit null clears a nullable scalar. Supplied lists replace only their documented scope after validating IDs and references. Never replace copy observations with an item edit.
+- **Copy Editor** — Include inventory and scoped facts in the same save as notes, grade and photos. Reject a child ID already belonging to another item or copy. On new copy creation resolve the new copy number on the server. Commit the parent, children and submission receipt together. Delete only unused uploaded images after rollback or replay. No fact should require a photo.
+- **Retry compatibility** — Both [JSON creates](../../backend/app/db/crud/copies.py) and [multipart saves](../../backend/app/routers/item_copies.py) fingerprint serialized models. Keep the historical field order, defaults, exclusions and file-name/content inputs when the new fields are omitted. Pin fixtures from the old serializer. Use a distinct versioned encoding when new data is supplied. Compare retries to the exact original version, without ignoring new facts on a mismatched retry. Never recompute stored hashes during migration. Keep existing item-create behavior distinct from these copy guarantees.
+- **Presentation** — Update [type labels](../../frontend/src/types/itemTypes.ts), [editor fields](../../frontend/src/pages/PageEditor/PageEditorWorkspace/pageEditorFields.ts), copy forms, services, [Explorer](../../frontend/src/components/Explorer/explorer_pages/ItemPage/ItemView.tsx) and shared preview. Load detailed facts on the detail path. Collection lists need only a short disambiguator such as format, platform, edition and market. Save/Cancel, back navigation, recoverable errors and retry preserve drafts. Read-only Explorer needs no new required layout section. Show provenance and unknowns without displaying every empty field. Keep serials and purchase details out of lists, print, search URLs and logs. Explain that DB and full backups still contain personal data.
+- **Delivery** — Regenerate API types using the backend interpreter via `PYTHON`. Review the diff, never hand-edit generated types, and run the [verification matrix in the workflow](../development/WORKFLOW.md#verification-matrix). New table families are additive. Any future media-owning field must join reference enumeration, deletion checks and partial-restore comparisons before shipping.
+
+## Migration and recovery
+
+### Version policy
+
+Use SQLite [`PRAGMA user_version`](https://sqlite.org/pragma.html#pragma_user_version) as the local migration key. ZIP `format_version` remains 1. Its `database_schema_version` must agree with the SQLite file for DB-bearing modes. The producer’s `app_version` is informational, especially since [VERSION](../../VERSION) already says 0.2 on the branch with schema 1.
+
+| Input | At the Tracker step | At the finished catalog step |
+| --- | --- | --- |
+| New root, no DB | Create canonical 2 and seed | Create canonical 3 and seed |
+| Local pre-alpha 0, recognized shape | 0 → 1 → 2 | 0 → 1 → 2 → 3 |
+| Local 1 or full/database ZIP with 1 | 1 → 2 | 1 → 2 → 3 |
+| Local 2 or full/database ZIP with 2 | Validate 2 | 2 → 3 |
+| Local 3 or full/database ZIP with 3 | Reject as newer | Validate 3 |
+| Media-only ZIP, DB version NULL | Validate archive and compare against current references | Same. Never migrate or replace the DB during that restore. |
+| Archive 0, unsupported versions, inconsistent manifest, unknown objects or damaged DB | Fail before replacing anything | Same |
+
+Freeze the exact schema for each supported archive version before changing the models. Capture the ordered SQLite object definitions for tables, indexes and internal objects as inspected by [`schema()`](../../backend/app/backup/database.py), plus a synthetic archive produced by the corresponding code. Keep schema 1 fixtures from `b4610cb`, then schema 2 before adding catalog tables. Only the latest template comes from current SQLModel metadata. Match the archive to the declared historical template, including the constraints. Allow known local legacy shapes separately. Never accept an arbitrary uploaded schema just because its column names look plausible.
+
+### Local upgrade
+
+1. **Recover and inspect.** Use the same initializer for the server and seed CLI. Acquire [exclusive root ownership](../../backend/README.md#collection-storage-and-backups) and recover any pending operation before cleanup, seeding, icon moves, migration or serving. An absent database differs from an existing empty or unreadable file. Inspect existing files read-only. Identify recognized version and shape, capture integrity, foreign keys, row counts, sequences, reservation maxima and referenced media. Refuse unsupported inputs without silently initializing a fresh catalog.
+2. **Protect the original.** Recommend downloading a full backup on the old build before upgrading. The installer must also provide its own recoverable checkpoint. Budget disk for the old generation, source snapshot, target and temporary journals, staged media if needed and the existing reserve. Close writers. Use the [SQLite backup API](https://www.sqlite.org/backup.html) for a consistent snapshot. Do not copy a live DB with pending WAL writes. Resolve and close SQLite handles before a file switch. Unexpected sidecars, missing permissions or locks must stop installation safely.
+3. **Build away from live paths.** In private staging, run the ordered conversions below using application-owned schema definitions. Create explicit transactions including DDL. Copy existing values by named columns, respecting FK order and deferring cyclic references until commit where necessary. Preserve `sqlite_sequence` high-water values, even above the largest surviving row. Use a fresh target for canonicalization when old SQL differs. The current export-only [`normalize_upgrade`](../../backend/app/backup/database.py) requires identical table and column sets and cannot serve as a converter between versions.
+4. **Validate each transition.** Check target shape, required data and counts, [integrity and foreign keys separately](https://sqlite.org/pragma.html#pragma_integrity_check), scope links, typed records, identity comparisons and image-reference sets. Write the step’s `user_version` last in its transaction. Reopen read-only and verify the version, shape and contents. A failed step discards its work. Restart from the untouched source. An already-current database performs no duplicate conversion.
+5. **Install under the journal.** For schema-only changes switch only the DB. If a pre-alpha conversion moves icons, stage and switch the complete affected DB/media generation together. Recheck the source, flush and verify the recovery checkpoint before publishing a pending marker or moving live paths. Reuse the [existing recovery sequence](BACKUP_RESTORE.md#implementation-and-recovery-policy) with a distinct upgrade operation/receipt so startup cannot overwrite a collector’s last restore status. Keep a recoverable pre-upgrade copy outside routine staging cleanup through successful reopen and document its location and retention. Do not rely on `previous/` surviving [startup cleanup](../../backend/app/backup/recovery.py).
+6. **Reopen or recover.** Validate installed files before marking success, reopen the engine, refresh client generation and only then admit requests. A pending operation rolls back to the full old generation before any new migration attempt. On repeated failure, block access, report the step and preserve recovery files. A committed operation opens the new generation once. Never “downgrade” by editing the version number. To roll back after commitment, retain the newer data separately and reopen the verified pre-upgrade copy with the compatible build. Later edits are absent from that copy.
+
+### Conversion map
+
+| Step | Data change | Invariants to compare |
+| --- | --- | --- |
+| 0 → 1, local only | Freeze the legacy path against v1 tables. Add missing article block item references and nullable `date_added`. Move legacy `gallery_entry.file_path` to `article_gallery_entry.path` once with block, position and caption. Preserve the existing maximum item number reservation. Stage any legacy cover-to-icon relocation and record its exact old/new mapping. | No invented dates. Retain article IDs and block numbers, text, captions, ordering, shared cover references and original image bytes. Stop on conflicting legacy rows. |
+| 1 → 2 | Add empty `wanted_entry`, `saved_search` and their indexes. Normalize known local v1 DDL differences by named-column copy if necessary. | No inferred wishes or search links from tags, ownership, notes or descriptions. No catalog edits. |
+| 2 → 3 | Add the copy parent index, edition, component, inventory, hardware, support, relation, source, identifier and detail tables and indexes. Seed only the new hardware type alongside the existing idempotent references. Resolve by exact canonical name, preserve old IDs and descriptions and stop on ambiguous collisions. | No synthetic hardware items, components, observed quantities, IDs for external products or inferred compatibility. Preserve every search ID and checked instant. |
+| Current → current | Verify and reopen. Run only safe idempotent initialization. | No duplicate seeds, inventory, searches or replays. No unreviewed media path changes. |
+
+Keep all original item and subtype fields in their current columns. Do not convert unitless miniature dimensions to millimeters, a piece count to an audited inventory, a print issue to an integer, a film length to a cut-specific runtime or “Digital” to a particular provider. Preserve null format/platform, custom format scopes, missing subtype details and unusual pairs. Report questionable combinations for review without rewriting them. Copies imply ownership. Preserve the raw `is_owned` value, including NULL, even when the displayed state differs.
+
+Compare all live and retired `item_number` rows, `owned_copy`, `copy_submission` and `copy_photo_edit_submission` receipts, request UUIDs and hashes, grades, notes, paths and photo descriptions. Compare titles and selection, languages and flags, roles/credits, franchises and introductions, genres, tags, reference names and scopes, barcodes and values. Retain article, custom-page and layout IDs, block IDs, positions, columns, captions, unavailable targets, themes and all six built-in sections. Keep browser-local settings outside the collection.
+
+### Archive upgrade and confirmation
+
+The [Alpha 0.1 archive contract](BACKUP_RESTORE.md#archive-v1) describes the shipped reader. Extend it at the following boundaries.
+
+1. **Export** — Snapshot the current canonical schema, verify it and set the corresponding DB version in the manifest. Include all collection tables in full/database scopes. The media-only manifest keeps NULL and no DB members. Older apps should reject newer DB snapshots. Preserve the one-file, unencrypted ZIP boundary.
+2. **Validate original input** — Apply all existing path, size, count, hash, manifest and mode checks. For a DB, require a supported integer schema and inspect a bounded read-only copy with trusted schema disabled. Match its version-specific template, integrity, FKs and original media references. Validate full media hashes and DB-only unknown originals under the existing rules. Reject unexpected objects and versions before converting. Never execute archive-supplied DDL, scripts or migrations.
+3. **Convert separately** — Retain the verified input manifest and original payload hashes. Build the target from trusted local definitions in a separate install stage and copy data with explicit mappings. Only the DB bytes may change for accepted 1 → 2 → 3 archives. Require equal media paths, reference sets and media bytes. Keep any legacy icon work confined to the local pre-alpha path. Revalidate the converted target as current and compute its own inventory of sizes and hashes. Reserve space for both stages and the checkpoint.
+4. **Preview** — Extend `StagedRestore` with the converted inventory. Show source and target DB versions, scope, counts, archive size, changes, retained components and any missing/conflicting/removed files. Compare against the destination under maintenance. Bind the token to the source, converted inventory and destination generation. A cancelled, replaced or expired preview cleans both stages and leaves the collection intact.
+5. **Confirm** — Recheck token, generation, destination inventory, available space, acknowledgement and converted inventory. Change `validate_stage` to compare the install candidate with the server’s precomputed target hashes. Comparing it to the original DB hash would reject a correct upgrade. Recomputing expected hashes from an unchecked stage at confirmation would miss tampering. Invalidate a stale preview.
+6. **Apply** — Follow the existing lock, drain, checkpoint, pending marker, install, commit, receipt and recovery behavior. Full replaces both components. Database-only replaces the DB and preserves all destination media bytes. Media-only leaves the DB byte-identical. No post-restore seed or icon move may quietly alter those effects. Preserve stale-client rejection, status checks and duplicate confirmation without reapplying. A missing retained photo stays visible as a mismatch.
+
+## Verification matrix
+
+These are acceptance criteria for implementation. Run them only in disposable `HOARDER_DATA_DIR` roots. Use the [current backup tests](../../backend/tests/test_backups.py) and [Alpha 0.1 evidence](../releases/alpha-0.1/README.md) as starting points. Capture a pre-change snapshot of logical rows sorted by key, reference paths, media sizes/hashes and allocator state. Compare those values after conversion, independently of expected differences in SQLite file bytes.
+
+| Case | Required observation |
+| --- | --- |
+| Fresh, local 0, canonical 1, known ALTER-based 1, populated 2 and current | Run server and CLI startup separately. Restart twice. All converge to the same target schema. The new reference appears once. Compare old data with the conversion map. |
+| Schema 1 full/database ZIP with schema 1 and 0.2 producer label | Preview and cancel without changes. Re-preview and apply. Empty tracking for v1, correct built-ins, unchanged IDs and usable links. Repeat with a real Alpha 0.1 producer fixture. |
+| Populated 2 and 3 archives | Restore full into empty and populated roots. Reopen searches and checked times, every applicable fact, two different inventories, hardware relationships and shared photos. Re-export and restore again. |
+| Partial modes with missing, same-name/different and extra files | Retained bytes match before and after, including restart. Differences require acknowledgement. Broken references stay visible. No merge. |
+| Unsupported version, forged version, schema drift, extra objects, malformed profiles, orphan or cross-item child | Reject before install. Reject an edited staged DB even if the original input was valid. Compare live DB/media hashes. |
+| Old retries and deletion | Replay a pre-upgrade copy create and multipart edit once. A changed payload conflicts. A removed copy stays removed. A subsequent create skips all applicable retired numbers. Removing the last copy preserves the stored ownership flag. |
+| Form coverage | Save and reopen all 20 built-in type/format rows and three types without seeded formats. Exercise 90 named game pairs and 34 additional combinations containing an unset selector, plus custom values. No silent reclassification. |
+| Facts, ownership and scopes | Compare the two GBA copies, an uninspected box, a missing manual, duplicate identifiers, two different test dates, swapped disc and limited console support. Reject cross-item links and deletion of referenced parts without review. |
+| Transactions and failure recovery | Interrupt before/after checkpoint, at each rename, during rollback and after commit. Test low space, locks on Windows, permission failure, concurrent save, stale preview, lost confirmation, same-token retry and stale client. Recover the entire old or committed new generation. |
+| UI and release | Verify keyboard, Help, Cancel, retry, preview, themes, print output, 1200 px and 390 px. Run backend tests, frontend tests, lint, build, generated type comparison and restart walkthrough. Record exact commands, versions, failures and skips per the [release template](../development/RELEASE_TEMPLATE.md). |
+
+**First implementation deliverable** — Preserve the v1 template and disposable fixtures before any schema edit. Prove that a schema 1 collection can become a schema 2 collection with an empty wanted list, then restore it from a v1 archive and replay an old copy request. The catalog step builds on that migration path.
