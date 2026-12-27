@@ -1,6 +1,6 @@
 # Alpha 0.2 — Catalog, tracking and printing
 
-**Planned** · [Roadmap checklist](../../ROADMAP.md#alpha-02--wanted-tracking-catalog-upgrade-shopping-and-barcode-printing) · [Active task](../../PLAN.md) · [Database model](CATALOG_DATABASE.md) · [Migration and recovery](CATALOG_DATABASE.md#migration-and-recovery)
+**In progress** · [Roadmap checklist](../../ROADMAP.md#alpha-02--wanted-tracking-catalog-upgrade-shopping-and-barcode-printing) · [Active task](../../PLAN.md) · [Database model](CATALOG_DATABASE.md) · [Migration and recovery](CATALOG_DATABASE.md#migration-and-recovery)
 
 **Owner requirements** — Keep wanted tracking ahead of scanning. Expand the database plan to cover the media Hoarder accepts, the details specific to each combination, cartridges such as Game Boy Advance games, consoles and related items. Explain how an existing collection moves forward. Retain shopping and barcode printing.
 
@@ -10,7 +10,7 @@
 
 | Step | Database | What must reopen before moving on |
 | --- | --- | --- |
-| 1 · [Tracker](../../PLAN.md) | 1 → 2 | Two wanted items, independent searches and check times. Introduce versioned upgrades and restore an Alpha 0.1 archive here. |
+| 1 · [Tracker](../releases/alpha-0.2/TRACKER.md) | 1 → 2 | Two wanted items, independent searches and check times. Introduce versioned upgrades and restore an Alpha 0.1 archive here. |
 | 2 · [Catalog foundation](CATALOG_DATABASE.md#relational-model) | 2 → 3 | An edition, its expected contents, two different inventories and a hardware model. Prove the [GBA example](#worked-example--game-boy-advance) before building every form. |
 | 3 · [Media details](#what-to-record-for-each-format) | 3 | The remaining item types, [platform combinations](#game-platform-and-format-matrix), hardware, source information and mixed sets. Keep custom and unknown values editable. |
 | 4 · Shopping and printing | 3 | Open saved searches together, tell similar releases apart in Shopping List and print the selected retail codes. Repeat [upgrade and restore checks](#database-upgrade-and-release-checks). |

@@ -1,0 +1,220 @@
+import { useEffect, useState } from "react";
+import { Button, Fieldset, Frame, Input, TitleBar } from "@react95/core";
+import { ComputerFind } from "@react95/icons";
+import { Link } from "react-router-dom";
+import { HelpButton } from "@components/HelpButton/HelpButton";
+import { SelectField } from "@components/SelectField/SelectField";
+import { itemService } from "@services/itemService";
+import { ApiError } from "@services/client";
+import { trackerService, isDestination, type Search, type Wanted } from "@services/trackerService";
+import styles from "./Tracker.module.css";
+
+type Draft = { itemId: number; id: string; previous?: Search; name: string; url: string };
+type Failure = { message: string; retry?: () => void };
+
+function describeError(error: unknown) {
+  if (error instanceof ApiError) return error.detail;
+  return "Could not reach Tracker. Check the server and try again.";
+}
+
+function CatalogPicker({ disabled, onAdd }: { disabled: boolean; onAdd: (id: number) => void }) {
+  const [query, setQuery] = useState("");
+  const [offset, setOffset] = useState(0);
+  const [page, setPage] = useState<Awaited<ReturnType<typeof itemService.list>>>();
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    itemService.list({ query, offset, signal: controller.signal }).then(result => {
+      if (!controller.signal.aborted) setPage(result);
+    }).catch(error => {
+      if (!controller.signal.aborted) setError(describeError(error));
+    });
+    return () => controller.abort();
+  }, [query, offset, attempt]);
+
+  function loadPage(next: number) {
+    setOffset(next);
+    setError("");
+    setPage(undefined);
+    setAttempt(value => value + 1);
+  }
+
+  return <Fieldset legend="Add a catalog item" className={styles.group} disabled={disabled}>
+    <label>Find by title<Input value={query} onChange={event => {
+      setQuery(event.target.value);
+      loadPage(0);
+    }} /></label>
+    {error ? <div role="alert">{error} <Button onClick={() => loadPage(offset)}>Retry</Button></div>
+      : !page ? <span>Searching…</span>
+      : !page.items.length ? <span>{query ? "No matching titles." : "Create an item in Collection Manager first."}</span>
+      : <form className={styles.picker} onSubmit={event => {
+        event.preventDefault();
+        onAdd(Number(new FormData(event.currentTarget).get("item")));
+      }}>
+        <SelectField name="item" aria-label="Catalog item" key={page.offset}>
+          {page.items.map(item => <option key={item.id} value={item.id}>
+            #{item.id} · {item.title} ({item.item_type})
+          </option>)}
+        </SelectField>
+        <Button type="submit">Add to wanted</Button>
+        {page.total > page.limit && <div className={styles.actions}>
+          <Button type="button" disabled={!offset} onClick={() => loadPage(offset - page.limit)}>Previous</Button>
+          <Button type="button" disabled={offset + page.limit >= page.total}
+            onClick={() => loadPage(offset + page.limit)}>Next</Button>
+        </div>}
+      </form>}
+  </Fieldset>;
+}
+
+export default function Tracker() {
+  const [entries, setEntries] = useState<Wanted[]>();
+  const [draft, setDraft] = useState<Draft>();
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<Failure>();
+  const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    trackerService.list(controller.signal).then(result => {
+      if (!controller.signal.aborted) setEntries(result);
+    }).catch(error => {
+      if (!controller.signal.aborted) setFailure({ message: describeError(error) });
+    });
+    return () => controller.abort();
+  }, []);
+
+  async function refresh() {
+    setBusy(true);
+    setFailure(undefined);
+    try {
+      setEntries(await trackerService.list());
+    } catch (error) {
+      setFailure({ message: describeError(error), retry: refresh });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function change(action: () => Promise<void>, message: string) {
+    setBusy(true);
+    setFailure(undefined);
+    setNotice("");
+    try {
+      await action();
+      setDraft(undefined);
+      setNotice(message);
+      await refresh();
+    } catch (error) {
+      setFailure({ message: describeError(error), retry: () => change(action, message) });
+      setBusy(false);
+    }
+  }
+
+  async function openSearch(itemId: number, search: Search) {
+    const tab = window.open("about:blank", "_blank");
+    if (!tab) {
+      setFailure({ message: "Allow popups for Hoarder or copy the displayed address into a new tab." });
+      return;
+    }
+    tab.opener = null;
+    setFailure(undefined);
+    try {
+      await trackerService.verify(itemId, search);
+      const link = tab.document.createElement("a");
+      link.href = search.url;
+      link.rel = "noreferrer";
+      link.click();
+    } catch (error) {
+      tab.close();
+      setFailure({ message: error instanceof Error ? error.message : describeError(error) });
+    }
+  }
+
+  function edit(current: Draft) {
+    setFailure(undefined);
+    setNotice("");
+    setDraft(current);
+  }
+
+  function save(current: Draft) {
+    const { itemId, id, previous } = current;
+    const url = current.url.trim();
+    const name = current.name.trim();
+    if (!name || !isDestination(url)) {
+      setFailure({ message: "Enter a name and a full HTTP or HTTPS address without login details." });
+      return;
+    }
+    if (previous && previous.url !== url && !window.confirm("Changing the destination clears Last checked. Save it?")) return;
+    void change(() => trackerService.save({ itemId, id, draft: { name, url, previous } }), "Search saved.");
+  }
+
+  const locked = busy || !!draft;
+  return <Frame className={styles.window} bgColor="$material" boxShadow="$out" padding="$3">
+    <TitleBar title="Tracker" icon={<ComputerFind variant="16x16_4" />}>
+      <TitleBar.OptionsBox><HelpButton topic="tracker" /></TitleBar.OptionsBox>
+    </TitleBar>
+    <div className={styles.body} aria-busy={busy}>
+      <CatalogPicker disabled={locked || !entries} onAdd={id =>
+        change(() => trackerService.add(id), `Item #${id} is on your wanted list.`)} />
+      <div className={styles.actions}>
+        <strong>Wanted {entries && `(${entries.length})`}</strong>
+        <Button disabled={locked} onClick={refresh}>Refresh</Button>
+        <span role="status">{busy ? "Working…" : notice}</span>
+      </div>
+      {failure && <div role="alert">{failure.message}{" "}
+        {(failure.retry || !entries) && <Button disabled={busy} onClick={failure.retry ?? refresh}>Retry</Button>}
+      </div>}
+      {entries?.length === 0 && <p>Your wanted list is empty. Add an item above to start tracking searches.</p>}
+      {entries?.map(({ item, searches }) => <Fieldset key={item.id} legend={`Item #${item.id}`} className={styles.group}>
+        <div className={styles.actions}>
+          <Link to={`/collection-view?itemId=${item.id}`}>{item.title}</Link>
+          <span>{item.is_owned ? "Owned" : "No ownership recorded"}</span>
+          <Button disabled={locked} onClick={() => edit({
+            itemId: item.id, id: crypto.randomUUID(), name: "", url: "",
+          })}>Add search</Button>
+          <Button disabled={locked} onClick={() => {
+            const count = searches.length;
+            const effect = count ? ` This also deletes ${count} saved ${count === 1 ? "search" : "searches"}.` : "";
+            if (window.confirm(`Remove ${item.title} from wanted?${effect} The item and copies will stay.`))
+              void change(() => trackerService.remove(item.id), "Removed from wanted.");
+          }}>Remove from wanted</Button>
+        </div>
+        {draft?.itemId === item.id && <form className={styles.group} onSubmit={event => {
+          event.preventDefault();
+          save(draft);
+        }}>
+          <label>Search name<Input autoFocus required disabled={busy} value={draft.name}
+            onChange={event => { edit({ ...draft, name: event.target.value }); }} /></label>
+          <label>Search URL<Input required disabled={busy} value={draft.url} placeholder="https://"
+            onChange={event => { edit({ ...draft, url: event.target.value }); }} /></label>
+          <div className={styles.actions}>
+            <Button type="submit" disabled={busy}>Save search</Button>
+            <Button type="button" disabled={busy} onClick={() => { setDraft(undefined); setFailure(undefined); }}>Cancel</Button>
+          </div>
+        </form>}
+        {!searches.length && !draft && <span>No saved searches yet.</span>}
+        {searches.map(search => <Frame key={search.id} className={styles.search} bgColor="$inputBackground" boxShadow="$in">
+          <strong>{search.name}</strong>
+          <span>{search.url}</span>
+          <span>Last checked · {search.last_checked_at ? new Date(search.last_checked_at).toLocaleString() : "Never checked"}</span>
+          <div className={styles.actions}>
+            <Button disabled={locked} onClick={() => openSearch(item.id, search)}>Open search</Button>
+            <Button disabled={locked} onClick={() => {
+              const check = { url: search.url, checked_at: new Date().toISOString() };
+              void change(() => trackerService.check({ itemId: item.id, id: search.id, check }), "Check recorded.");
+            }}>Mark checked</Button>
+            <Button disabled={locked} onClick={() => edit({
+              ...search, itemId: item.id, previous: search,
+            })}>Edit</Button>
+            <Button disabled={locked} onClick={() => {
+              if (window.confirm(`Delete the saved search “${search.name}”?`))
+                void change(() => trackerService.deleteSearch(item.id, search.id), "Search deleted.");
+            }}>Delete</Button>
+          </div>
+        </Frame>)}
+      </Fieldset>)}
+    </div>
+  </Frame>;
+}

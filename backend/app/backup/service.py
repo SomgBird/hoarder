@@ -18,7 +18,8 @@ from sqlalchemy.engine import Engine
 from app.backup.archive import (
     InvalidBackup, Manifest, Mode, check_limits, digest, media_files, pack, unpack,
 )
-from app.backup.database import read_references, snapshot
+from app.backup.database import normalize_upgrade, read_references, snapshot
+from app.database import SCHEMA_VERSION
 from app.backup.recovery import REPLACEMENTS, WORKSPACE, discard, install
 from app.errors import AppError, ConflictError
 from app.storage import CollectionAccess, StorageBusy, ensure_media
@@ -40,6 +41,8 @@ class Preview(BaseModel):
     app_version: str
     created_at: str
     size_bytes: int
+    source_schema: int | None
+    target_schema: int | None
     file_count: int
     missing: list[str]
     conflicts: list[str]
@@ -61,6 +64,7 @@ class StagedRestore:
     preview: Preview
     manifest: Manifest
     destination: dict[str, str]
+    candidate: dict[str, str]
     expires: float
 
 
@@ -73,7 +77,7 @@ def inventory(root: Path, *, staged: bool = False) -> dict[str, str]:
     return {name: digest(root / name) for name in media_files(root, limit_size=False, staged=staged)}
 
 
-def validate_stage(stage: Path, manifest: Manifest):
+def validate_stage(stage: Path, manifest: Manifest, candidate: dict[str, str]):
     components = list(stage.iterdir())
     if {path.name for path in components} != set(REPLACEMENTS[manifest.mode]):
         raise InvalidBackup()
@@ -90,7 +94,7 @@ def validate_stage(stage: Path, manifest: Manifest):
         if not database.is_file() or database.stat().st_nlink != 1:
             raise InvalidBackup()
         payload["collection.db"] = digest(database)
-    if payload != {entry.path: entry.sha256 for entry in manifest.files}:
+    if payload != candidate:
         raise InvalidBackup()
 
 
@@ -101,7 +105,7 @@ def compare(manifest: Manifest, stage: Path, root: Path, current: dict[str, str]
         if manifest.references:
             raise InvalidBackup()
     else:
-        references = read_references(stage / "collection.db", validate=True)
+        references = read_references(stage / "collection.db", validate=True, version=manifest.database_schema_version)
         if references != manifest.references.keys():
             raise InvalidBackup()
         if any(value is not None and not re.fullmatch("[0-9a-f]{64}", value)
@@ -119,6 +123,8 @@ def compare(manifest: Manifest, stage: Path, root: Path, current: dict[str, str]
         removed = sorted(current.keys() - incoming.keys())
         conflicts = [name for name in current.keys() & incoming.keys() if current[name] != incoming[name]]
     return Preview(token=uuid4().hex, mode=manifest.mode, created_at=manifest.created_at,
+                   source_schema=manifest.database_schema_version,
+                   target_schema=None if manifest.mode == "media" else SCHEMA_VERSION,
                    app_version=manifest.app_version, file_count=len(incoming),
                    size_bytes=sum(entry.size for entry in manifest.files),
                    missing=sorted(references - final.keys()), conflicts=sorted(conflicts), removed=removed)
@@ -237,7 +243,15 @@ class Backups:
                 destination = self.destination()
                 current = {name: value for name, value in destination.items() if name != "collection.db"}
                 preview = compare(manifest, self.stage, self.root, current)
-            self.restore = StagedRestore(preview, manifest, destination, monotonic() + EXPIRY_SECONDS)
+            candidate = {entry.path: entry.sha256 for entry in manifest.files}
+            if manifest.database_schema_version == 1:
+                database = self.stage / "collection.db"
+                require_space(self.work, 3 * database.stat().st_size)
+                normalize_upgrade(database, from_one=True)
+                if read_references(database, validate=True) != manifest.references.keys():
+                    raise InvalidBackup()
+                candidate["collection.db"] = digest(database)
+            self.restore = StagedRestore(preview, manifest, destination, candidate, monotonic() + EXPIRY_SECONDS)
             return preview
         finally:
             if self.restore is None:
@@ -288,7 +302,11 @@ class Backups:
             if self.destination() != restore.destination:
                 self.cancel(token)
                 raise ConflictError("Collection changed. Preview the backup again.", code="preview_stale")
-            validate_stage(self.stage, restore.manifest)
+            try:
+                validate_stage(self.stage, restore.manifest, restore.candidate)
+            except InvalidBackup:
+                self.cancel(token)
+                raise
             checkpoint_bytes = sum((self.root / name).stat().st_size for name in restore.destination)
             require_space(self.work, checkpoint_bytes)
             try:

@@ -57,7 +57,11 @@ from .ownership import (
     CopyPhoto,
 )
 
+from .tracker import SavedSearch, WantedEntry
+
 __all__ = [
+    "SavedSearch",
+    "WantedEntry",
     "Article",
     "CustomPage",
     "ItemLayout",

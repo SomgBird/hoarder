@@ -224,7 +224,7 @@ def remove_unused_images(session: Session, paths: Iterable[str | None]) -> None:
         _log_cleanup_failure("check", error)
 
 
-def migrate_icons(session: Session) -> None:
+def migrate_icons(session: Session, *, staged_media: Path | None = None) -> None:
     """Move legacy icons out of covers without removing files used as covers."""
     migrated: dict[str, str] = {}
     try:
@@ -233,16 +233,21 @@ def migrate_icons(session: Session) -> None:
             source = _image_location(previous)
             if source is None:
                 continue
+            if staged_media:
+                source = staged_media / "covers" / source.name
             if previous not in migrated:
                 if not source.is_file():
                     logger.warning("Could not migrate missing icon %s", source.name)
                     continue
-                migrated[previous] = _store_image(item.id, source.read_bytes(), source.suffix, ICONS_DIR, ICONS_URL_PREFIX)
+                migrated[previous] = _store_image(item.id, source.read_bytes(), source.suffix,
+                                                  staged_media / "icons" if staged_media else ICONS_DIR, ICONS_URL_PREFIX)
             item.icon_image_path = migrated[previous]
             session.add(item)
         session.commit()
     except Exception:
         session.rollback()
-        remove_unused_images(session, migrated.values())
+        if not staged_media:
+            remove_unused_images(session, migrated.values())
         raise
-    remove_unused_images(session, migrated)
+    if not staged_media:
+        remove_unused_images(session, migrated)

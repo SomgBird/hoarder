@@ -34,6 +34,21 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
       <p>Changing the selection does not change the page currently open in Explorer.</p>
     </>, related: ["filters", "explorer", "new-item"],
   },
+  tracker: {
+    introduction: "Keep a wanted list and check marketplace searches for an item, even when you already own a copy.",
+    content: <>
+      <h2>Track an edition</h2>
+      <p>Find an existing title, select its catalog number and choose <strong>Add to wanted</strong>.
+        Select the title in your wanted list to open its item page.</p>
+      <p>Choose <strong>Add search</strong>. Give the search a name and paste the full HTTP or HTTPS address
+        from your browser. Leave out passwords and private details. Full and database backups include these links.</p>
+      <h2>Check a search</h2>
+      <p><strong>Open search</strong> opens a new tab. After reviewing the results, choose <strong>Mark checked</strong>.
+        Times appear in local time. Unchecked searches come first, then the oldest checks for each item.</p>
+      <p>Editing the address clears the check time after confirmation. Removing an item from wanted deletes its searches.
+        Your catalog record and copies stay in place.</p>
+    </>, related: ["collection", "copies", "backup"],
+  },
   backup: {
     introduction: "Use Collection → Backup and restore to move your collection or recover an earlier copy.",
     content: <>

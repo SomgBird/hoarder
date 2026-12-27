@@ -64,7 +64,8 @@ class CustomPageTests(unittest.TestCase):
         engine = create_engine(f"sqlite:///{self.path}")
         try:
             SQLModel.metadata.create_all(engine, tables=[table for table in SQLModel.metadata.sorted_tables
-                                                       if not table.name.startswith("custom_page")])
+                                                       if table.name not in {"wanted_entry", "saved_search"}
+                                                       and not table.name.startswith("custom_page")])
             with Session(engine) as session:
                 franchise = Franchise(name="Shared franchise")
                 item = Item(item_type=ItemType(name="book"), titles=[Title(title_text="Old book")],

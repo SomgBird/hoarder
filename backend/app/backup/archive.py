@@ -217,7 +217,7 @@ def unpack(source: Path, stage: Path) -> Manifest:
             check_paths(paths)
             has_db = manifest.mode != "media"
             if (set(names) != {*paths, "manifest.json"} or ("collection.db" in paths) != has_db
-                    or manifest.database_schema_version != (SCHEMA_VERSION if has_db else None)
+                    or manifest.database_schema_version not in ((1, SCHEMA_VERSION) if has_db else (None,))
                     or (manifest.mode == "database" and len(paths) != 1)):
                 raise InvalidBackup()
             check_limits(sum(member.size for member in manifest.files), len(paths))

@@ -1,4 +1,4 @@
-"""A pending marker always means roll back. Renaming it to last.json commits."""
+"""A pending marker means roll back. Renaming it to the operation receipt commits."""
 import json
 import logging
 import os
@@ -7,6 +7,7 @@ import shutil
 from uuid import uuid4
 
 from app.backup.archive import Mode, digest
+from app.backup.database import read_references
 from app.errors import ConflictError
 from app.storage import CollectionAccess, ensure_media
 
@@ -100,7 +101,7 @@ def recover(root: Path):
         if has_live:
             move(live, staged)
         move(previous, live)
-    move(pending, work / "failed.json")
+    move(pending, work / ("upgrade-failed.json" if receipt.get("upgrade") else "failed.json"))
 
 
 def prepare_storage(root: Path):
@@ -111,13 +112,14 @@ def prepare_storage(root: Path):
     work.mkdir(mode=0o700, exist_ok=True)
     sync_directory(root)
     recover(root)
-    for directory in ("stage", "export", "previous", "displaced"):
+    for directory in ("stage", "export", "previous", "displaced", "retaining"):
         discard(work / directory)
     (work / "preparing.json").unlink(missing_ok=True)
     (work / "upload.zip").unlink(missing_ok=True)
 
 
-def install(root: Path, access: CollectionAccess, token: str, mode: Mode, *, destination: dict[str, str]):
+def install(root: Path, access: CollectionAccess, token: str, mode: Mode, *,
+            destination: dict[str, str], upgrade: bool = False):
     work = root / WORKSPACE
     pending = work / "pending.json"
     stage = work / "stage"
@@ -128,8 +130,19 @@ def install(root: Path, access: CollectionAccess, token: str, mode: Mode, *, des
         discard(displaced)
         displaced.mkdir()
         checkpoint(root, destination)
+        if upgrade:
+            # Retain an independent verified generation across startup cleanup and later restores.
+            retained = work / "retaining"
+            shutil.copytree(work / "previous", retained)
+            if any(digest(retained / name) != value for name, value in destination.items()):
+                raise OSError("Could not verify the pre-upgrade copy")
+            sync_tree(retained)
+            move(retained, work / f"before-upgrade-{token}")
         with marker_path.open("w") as marker:
-            json.dump({"token": token, "mode": mode}, marker)
+            receipt = {"token": token, "mode": mode}
+            if upgrade:
+                receipt["upgrade"] = True
+            json.dump(receipt, marker)
             marker.flush()
             os.fsync(marker.fileno())
     except OSError as error:
@@ -144,7 +157,9 @@ def install(root: Path, access: CollectionAccess, token: str, mode: Mode, *, des
         for name in REPLACEMENTS[mode]:
             move(root / name, displaced / name)
             move(stage / name, root / name)
-        pending.replace(work / "last.json")
+        if upgrade:
+            read_references(root / "collection.db", validate=True)
+        pending.replace(work / ("upgrade.json" if upgrade else "last.json"))
         access.generation = uuid4().hex
         sync_directory(work)
     except BaseException:

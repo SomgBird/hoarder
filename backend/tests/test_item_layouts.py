@@ -82,7 +82,8 @@ class ItemLayoutTests(unittest.TestCase):
         engine = create_engine(f"sqlite:///{self.path}")
         try:
             SQLModel.metadata.create_all(engine, tables=[table for table in SQLModel.metadata.sorted_tables
-                                                       if not table.name.startswith("item_layout")])
+                                                       if table.name not in {"wanted_entry", "saved_search"}
+                                                       and not table.name.startswith("item_layout")])
             with Session(engine) as session:
                 item = Item(item_type=ItemType(name="book"), titles=[Title(title_text="Old book")],
                             is_owned=None, description="Old description", cover_image_path="/media/covers/legacy.png")

@@ -1,13 +1,13 @@
 # Hoarder alpha roadmap
 
-**Next up** — [Alpha 0.2 wanted tracking](PLAN.md) · [Detailed release guide](docs/specs/ALPHA_0_2.md) · [Database and migration](docs/specs/CATALOG_DATABASE.md)
+**Next up** — [Alpha 0.2 catalog foundation](PLAN.md) · [Detailed release guide](docs/specs/ALPHA_0_2.md) · [Database and migration](docs/specs/CATALOG_DATABASE.md)
 
 ## Release sequence
 
 | Release | Collector outcome | Status |
 | --- | --- | --- |
 | [0.1](#alpha-01--backup-and-restore) | Move a collection to another installation using one backup file | [Verified](docs/releases/alpha-0.1/README.md) |
-| [0.2](#alpha-02--wanted-tracking-catalog-upgrade-shopping-and-barcode-printing) | Track wanted editions, compare copies, shop and print barcodes | Planned |
+| [0.2](#alpha-02--wanted-tracking-catalog-upgrade-shopping-and-barcode-printing) | Track wanted editions, compare copies, shop and print barcodes | In progress |
 | [0.3](#alpha-03--notification-center) | Review reminders and mute them for individual items | Proposed |
 | [0.4](#alpha-04--saved-shelves-incoming-links-block-templates-and-page-themes) | Save shelves, follow incoming links and reuse page designs | Proposed |
 | [0.5](#alpha-05--barcode-scanning-and-duplicate-hints) | Scan a code and choose between a new copy and a distinct edition | Proposed |
@@ -35,13 +35,15 @@ The owner prioritized wanted tracking before scanning and a dedicated Notificati
 
 ### Wanted list and shopping
 
-- [ ] Add and remove wanted items independently of ownership.
-- [ ] Save named searches in Tracker and update **Last checked** for each search.
+[Tracker and schema 2 verification](docs/releases/alpha-0.2/TRACKER.md)
+
+- [x] Add and remove wanted items independently of ownership.
+- [x] Save named searches in Tracker and update **Last checked** for each search.
 - [ ] Open one search or a group from Shopping List, with a fallback for blocked popups.
 
 ### Catalog upgrade
 
-- [ ] Upgrade existing collections and restore Alpha 0.1 backups without changing item or copy numbers.
+- [x] Upgrade existing collections and restore Alpha 0.1 backups without changing item or copy numbers.
 - [ ] Record [edition details](docs/specs/ALPHA_0_2.md#what-to-record-for-each-format) and compare expected contents with each copy.
 - [ ] Support [game platforms and formats](docs/specs/ALPHA_0_2.md#game-platform-and-format-matrix), including custom and unknown values.
 - [ ] Catalog consoles and accessories with compatibility, serial numbers and service history.

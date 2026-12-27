@@ -1,6 +1,6 @@
 # Alpha 0.2 catalog database and migration
 
-**Status — Proposed, 2026-12-28.** This is a design for the [Alpha 0.2 milestone](../../ROADMAP.md#alpha-02--wanted-tracking-catalog-upgrade-shopping-and-barcode-printing). The [media inventory](ALPHA_0_2.md#what-to-record-for-each-format), [game matrix](ALPHA_0_2.md#game-platform-and-format-matrix) and [hardware examples](ALPHA_0_2.md#consoles-handhelds-and-accessories) define the collector-facing fields. The [active task](../../PLAN.md) remains wanted tracking. No table or migration below has shipped.
+**Status — In progress, 2026-12-28.** This is a design for the [Alpha 0.2 milestone](../../ROADMAP.md#alpha-02--wanted-tracking-catalog-upgrade-shopping-and-barcode-printing). The [media inventory](ALPHA_0_2.md#what-to-record-for-each-format), [game matrix](ALPHA_0_2.md#game-platform-and-format-matrix) and [hardware examples](ALPHA_0_2.md#consoles-handhelds-and-accessories) define the collector-facing fields. See [Tracker and schema 2 verification](../releases/alpha-0.2/TRACKER.md). Schema 3 remains proposed in the [active task](../../PLAN.md).
 
 **Owner requirements** — Plan a database upgrade covering the current media and their combinations, including a GBA cartridge, consoles and related items. Retain wanted tracking before scanning, named marketplace searches, shopping and barcode printing.
 
@@ -232,4 +232,4 @@ These are acceptance criteria for implementation. Run them only in disposable `H
 | Transactions and failure recovery | Interrupt before/after checkpoint, at each rename, during rollback and after commit. Test low space, locks on Windows, permission failure, concurrent save, stale preview, lost confirmation, same-token retry and stale client. Recover the entire old or committed new generation. |
 | UI and release | Verify keyboard, Help, Cancel, retry, preview, themes, print output, 1200 px and 390 px. Run backend tests, frontend tests, lint, build, generated type comparison and restart walkthrough. Record exact commands, versions, failures and skips per the [release template](../development/RELEASE_TEMPLATE.md). |
 
-**First implementation deliverable** — Preserve the v1 template and disposable fixtures before any schema edit. Prove that a schema 1 collection can become a schema 2 collection with an empty wanted list, then restore it from a v1 archive and replay an old copy request. The catalog step builds on that migration path.
+**Next implementation deliverable** — Freeze schema 2 and its Tracker fixtures before editing metadata for the catalog step. Keep both the schema 1 and schema 2 restore paths covered.

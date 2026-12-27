@@ -74,7 +74,8 @@ class ArticleTests(unittest.TestCase):
 
     def test_collection_with_item_and_copy_gains_articles_on_startup(self):
         engine = create_engine(f"sqlite:///{self.path}")
-        tables = [table for table in SQLModel.metadata.sorted_tables if not table.name.startswith("article")]
+        tables = [table for table in SQLModel.metadata.sorted_tables if table.name not in {"wanted_entry", "saved_search"}
+                  and not table.name.startswith("article")]
         SQLModel.metadata.create_all(engine, tables=tables)
         with Session(engine) as session:
             item = Item(item_type=ItemType(name="book"), titles=[Title(title_text="Existing book")],
@@ -260,6 +261,9 @@ class ArticleTests(unittest.TestCase):
 
         # Reproduce the 0.6 schema, which has the same article and copy tables.
         with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("PRAGMA user_version=0")
+            db.execute("DROP TABLE saved_search")
+            db.execute("DROP TABLE wanted_entry")
             db.execute(f"DROP TABLE {ArticleGalleryEntry.__tablename__}")
         address = f"/articles/{saved['id']}"
         with open_collection(self.path) as client:

@@ -1,0 +1,24 @@
+{
+  "draft": {
+    "notes": "Boxed",
+    "request_id": "10000000-0000-4000-8000-000000000001"
+  },
+  "multipart": {
+    "descriptions": [
+      "Front"
+    ],
+    "request_id": "20000000-0000-4000-8000-000000000002"
+  },
+  "photo": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEklEQVR4nGNkYPjPwMDAxAAGAAsfAQMU4wsAAAAAAElFTkSuQmCC",
+  "receipts": [
+    [
+      "c65bea4b9617a045965958661b814c840f3f31fed0c49c950564a8b5f5892270"
+    ],
+    [
+      "b265576acf6453b406a3911edee8731c29656ba883276a284843f1d8f2983119"
+    ],
+    [
+      "8b21753089021f1db96e29ab16346e174fb77e13bb7e594b8b7cc26b66331182"
+    ]
+  ]
+}

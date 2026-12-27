@@ -76,7 +76,9 @@ export const navigation: readonly NavEntry[] = [
     ),
   },
   {
+    path: "/tracker",
     label: "Tracker",
+    Component: lazy(() => import("@pages/Tracker/Tracker")),
     icon: <ComputerFind variant="32x32_4" />,
   },
   {

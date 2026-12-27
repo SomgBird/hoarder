@@ -10,8 +10,10 @@ from sqlmodel import Session
 
 from app.backup.recovery import prepare_storage
 from app.config import DATA_DIR, DB_PATH
-from app.storage import ensure_media, own_collection
-from app.database import create_db_and_tables, engine
+from app.storage import CollectionAccess, ensure_media, own_collection
+from app.database import engine
+from app.backup.service import Backups
+from app.backup.upgrade import initialize
 from app.db.seed import seed_builtin, seed_examples
 
 
@@ -36,7 +38,7 @@ def seed(args) -> None:
         DB_PATH.unlink()
         print(f"removed {DB_PATH}")
 
-    create_db_and_tables()
+    initialize(Backups(DATA_DIR, engine, CollectionAccess()))
     with Session(engine) as session:
         seed_builtin(session)
         print("builtin data ready")

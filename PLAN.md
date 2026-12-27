@@ -2,30 +2,28 @@
 
 Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-alpha` on this branch. See the [release evidence](docs/releases/alpha-0.1/README.md), [backup specification](docs/specs/BACKUP_RESTORE.md) and [pre-alpha history](docs/history/PRE_ALPHA_PLAN.md). Follow the [agent workflow](docs/development/WORKFLOW.md) and [alpha roadmap](ROADMAP.md).
 
-## Active task — Alpha 0.2 wanted tracking
+## Active task — Alpha 0.2 catalog foundation
 
-- **Status:** Planned.
-- **Owner requirements** — Prioritize wanted tracking ahead of scanning. Keep a persistent wanted list and named marketplace searches with a check time. [Alpha 0.2](ROADMAP.md#alpha-02--wanted-tracking-catalog-upgrade-shopping-and-barcode-printing) also covers the database upgrade for media, platform combinations and consoles, shopping and barcode printing.
-- **Collector action:** Add two existing items to the wanted list, save named searches, open one search and mark it checked. Remove a wanted entry when it is no longer needed.
-- **After reopening:** Tracker shows the same wanted items, search names and destinations, and last-checked times. Existing ownership and copies are unchanged. Full and database-only backups carry the tracking data.
-- **Existing support:** Stable [item identities and CRUD](backend/app/routers/items.py), collection-backed [SQLite snapshots and restore](backend/app/backup/service.py), and [navigation](frontend/src/config/navigation.tsx) with Tracker and Shopping List labels.
-- **First missing piece** — Preserve the schema 1 template and disposable restore fixtures before changing SQLModel metadata. The [current backup validator](backend/app/backup/database.py) recognizes only the current schema.
-- **Proposed scope** — Build [schema 2 and Tracker](docs/specs/CATALOG_DATABASE.md#schema-2--wanted-entries) first. Then use [schema 3](docs/specs/CATALOG_DATABASE.md#relational-model) for the [GBA and console walkthrough](docs/specs/ALPHA_0_2.md#worked-example--game-boy-advance) and other catalog details. Shopping List, bulk opening and printing stay in 0.2. Marketplace automation, scanning and [Notification Center](ROADMAP.md#alpha-03--notification-center) come later.
+- **Status** — Planned. [Tracker and schema 2](docs/releases/alpha-0.2/TRACKER.md) are implemented on this branch. The [release](ROADMAP.md#alpha-02--wanted-tracking-catalog-upgrade-shopping-and-barcode-printing) remains in progress.
+- **Owner requirements** — Cover media and platform combinations, including Game Boy Advance cartridges and consoles. Keep wanted tracking ahead of scanning. Shopping and barcode printing stay in 0.2.
+- **Collector action** — Describe one [GBA edition](docs/specs/ALPHA_0_2.md#worked-example--game-boy-advance), compare loose and boxed copies with expected contents and record a compatible handheld.
+- **After reopening** — Explorer shows the edition, expected contents, distinct inventories and compatible model at their original addresses. The edition’s wanted searches and check times survive restart and restore.
+- **Existing support** — [Item and copy routes](backend/app/routers/items.py), [Tracker](frontend/src/pages/Tracker/Tracker.tsx), [staged upgrades](backend/app/backup/upgrade.py) and [versioned archive validation](backend/app/backup/database.py). Existing games have a primary platform and format.
+- **First missing piece** — Preserve the exact schema 2 template and disposable full and database backups with wanted entries before changing SQLModel metadata.
+- **Proposed scope** — Follow the [schema 3 model](docs/specs/CATALOG_DATABASE.md#relational-model) and [example records](docs/specs/CATALOG_DATABASE.md#example-records). Prove the GBA case before adding the remaining media forms, Shopping List or printing.
 
 ## Implementation slices
 
-1. Follow the [migration and recovery proposal](docs/specs/CATALOG_DATABASE.md#migration-and-recovery). Cover startup, CLI, preview, confirmation and rollback with v1 fixtures. Implement wanted entries and saved searches in schema 2, then CRUD, routers and generated types. Keep old copy retries valid.
-2. Connect Tracker using generated API types. Provide add/remove, named search editing, opening and **Mark checked**, with empty states, retry, contextual Help and keyboard access. Proposed defaults are HTTP(S) links, a timestamp per saved search, UTC persistence and local display. Show **Never checked** for unset times and sort those first when ordering by oldest check.
-3. Reopen two wanted items with multiple searches after a restart and on a restored disposable collection. Verify keyboard use at 1200 px and 390 px before expanding the remaining 0.2 slices.
+1. Freeze schema 2. Extend the [migration path](docs/specs/CATALOG_DATABASE.md#migration-and-recovery) for schema 3. Preserve both schema 1 and 2 archive support and pin copy retry encodings.
+2. Implement edition components, per-copy inventory and compatible hardware through CRUD, API and generated types. Connect Page Editor, Copy Editor, shared preview and read-only Explorer.
+3. Reopen the edition, two copies and handheld after restart and restore. Record the checks alongside the [Tracker evidence](docs/releases/alpha-0.2/TRACKER.md).
 
 ## Acceptance checks
 
-- [ ] Two existing items can be added and removed independently of ownership. Repeat requests preserve one entry per item.
-- [ ] Multiple named searches can be saved, edited and opened. Marking one checked records its time and leaves the other search untouched.
-- [ ] Restart preserves wanted data and item addresses. Full and database-only restore preserve tracking fields. An Alpha 0.1 archive restores with an empty wanted list.
-- [ ] Cancelling or interrupting a staged upgrade leaves the original collection recoverable. Reject tampered inputs. Media-only restore leaves the DB untouched. Replay an old copy submission without allocating a second number.
-- [ ] Keyboard, contextual Help, empty/error states and desktop/narrow layouts pass.
-- [ ] Applicable automated checks and the disposable walkthrough are recorded in Alpha 0.2 release evidence.
+- [ ] Compare a loose cartridge and a boxed set against one edition with cartridge, box and manual. Preserve unknown values.
+- [ ] Reopen the compatible model and its separate unit without changing game ownership. Keep private serials out of lists.
+- [ ] Preserve old item and copy addresses, submissions, searches, links, layouts, media and unknowns across upgrade, interruption and all backup scopes.
+- [ ] Exercise Save, Cancel, retry, keyboard, Help and both 1200 px and 390 px layouts. Record applicable automated checks.
 
 ## Decisions and invariants
 
@@ -39,8 +37,9 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 
 | Field | Checkpoint |
 | --- | --- |
-| Date, branch, revision | 2026-12-28 on `hoarder-alpha-0.2`. This planning commit builds on `b4610cb`. The earlier `1254fc8` changed VERSION only. SQLite is still at 1. |
-| Outcome/tree | The roadmap checklist and active plan link to the new [Alpha 0.2 guide](docs/specs/ALPHA_0_2.md) and [catalog database spec](docs/specs/CATALOG_DATABASE.md). Documentation only, committed locally. No application, VERSION or collection changes. |
-| Checks and evidence | Documentation only. Seed comparison passed for all 20 type/format pairs, three types without seeded formats and 90 platform/format pairs. Local links, fragments, table columns and `git diff --check` passed. Product tests and walkthroughs were not run. [Alpha 0.1 restore results](docs/releases/alpha-0.1/README.md) are historical. |
-| Open issues | Schema 2/3 and their migrations are proposals. The prior React95 desktop/narrow checks remain open after a Chrome stall. Closing the restore tab can lose its pending token. See [navigation and manual create retry findings](docs/development/CODE_REVIEW.md#remaining-findings). |
-| Next action | Capture the schema 1 SQLite template, disposable full/database archives and copy-retry fixtures from `b4610cb` before touching models. |
+| Date, branch, revision | 2026-12-28 on `hoarder-alpha-0.2` with the Tracker commit based on `6877232`. |
+| Outcome/tree | This commit includes Tracker, schema 2, restore and recovery changes, generated API types, regression fixtures, tests and documentation. No publication, VERSION change or owner collection access. |
+| Decisions | HTTP(S) destinations without login details. Normalize SQLite Tracker times to UTC at the column boundary for both launcher and test environments. Display local time. Never checked sorts first within each item. Destination changes require review and reset the check. Upgrade copies persist under [collection storage](backend/README.md#upgrading-a-collection). |
+| Checks and evidence | See [Tracker verification](docs/releases/alpha-0.2/TRACKER.md) for the suites, original archives, copy replay, disposable browser restart and [launcher timezone fix](docs/releases/alpha-0.2/TRACKER.md#launcher-timezone-regression). |
+| Open issues | Windows locked-file verification and alternate-theme visual review remain open for 0.2. Closing the restore tab can lose its pending token. See [navigation and manual create retry findings](docs/development/CODE_REVIEW.md#remaining-findings). |
+| Next action | Capture the schema 2 template and both DB-bearing archives with two tracked items before editing models. |

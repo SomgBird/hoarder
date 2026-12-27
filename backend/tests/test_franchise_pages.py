@@ -39,7 +39,8 @@ class FranchisePageTests(unittest.TestCase):
     def test_upgrade_keeps_reference_and_reads_current_members(self):
         engine = create_engine(f"sqlite:///{self.path}")
         try:
-            old_tables = [table for table in SQLModel.metadata.sorted_tables if table is not FranchisePage.__table__]
+            old_tables = [table for table in SQLModel.metadata.sorted_tables if table is not FranchisePage.__table__
+                          and table.name not in {"wanted_entry", "saved_search"}]
             SQLModel.metadata.create_all(engine, tables=old_tables)
             with Session(engine) as session:
                 franchise = Franchise(name="Harbor Routes", description="Reference description")

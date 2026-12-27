@@ -98,7 +98,7 @@ def display_title_column():
     return func.coalesce(in_selected_language, any_language, "Untitled").label("title")
 
 
-def _list_query():
+def item_list_query():
     type_name = (
         select(ItemType.name).where(ItemType.id == Item.item_type_id).scalar_subquery()
     )
@@ -119,7 +119,7 @@ def _list_query():
 
 
 def get_item_list_entry(session: Session, item_id: int) -> ItemListEntryRead:
-    row = session.exec(_list_query().where(Item.id == item_id)).first()
+    row = session.exec(item_list_query().where(Item.id == item_id)).first()
     if row is None:
         raise NotFoundError("item", item_id)
     return ItemListEntryRead(**row._mapping)
@@ -137,7 +137,7 @@ def get_item_list(
     date_added_from: date | None = None,
     date_added_to: date | None = None,
 ) -> Page[ItemListEntryRead]:
-    query = _list_query()
+    query = item_list_query()
     count_query = select(func.count()).select_from(Item)
     filters = []
     if item_type is not None:
