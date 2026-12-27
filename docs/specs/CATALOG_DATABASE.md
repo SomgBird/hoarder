@@ -29,8 +29,8 @@ item ── 0..1 wanted_entry ── 0..* saved_search
   ├── 0..1 edition
   ├── 0..* platform_support ── 1 game_platform
   ├── 0..* item_relation ── 1 other item
-  ├── 0..* component ─────┐
-  └── 0..* owned_copy ───┴── 0..* copy_component
+  ├── 0..* component
+  └── 0..* owned_copy ────── 0..* copy_component ── 0..1 component
 
 item, component, owned_copy or copy_component
   ├── 0..* catalog_identifier ── 1 catalog_source
@@ -38,6 +38,23 @@ item, component, owned_copy or copy_component
 ```
 
 The diagram describes new writes. Tolerate old rows with missing optional details. A source can support multiple values. A single supplied part can be recorded without creating another item.
+
+### Field ownership
+
+**Proposed schema 3 rules** — Ask whether the fact describes the release as supplied or the particular object or license in hand. Then choose the whole or one part. A wanted item can hold the complete specification without any copies. Show shared facts by reference. A new copy starts unchecked even if every other copy matches the specification.
+
+| Field family | Item or expected component | Copy or its inventory line |
+| --- | --- | --- |
+| Identity and production | Edition, catalog printing, market, model, factory color, retail barcode, part code, published run size | Number within the run, unit serial, lot, assembly date, observed printing key, mold stamp, matrix or differing label |
+| Books, films and games | Expected volumes and media, pagination, cut, tracks, region, shipped build and required downloads | Mixed printings, annotations, substituted disc, actual playback, reader report, installed patch or measured file |
+| Sets and collectibles | Advertised count, expected parts and spares, nominal scale, dimensions, finish, kit instructions | Count seen, extras, measured size, print settings used, assembly, paint, modifications or damage |
+| Hardware and cartridges | Model revision, design specifications, compatibility, required firmware, intended battery function | Board and chip markings, panel position, actual firmware, replaced shell, battery condition, dated tests and service |
+| Digital access | Provider, store product ID, offered license terms, supported devices and offline capabilities | Acquired entitlement, redemption, access dates, expiry and observed offline access |
+| Money and storage | Printed cover price and currency, advertised storage capacity | Price paid and currency, seller, acquisition date, shelf location and measured capacity |
+
+Copy-specific means independently recorded. Two copies may share a lot, matrix, serial transcription or price. Only the internal copy number identifies the copy across the collection. Never merge or reject copies on these values. A product code called a “serial” by a platform can identify a shared release. Classify it by what it identifies.
+
+Validate the owner of each field on save and staged restore, including identifier schemes. For mixed kinds such as `game_build` and `machine`, split the advertised and observed fields into separate records. Reject installed versions, personal data and inspection results on shared owners. Keep the original evidence on its copy when explicitly accepting a corroborated release fact. Copy only the selected public fields and a source description free of private notes. Editing the specification changes the comparison for all copies without rewriting their observations.
 
 ### Keys and values
 
@@ -63,12 +80,12 @@ Deleting the item cascades to its wanted entry. Removing the entry also removes 
 | --- | --- | --- |
 | `edition` | `item_id INTEGER PK FK → item.id`, `edition_label?`, `series?`, `volume_label?`, `printing?`, `variant?`, `packaging?`, `release_label?`, `release_precision?`, `source_id?` | Optional descriptive text. Keep exact release dates on `item`. An edition label or packaging change never renumbers a record. |
 | `component` | `id UUID PK`, `item_id FK → item`, `position INTEGER`, `kind TEXT`, `label TEXT`, `medium TEXT?`, `role TEXT?`, `quantity INTEGER?`, `optional BOOLEAN`, `source_id?`, UQ `(item_id,id)` and `(item_id,position)` | One expected content line, such as “disc 2”, “red road ×15”, “map” or “volume II”. A mixed set can contain several media. Use separate rows for components needing distinct evidence. |
-| `copy_component` | `item_id`, `copy_id`, `component_id`, `quantity_seen INTEGER?`, `state TEXT`, `notes TEXT?`, `source_id?`, PK `(item_id,copy_id,component_id)` | One inventory comparison per copy and component. States include unknown, present, missing, partial, substituted and extra. Index `(item_id,component_id)`. |
+| `copy_component` | `id UUID PK`, `item_id`, `copy_id`, `component_id?`, `extra_label?`, `quantity_seen INTEGER?`, `state TEXT`, `notes TEXT?`, `source_id?`, UQ `(item_id,copy_id,id)` and `(item_id,copy_id,component_id)` | One comparison per expected component per copy, plus individually labeled extras. States include unknown, present, missing, partial, substituted and extra. Index `(item_id,component_id)`. |
 
 Add a unique index on the existing `owned_copy(item_id,id)` to support a composite FK without changing the copy PK. Reference `owned_copy(item_id,id)` and `component(item_id,id)` from the matching pairs on `copy_component`. Reject a copy of one game paired with another game’s manual. Also validate ownership in CRUD for a useful error.
 
 - No inventory row means unchecked. A missing part requires a seen count of zero. A present part may have an unknown count. Positive known counts below the expected quantity are partial. A substitute is explicitly indicated even if quantities match. Avoid marking a whole box complete when required contents are unchecked. Leave the collector’s condition grade independent.
-- Use a separate optional component with unknown expected quantity for an unlisted extra. Other copies acquire no assertion about that extra. A spare line can be excluded from completeness calculations. A separately collected release can have an `item_relation`. Neither creates an owned copy automatically.
+- For an unlisted extra require state `extra`, a nonblank `extra_label`, NULL `component_id` and positive or unknown count. SQLite permits multiple such lines per copy. All other states require a component and NULL extra label. Keep extras out of shared contents and completeness calculations. A publisher-listed optional spare remains an expected component. A separately collected release can have an `item_relation`. Neither creates an owned copy automatically.
 - Reorder by UUID with collision-safe position updates in one transaction. Preserve component IDs across edits. Show affected copies before deleting a referenced component and require explicit removal or reassignment of observations. A normal change of format or platform never deletes contents.
 
 ### Schema 3 — Hardware and relationships
@@ -88,19 +105,19 @@ Reject self-links, duplicate edges with the same endpoints, kind and optional co
 | Table | Columns and constraints |
 | --- | --- |
 | `catalog_source` | `id UUID PK`, `item_id FK → item`, `method TEXT`, `locator TEXT?`, `observed_at UTC?`, `tool TEXT?`, `tool_version TEXT?`, `note TEXT?`, UQ `(item_id,id)` |
-| `catalog_identifier` | `id UUID PK`, `item_id FK → item`, `component_id?`, `copy_id?`, `scheme TEXT`, `value TEXT`, `location TEXT?`, `source_id`. Index `(scheme,value)` without uniqueness. |
-| `detail_record` | `id UUID PK`, `item_id FK → item`, `component_id?`, `copy_id?`, `kind TEXT`, `schema_rev INTEGER`, `data_json TEXT`, `source_id`, `status TEXT`, `recorded_at UTC`. Index `(item_id,kind,status)` and `(copy_id,kind)`. |
+| `catalog_identifier` | `id UUID PK`, `item_id FK → item`, `component_id?`, `copy_id?`, `inventory_id?`, `scheme TEXT`, `value TEXT`, `location TEXT?`, `source_id`. Index `(scheme,value)` without uniqueness. |
+| `detail_record` | `id UUID PK`, `item_id FK → item`, `component_id?`, `copy_id?`, `inventory_id?`, `kind TEXT`, `schema_rev INTEGER`, `data_json TEXT`, `source_id`, `status TEXT`, `recorded_at UTC`. Index `(item_id,kind,status)` and `(copy_id,kind)`. |
 
 Apply the same owner rules to identifiers and detail records.
 
-| `copy_id` | `component_id` | Owner and example |
-| --- | --- | --- |
-| NULL | NULL | Edition or model, such as a publisher catalog ID |
-| NULL | Set | Expected component, such as the manual part number |
-| Set | NULL | Unit, such as a console serial or acquisition |
-| Set | Set | Audited part of that copy, such as disc 2’s matrix or a cartridge stamp |
+| `copy_id` | `component_id` | `inventory_id` | Owner and example |
+| --- | --- | --- | --- |
+| NULL | NULL | NULL | Edition or model, such as a publisher catalog ID |
+| NULL | Set | NULL | Expected component, such as the manual part number |
+| Set | NULL | NULL | Unit, such as a console serial or acquisition |
+| Set | NULL | Set | Inventory line, such as disc 2’s matrix or a loose extra’s stamp |
 
-Use FKs on `(item_id,copy_id)`, `(item_id,component_id)` and `(item_id,copy_id,component_id)` to the parent pairs and inventory triple above. Each present reference must resolve. All `source_id` links use `(item_id,source_id)` → `catalog_source(item_id,id)`, using `hardware.id` for the hardware owner. Source methods include manual, packaging, publication, catalog, photo, inspection, system, report and test. A source describes where to look, such as “back label” or “publisher listing, page 3”. It owns no media path. Leave image ownership with covers, icons, copy photos and galleries. Do not rely on EXIF surviving [image re-encoding](../../backend/app/media.py).
+Enforce these four combinations with a CHECK. Use composite FKs from `(item_id,copy_id)` to `owned_copy(item_id,id)`, `(item_id,component_id)` to `component(item_id,id)` and `(item_id,copy_id,inventory_id)` to `copy_component(item_id,copy_id,id)`. Resolve the expected part through the inventory line when present. All `source_id` links use `(item_id,source_id)` → `catalog_source(item_id,id)`, using `hardware.id` for the hardware owner. Source methods include manual, packaging, publication, catalog, photo, inspection, system, report and test. A source describes where to look, such as “back label” or “publisher listing, page 3”. It owns no media path. Leave image ownership with covers, icons, copy photos and galleries. Do not rely on EXIF surviving [image re-encoding](../../backend/app/media.py).
 
 - Use existing item barcodes for ISBN-10, ISBN-13, ISSN, UPC-A, UPC-E, EAN-8, EAN-13, Other and custom/untyped retail codes. Use scoped identifiers for volume ISBNs, serial-medium links, DOIs, catalog numbers, product/part IDs, release codes, internal title IDs, board markings, serials, lots, store IDs and matrices. Record scheme, issuing system and exact transcription. Distinguish a game’s four-character code from its retail label. Keep duplicate codes across items, exact matches as hints and serials out of printing. No retroactive barcode reclassification.
 - An observation has one source. Split fields from different sources into different observations. Keep reported, accepted, disputed and superseded values distinguishable. A manual entry can start accepted. A reported value needs review before becoming the displayed edition fact. Retain both observations on disagreement. Apply a promotion by copying selected fields with provenance after confirmation. Never move or share a private copy record with another copy.
@@ -117,7 +134,7 @@ The following are proposed revision 1 field groups. Each row can repeat for dist
 | --- | --- | --- |
 | `release` | Item or component | Market, manufacture country, distributor territory, certification authority and rating, original year, publication label, release channel, run size and region scheme/value. One region or rating per row. |
 | `measurement` | Any | Subject, axis or quantity, value, unit, reference point, includes base/packaging. Nonnegative. Keep nominal scale on existing subtype. |
-| `publication` | Book, issue, volume or insert | Binding, board/cover, trim, paper, printing key, pagination label, plates, series number, cover date, supplement, abridgment, layout, accessibility, modified date. Preserve existing page and issue fields. |
+| `publication` | Book, issue, volume or insert | Binding, board/cover, trim, paper, cover price and currency, printing key, pagination label, plates, series number, cover date, supplement, abridgment, layout, accessibility, modified date. Preserve existing page and issue fields. |
 | `contents` | Publication, compilation or component | Position, title, contributor as credited, first/last page labels, chapter or program number, start time and duration. Support separately identified articles, extras and audiobooks. |
 | `play` | Game or board game | Mode, min/max players, min/max minutes, age, rules revision, mechanics, online requirements, controllers, save method, accessory and dependencies. Ordered ranges with positive player counts. |
 | `print_kit` | Board game or printable component | File revision, sheet count, sheet size, scale percentage, duplex edge, stock, cutting, supplied materials and assembly. Positive scale. |
@@ -131,10 +148,13 @@ The following are proposed revision 1 field groups. Each row can repeat for dist
 | `track` | Program, audiobook or component | Position, type, language/code as given, codec, channels, sample rate, bitrate, duration, commentary, captions, forced, descriptive and default flags. Distinguish subtitle and audio languages. |
 | `digital` | Edition, component or copy | Provider, delivery mode, access model, version, build, OS, architecture, runtime, minimum requirements, offline/network conditions, file/container and bytes. Use identifiers for app, product and package IDs. |
 | `machine` | Hardware item or unit | CPU/GPU, RAM/storage, drive, accepted medium, display, inputs, outputs, radio, connector, power markings, firmware, supported features and accessories. Distinguish advertised from observed. |
-| `inspection` | Copy or its component | Seal, appearance, markings, damage, missing/replaced parts, print/assembly/paint state, location, observed date and comments. Keep the original condition and notes. |
-| `acquisition` | Copy | Date, origin, amount, currency, scale, storage location, entitlement and expiry. Exclude credentials, payment details and activation codes. |
+| `inspection` | Copy or its component | Manufacture country as marked, assembly date, seal, appearance, inscriptions, markings, damage, missing/replaced parts, print/assembly/paint state, observed date and comments. Keep the original condition and notes. |
+| `acquisition` | Copy | Date, origin, amount, currency, scale, storage location. Allow a location even when purchase details are unknown. Exclude payment details. |
+| `entitlement` | Copy or its component | Acquired license, redemption status, access start and expiry. Attach a bundled digital offer to its inventory line. Exclude credentials and activation codes. |
 | `test`, `service` | Copy or its component | Event date, function or work, test setup/model, result (pass, fail, intermittent or untested), symptom, replacement, history and next check. Keep a history of repeated tests. |
 | `file_report` | Copy or its component | Scope (whole file, track, program or chip), measured bytes, digest scheme and value, reported save type, signature text and check outcomes. Preserve tool/version via source. |
+
+The subject column describes applicable media. Apply the [field ownership rules](#field-ownership) within each medium. For example, use `publication` on a copy for its printing key and `video` on a copy for its observed resolution. Keep `inspection`, `acquisition`, `entitlement`, `test`, `service` and `file_report` restricted to the owners listed above.
 
 **Selection rules** — Start with type-specific fields, then add the primary format, any component medium, and compatible platform prompts from the [matrix](ALPHA_0_2.md#game-platform-and-format-matrix). Use reference IDs resolved in this collection. Never guess from a short name, region suffix or matched barcode. Show a generic form for unrecognized values and allow manual selection of a valid component profile. A saved observation outside the current suggestion list remains visible with its original kind. Explicit edits can retain, correct or remove it. Other item types cannot accept a GBA header accidentally.
 
@@ -142,13 +162,13 @@ The following are proposed revision 1 field groups. Each row can repeat for dist
 
 ### Example records
 
-These identifiers are shorthand for fixture IDs. The measurements illustrate the [GBA case study](ALPHA_0_2.md#worked-example--game-boy-advance). The inventories, test history and second copy are hypothetical.
+These identifiers are shorthand for fixture IDs. The measurements illustrate the [GBA case study](ALPHA_0_2.md#worked-example--game-boy-advance). The inventories, test history and second copy are hypothetical. “Copy 7, C” refers to the inventory ID for cartridge C in copy 7.
 
 | Record | Values after saving |
 | --- | --- |
 | Item 42 | `game`, format Cartridge, primary platform Game Boy Advance, wanted, one named search. No platform ID is hard-coded. |
 | Components C, B, M | Item 42, ordered cartridge, box and manual, expected one of each |
-| Copies 7 and 9 | Both reference item 42. Inventory 7 has C=1, B=0, M=0. Inventory 9 has C=1, B=1, M=1. |
+| Copies 7 and 9 | Both reference item 42. Inventory 7 has C=1, B=0, M=0. Inventory 9 has C=1, B=1, M=1 and an extra insert with no expected component. |
 | Label source L and identifier | Item 42, C, product code `AGB-AXVE-USA`, observed on a label and accepted for the edition |
 | Report source R and detail | Item 42, copy 7, C, `game_header` revision 1, game code `AXVE`, software revision 0, complement byte 65 (hex 41). Schema revision and software revision are unrelated. |
 | Inspection source P and details | Item 42, copy 7, C, stamp `12`, PCB `AGB-E05-01`, flash and clock as separate board parts. Battery health unknown. |
@@ -229,6 +249,7 @@ These are acceptance criteria for implementation. Run them only in disposable `H
 | Old retries and deletion | Replay a pre-upgrade copy create and multipart edit once. A changed payload conflicts. A removed copy stays removed. A subsequent create skips all applicable retired numbers. Removing the last copy preserves the stored ownership flag. |
 | Form coverage | Save and reopen all 20 built-in type/format rows and three types without seeded formats. Exercise 90 named game pairs and 34 additional combinations containing an unset selector, plus custom values. No silent reclassification. |
 | Facts, ownership and scopes | Compare the two GBA copies, an uninspected box, a missing manual, duplicate identifiers, two different test dates, swapped disc and limited console support. Reject cross-item links and deletion of referenced parts without review. |
+| Copy isolation | Save two copies with the same lot. Change the shared edition label. Restart and restore. Both show the edit, only copy 9 has the extra insert and service. Reject a fact pairing copy 7 with copy 9’s inventory ID and an item-level unit serial. Delete copy 9 and verify its extras disappear while the edition and copy 7 survive. |
 | Transactions and failure recovery | Interrupt before/after checkpoint, at each rename, during rollback and after commit. Test low space, locks on Windows, permission failure, concurrent save, stale preview, lost confirmation, same-token retry and stale client. Recover the entire old or committed new generation. |
 | UI and release | Verify keyboard, Help, Cancel, retry, preview, themes, print output, 1200 px and 390 px. Run backend tests, frontend tests, lint, build, generated type comparison and restart walkthrough. Record exact commands, versions, failures and skips per the [release template](../development/RELEASE_TEMPLATE.md). |
 

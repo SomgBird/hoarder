@@ -20,7 +20,7 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 
 ## Acceptance checks
 
-- [ ] Compare a loose cartridge and a boxed set against one edition with cartridge, box and manual. Preserve unknown values.
+- [ ] Compare a loose cartridge and a boxed set against one edition with cartridge, box and manual. Preserve unknown values. Edit the shared edition label and verify both copies see it after restore. Only the boxed copy has an extra insert and battery service.
 - [ ] Reopen the compatible model and its separate unit without changing game ownership. Keep private serials out of lists.
 - [ ] Preserve old item and copy addresses, submissions, searches, links, layouts, media and unknowns across upgrade, interruption and all backup scopes.
 - [ ] Exercise Save, Cancel, retry, keyboard, Help and both 1200 px and 390 px layouts. Record applicable automated checks.
@@ -37,9 +37,9 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 
 | Field | Checkpoint |
 | --- | --- |
-| Date, branch, revision | 2026-12-28 on `hoarder-alpha-0.2` with the Tracker commit based on `6877232`. |
-| Outcome/tree | This commit includes Tracker, schema 2, restore and recovery changes, generated API types, regression fixtures, tests and documentation. No publication, VERSION change or owner collection access. |
+| Date, branch, revision | 2026-12-28 on `hoarder-alpha-0.2` at `da1ae96`. |
+| Outcome/tree | Clean starting tree. Uncommitted planning changes to PLAN, ROADMAP and both 0.2 specs clarify [field ownership](docs/specs/CATALOG_DATABASE.md#field-ownership) and propose stable inventory IDs for copy-specific extras. No publication, VERSION change or owner collection access. |
 | Decisions | HTTP(S) destinations without login details. Normalize SQLite Tracker times to UTC at the column boundary for both launcher and test environments. Display local time. Never checked sorts first within each item. Destination changes require review and reset the check. Upgrade copies persist under [collection storage](backend/README.md#upgrading-a-collection). |
-| Checks and evidence | See [Tracker verification](docs/releases/alpha-0.2/TRACKER.md) for the suites, original archives, copy replay, disposable browser restart and [launcher timezone fix](docs/releases/alpha-0.2/TRACKER.md#launcher-timezone-regression). |
+| Checks and evidence | Documentation review passed local link and fragment checks and `git diff --check`. Product suites were not run. See historical [Tracker verification](docs/releases/alpha-0.2/TRACKER.md) for the suites, original archives, copy replay, disposable browser restart and [launcher timezone fix](docs/releases/alpha-0.2/TRACKER.md#launcher-timezone-regression). |
 | Open issues | Windows locked-file verification and alternate-theme visual review remain open for 0.2. Closing the restore tab can lose its pending token. See [navigation and manual create retry findings](docs/development/CODE_REVIEW.md#remaining-findings). |
 | Next action | Capture the schema 2 template and both DB-bearing archives with two tracked items before editing models. |

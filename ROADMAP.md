@@ -43,10 +43,20 @@ The owner prioritized wanted tracking before scanning and a dedicated Notificati
 
 ### Catalog upgrade
 
-- [x] Upgrade existing collections and restore Alpha 0.1 backups without changing item or copy numbers.
+**Proposed schema 3 field ownership** — Store shared facts once in Page Editor. Use Copy Editor for what the collector owns, observes or does to one copy. [Field rules and examples](docs/specs/CATALOG_DATABASE.md#field-ownership) apply across formats.
+
+| Subject | What to save |
+| --- | --- |
+| Item (edition or model) | Edition, market, printing, packaging, run size, retail codes, platform support, advertised specifications and requirements |
+| Expected part of the item | Part code, role, medium, expected quantity, optional status and shipped revision of each volume, disc, cartridge or accessory |
+| Owned copy | Unit serial or numbered exemplar, acquisition date, source, price and currency, storage location, entitlement and expiry, condition and service history |
+| Part in one copy | Count seen, missing or substituted parts, extras, markings, actual revision, measurements, damage, repairs and test results |
+
+- [x] Upgrade existing collections to schema 2 and restore Alpha 0.1 backups without changing item or copy numbers.
+- [ ] Upgrade to schema 3 with new facts unknown. Keep existing item fields, copy histories and wanted searches intact.
 - [ ] Record [edition details](docs/specs/ALPHA_0_2.md#what-to-record-for-each-format) and compare expected contents with each copy.
 - [ ] Support [game platforms and formats](docs/specs/ALPHA_0_2.md#game-platform-and-format-matrix), including custom and unknown values.
-- [ ] Catalog consoles and accessories with compatibility, serial numbers and service history.
+- [ ] Record console and accessory compatibility on the model and serials, installed firmware and repairs on each unit.
 - [ ] Keep conflicting observations and their sources available for review.
 
 ### Barcode display and printing
@@ -57,6 +67,7 @@ The owner prioritized wanted tracking before scanning and a dedicated Notificati
 ### Release checks
 
 - [ ] Reopen two wanted items, two copies of a [GBA cartridge](docs/specs/ALPHA_0_2.md#worked-example--game-boy-advance) and a compatible handheld after restart.
+- [ ] Edit the shared edition once. After restart and restore, both copies show the change and only the boxed copy shows its extra insert and battery service.
 - [ ] Verify all three backup scopes, older archives and interrupted upgrades against the [test matrix](docs/specs/CATALOG_DATABASE.md#verification-matrix).
 - [ ] Record editor, Explorer, keyboard, Help, desktop, narrow-screen and print checks.
 

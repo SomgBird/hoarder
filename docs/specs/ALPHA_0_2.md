@@ -63,6 +63,8 @@ Record the source beside the value. A collector can transcribe a label, compare 
 
 ### Choosing between an edition and a copy
 
+Apply the [field ownership rules](CATALOG_DATABASE.md#field-ownership) to every format and platform below. Store published specifications once. Keep measurements, installed versions and individual markings with the inspected copy or part. A limited run of 500 belongs to the edition. Number 017 belongs to one copy.
+
 | Collector finds | Suggested action |
 | --- | --- |
 | Same product, different serial, wear, battery, handwritten inscription or missing part | Add a copy and record the difference there. |
@@ -82,7 +84,7 @@ Use the [International ISBN Agency’s assignment guidance](https://www.isbn-int
 | book | Mass Market Paperback | Pocket dimensions, publisher series and number, cover price/currency, printing key, cover variant, inserts and ads | Distributor marks, edge tint, missing inserts or clipped covers |
 | book | Boxed Set | Set identifier, case style, ordered volume list, individual titles, editions and ISBNs, maps and extras | Missing, substituted or duplicate volumes, mixed printings, case condition |
 | book | Audiobook | Abridgment, narrator and cast credits, language, duration, chapters, disc/tape/file sequence, audio format and channels | Missing discs, playback, file version or access terms. Distinguish the performance from its delivery medium. |
-| book | Digital | EPUB/PDF or other package, publication ID, modified date, fixed/reflowable layout, navigation, accessibility, store and edition | File size, revision, offline availability, access period and reader requirements |
+| book | Digital | EPUB/PDF or other package, publication ID, modified date, fixed/reflowable layout, navigation, accessibility, reader requirements, store and edition | File size, revision, observed offline availability and access period |
 | journal_issue | Print | Serial title, print ISSN, volume, number as printed, cover date, publication date, special issue/supplement, cover variant, inserts, articles and page ranges | Subscriber or newsstand markings, missing foldouts, supplements or cover disc |
 | journal_issue | Digital | Electronic ISSN, optional ISSN-L, volume/issue, issue DOI, article DOIs, release/update dates, PDF/EPUB/web, supplements | Downloaded revision, included files, archive access, expiry and missing supplements |
 
@@ -113,7 +115,7 @@ For board games, collect player and time ranges, minimum age, designers and arti
 | board_game | Print & Play | Kit version, PDF set, page size, scale, duplex/flip, cut lines, material requirements, components to supply and assembly instructions | Printed revision and scale, stock, lamination, cuts, assembled quantities and borrowed pieces |
 | board_game | Digital | Service or module ID, version, supported rules and expansions, online/local, real-time/turn-based, player limits, required app | Entitlement, offline access, installed version, available modules and last successful session |
 | figurine | None seeded | Manufacturer and line, character, sculptor, paint credits, pose, material, scale, height with base, articulation, colorway, run, exclusive bonuses and swappable parts | Serial/edition number, stand, accessories, seal, paint transfer, fading, leaning, breaks and restoration |
-| miniature | None seeded | System, faction, unit, model count, sculpt, material, nominal scale, measured size and datum, base shape/size, sprues, loadout options, decals and instructions | Assembled variants, leftover parts, kitbashing, paint stage, basing, conversions, magnets and missing models |
+| miniature | None seeded | System, faction, unit, model count, sculpt, material, nominal scale, published size and datum, base shape/size, sprues, loadout options, decals and instructions | Measured size and datum, assembled variants, leftover parts, kitbashing, paint stage, basing, conversions, magnets and missing models |
 | lego_set | None seeded | Manufacturer set number, catalog variant, theme, year, age, advertised piece count, inventory revision, part/design/element IDs, colors, spares, figures, instructions, bags and stickers | Count by part and color, substitutions, missing figures, applied stickers, yellowing, box, manuals and build state |
 
 [Good Smile’s release history and bonus information](https://www.goodsmile.com/en/product/5312/Shirotani%2BTadaomi) illustrates why a reissue matters. [Warlord’s frame](https://store.warlordgames.com/products/us-infantry-sprue) and [bases](https://us.warlordgames.com/collections/bases/plastic) illustrate the difference between scale, base and contents. Keep the [LEGO set and piece identifiers](https://www.lego.com/en-gb/service/help-topics/article/identifying-lego-set-and-piece-numbers) and [manufacturer’s set description](https://www.lego.com/en-us/product/main-square-60271) alongside the audited inventory. Do not recalculate the printed piece count from a collector’s tally.
@@ -228,7 +230,7 @@ The [GBATEK cartridge header and backup memory reference](https://rust-console.g
 
 The header lacks a save-type field. Keep reported SRAM, EEPROM or flash and capacity, library identifier, measured length, battery chemistry/purpose, RTC, rumble, tilt, gyro and solar sensor evidence distinct. A library string is a clue. A board photograph or a test can contradict it. One byte cannot establish market, language, print run, authenticity or resale value. For other boards see [GBA version markings](https://dumping.guide/carts/nintendo/gba) and [hardware submissions](https://gbhwdb.gekkio.fi/).
 
-**Reopen scenario** — On disposable data, create one edition with cartridge, box and manual. Copy A has just the cartridge. Copy B has all three and a documented battery service. Record a different stamp on B and leave A’s battery unknown. Link a compatible handheld. After restart and full restore, both copies show the edition code, only B shows the service, and removing B cannot remove A’s photo or the handheld.
+**Reopen scenario** — On disposable data, create one edition with cartridge, box and manual. Copy A has just the cartridge. Copy B has all three, an extra insert and a documented battery service. Leave the insert off the shared contents list. Record a different stamp on B and leave A’s battery unknown. Link a compatible handheld. After restart and full restore, both copies show the edition code, only B shows the insert and service, and removing B cannot remove A’s photo or the handheld.
 
 ## Consoles, handhelds and accessories
 
@@ -250,9 +252,9 @@ Use [GBA console records](https://gbhwdb.gekkio.fi/consoles/agb/) to distinguish
 | Relationship | Persistent change |
 | --- | --- |
 | Item → zero or one wanted entry → many searches | Schema 2 adds `wanted_entry` and `saved_search`. Last checked belongs to the search. Removal leaves the catalog alone. |
-| Item → expected components → inventory per owned copy | Schema 3 adds `edition`, `component` and `copy_component`. A missing manual belongs to the copy. A manual’s printed code belongs to the component. |
+| Item → expected components → inventory per owned copy | Schema 3 adds `edition`, `component` and `copy_component`. A missing manual belongs to the copy. The expected manual code belongs to the component. A differing code belongs to the inventory line. |
 | Item → hardware model or related releases | `hardware`, `platform_support` and `item_relation` distinguish a model, a target platform, an add-on, a base game and a bundle. |
-| Edition, component or copy → sourced facts | `catalog_identifier` separates product, build and serial identifiers from printable barcodes. `detail_record` stores typed format details and dated observations. `catalog_source` records how each was obtained. |
+| Edition, component, copy or inventory line → sourced facts | `catalog_identifier` separates product, build and serial identifiers from printable barcodes. `detail_record` stores typed format details and dated observations. `catalog_source` records how each was obtained. |
 
 1. Acquire the collection lock, recover interrupted operations and inspect the source before making changes. Take a verified recovery copy. Run the known pre-alpha upgrades for local version 0, then 1 → 2 → 3 in staging. A fresh root starts at the current schema.
 2. Carry every old field, reference, number reservation, retry receipt, sequence, link and layout forward. Leave new facts unknown. Do not invent a wanted entry from ownership, a console from a platform or a unit from a miniature’s dimensions.
