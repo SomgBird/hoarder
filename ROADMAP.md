@@ -55,7 +55,7 @@ The owner prioritized wanted tracking before scanning and a dedicated Notificati
 
 - [x] Upgrade existing collections to schema 2 and restore Alpha 0.1 backups without changing item or copy numbers.
 - [x] Upgrade to [schema 3](docs/releases/alpha-0.2/SCHEMA_THREE.md) with new facts unknown. Keep existing item fields, copy histories and wanted searches intact.
-- [ ] In **Page Editor**, edit [format-specific edition details](docs/specs/ALPHA_0_2.md#what-to-record-for-each-format), model compatibility and the ordered list of expected parts without changing any copy’s inventory.
+- [ ] In **Page Editor**, edit [format-specific edition details](docs/specs/ALPHA_0_2.md#format-implementation-checklist), model compatibility and the ordered list of expected parts without changing any copy’s inventory.
 - [ ] In **Copy Editor**, compare one copy with the expected parts. Record counts, substitutions, extras and service history. Distinguish unchecked contents from confirmed missing parts.
 - [ ] On the **read-only Explorer item page** and in **Page Editor preview**, show shared details and expected parts in **Info** and each copy’s inventory and history in **Copies**. Preserve saved section order and themes.
 - [ ] Support [game platforms and formats](docs/specs/ALPHA_0_2.md#game-platform-and-format-matrix), including custom and unknown values.

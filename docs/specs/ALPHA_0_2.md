@@ -15,11 +15,11 @@
 | 3 · [Media details](#what-to-record-for-each-format) | 3 | The remaining item types, [platform combinations](#game-platform-and-format-matrix), hardware, source information and mixed sets. Keep custom and unknown values editable. |
 | 4 · Shopping and printing | 3 | Open saved searches together, tell similar releases apart in Shopping List and print the selected retail codes. Repeat [upgrade and restore checks](#database-upgrade-and-release-checks). |
 
-**Field guide** — [Wanted list](#wanted-list-and-shopping) · [Existing support](#current-catalog-coverage) · [Books and periodicals](#books-and-periodicals) · [Film](#film-and-recorded-media) · [Tabletop and collectibles](#tabletop-games-and-collectibles) · [Games](#video-game-formats) · [Computers and mobile](#computers-and-mobile-devices) · [Nintendo](#nintendo) · [Sega](#sega) · [Sony](#sony) · [Microsoft](#microsoft) · [Hardware](#consoles-handhelds-and-accessories) · [Printing](#barcode-display-and-printing)
+**Field guide** — [Format implementation checklist](#format-implementation-checklist) · [Wanted list](#wanted-list-and-shopping) · [Existing support](#current-catalog-coverage) · [Books and periodicals](#books-and-periodicals) · [Film](#film-and-recorded-media) · [Tabletop and collectibles](#tabletop-games-and-collectibles) · [Games](#video-game-formats) · [Computers and mobile](#computers-and-mobile-devices) · [Nintendo](#nintendo) · [Sega](#sega) · [Sony](#sony) · [Microsoft](#microsoft) · [Hardware](#consoles-handhelds-and-accessories) · [Printing](#barcode-display-and-printing)
 
 ## Current catalog coverage
 
-**Verified in source at `b4610cb`** — The [seed](../../backend/app/db/seed/builtin.py), [subtype registry](../../backend/app/db/crud/details.py), [input schemas](../../backend/app/db/schemas/details.py) and [editor fields](../../frontend/src/pages/PageEditor/PageEditorWorkspace/pageEditorFields.ts) agree on eight item types. Sixteen named formats give **20 built-in type/format pairs** because five types share Digital. Three types start without a format list. All eight permit an unset format.
+**Pre-alpha baseline at `b4610cb`** — The [seed](../../backend/app/db/seed/builtin.py), [subtype registry](../../backend/app/db/crud/details.py), [input schemas](../../backend/app/db/schemas/details.py) and [editor fields](../../frontend/src/pages/PageEditor/PageEditorWorkspace/pageEditorFields.ts) agree on eight item types. Sixteen named formats give **20 built-in type/format pairs** because five types share Digital. Three types start without a format list. All eight permit an unset format.
 
 | Type | Existing subtype fields | Seeded formats |
 | --- | --- | --- |
@@ -32,11 +32,11 @@
 | `miniature` | Height, width, scale. The measurement unit is unspecified. | None seeded |
 | `lego_set` | Number of pieces | None seeded |
 
-[Format validation](../../backend/app/db/crud/lookups.py) checks the link to the item type. [Game validation](../../backend/app/db/crud/details.py) checks that the platform exists. They are independent, so all **30 × 3 = 90** named game combinations are accepted. Counting unset values too gives **31 × 4 = 124** game combinations on a fresh install. The [reference API](../../backend/app/routers/reference.py) also lets collectors add platforms and [scope formats](../../backend/app/db/crud/reference.py) to any existing type. The tables below enumerate the built-ins. A particular collection can have more. No built-in type represents a console, controller or other piece of hardware.
+[Format validation](../../backend/app/db/crud/lookups.py) checks the link to the item type. [Game validation](../../backend/app/db/crud/details.py) checks that the platform exists. They are independent, so all **30 × 3 = 90** named game combinations are accepted. Counting unset values too gives **31 × 4 = 124** game combinations on a fresh install. The [reference API](../../backend/app/routers/reference.py) also lets collectors add platforms and [scope formats](../../backend/app/db/crud/reference.py) to any existing type. The tables below enumerate the built-ins. A particular collection can have more. Alpha 0.2 adds [hardware](#hardware-checklist) as a ninth type.
 
 Keep the [shared catalog fields](../../backend/app/db/schemas/items.py) for every type. They include multilingual titles and short titles, display language, UI/text/voice flags, release date, description, cover, icon, genres, franchises, tags, people and company credits with roles, barcodes, ownership and page layout. The DB also keeps date added. [Copies](../../backend/app/db/models/ownership.py) already have numbers, condition, notes and photos. [Managed images](../../backend/app/media.py) are separate from product formats. A photo of a disc is evidence about a copy. A full backup already carries that photo.
 
-**First gap** — Today two copies can have different notes, but there is no structured way to say that only the second lacks disc 2, has a different board revision or came with a replacement manual. A platform entry alone cannot describe a console a collector owns.
+**Current gap** — The [inventory API](CATALOG_DATABASE.md#copy-inventory-api) can record a missing disc or replacement manual. Copy Editor and the shared Copies section still need controls and display. See the [format implementation checklist](#format-implementation-checklist).
 
 ## Wanted list and shopping
 
@@ -60,6 +60,93 @@ Keep wanted items and saved marketplace searches available between shopping sess
 | System information, file properties or an existing reader report | Internal ID, version, technical fields, measured bytes, optional digest with algorithm and scope, tool/version and observation date | A file match identifies the measured bytes. It cannot authenticate a shell, packaging, provenance or ownership. |
 
 Record the source beside the value. A collector can transcribe a label, compare a photo, consult a catalog or enter a report result. Preserve conflicting readings for review. Automatic OCR, device readers, bulk imports, external lookups and storing games, books or films are separate work. No opening sealed items or technical report is required. The links below illustrate available evidence. The fields are optional design proposals.
+
+### Format implementation checklist
+
+**In progress at `bf990ef`** · [Shared fields](#shared-fields-and-copy-inventory) · [Books and journals](#book-and-journal-checklist) · [Film](#film-checklist) · [Tabletop and collectibles](#tabletop-and-collectibles-checklist) · [Games](#game-checklist) · [Hardware](#hardware-checklist)
+
+Checked lines cover only the behavior named. **API only** means the editor and Explorer work is still open. [Schema 3 storage](../releases/alpha-0.2/SCHEMA_THREE.md) can hold additional observations. The unchecked lines summarize proposed fields from the linked tables. Each field is optional for collectors.
+
+For each format, check the edition line once the collector can save the details in Page Editor and reopen them in Explorer Info and Layout preview. Track copy evidence separately in Copy Editor and Copies. Link [release evidence](#database-upgrade-and-release-checks) as each workflow is verified.
+
+#### Shared fields and copy inventory
+
+- [x] Edit [edition name, series, volume, printing, variant, packaging, printed release and date precision](CATALOG_DATABASE.md#edition-and-component-api). Keep the exact release date on General.
+- [x] Add and reorder expected parts with a name, type, material or format, purpose, expected quantity and optional status. Preserve unknown quantities and protect parts referenced by copies.
+- [x] Show the saved edition and expected contents in Explorer Info and Layout preview.
+- [x] **API only** — Save [per-copy counts, notes and inventory states](CATALOG_DATABASE.md#copy-inventory-api) with photos. Distinguish unchecked, present, missing, partial, substituted and extra parts.
+- [ ] Edit that inventory in Copy Editor and compare copies in Explorer and Layout preview.
+- [ ] Record market, manufacture country, rating and authority, product identifiers, dimensions and playback restrictions separately.
+- [ ] Record each part’s printed codes, variant, language and revision. Link related editions, bundles and separately cataloged parts.
+- [ ] Keep [sources and conflicting readings](CATALOG_DATABASE.md#schema-3--identifiers-evidence-and-observations) available alongside each value.
+- [ ] Keep serials, acquisition and storage details, access terms, repairs and dated tests with the individual copy or part. Keep private details out of lists, searches and printing.
+
+#### Book and journal checklist
+
+[Books and periodicals field guide](#books-and-periodicals)
+
+- [x] Record book page count and journal reference, issue text and page count in the [existing type fields](#current-catalog-coverage).
+- [ ] **Hardcover** — Binding, boards, cloth, trim, jacket, slipcase, plates, endpapers, imprint and printed pagination.
+- [ ] **Paperback** — Trade size, binding, flaps, cover design, imprint, print run, stock and illustrations.
+- [ ] **Mass Market Paperback** — Pocket dimensions, series number, cover price and currency, printing key, inserts and ads.
+- [ ] **Boxed Set** — Set identifier, case style and individual titles, editions and ISBNs for ordered volumes.
+- [ ] **Audiobook** — Abridgment, performance credits, duration, chapters, carrier sequence, audio format and channels.
+- [ ] **Digital book** — Package, publication ID, modified date, layout, navigation, accessibility, reader requirements and store.
+- [ ] **Print journal** — Print ISSN, cover and publication dates, special issues, supplements, articles and page ranges.
+- [ ] **Digital journal** — Electronic ISSN, ISSN-L, issue and article DOIs, update dates, delivery format and supplements.
+- [ ] **Copy evidence** — Reopen markings, wear, mixed printings, missing inserts, playback results, file revisions and access periods.
+
+#### Film checklist
+
+[Film and recorded media field guide](#film-and-recorded-media)
+
+- [x] Record runtime in minutes.
+- [ ] **All films** — Production year, cut, censorship, programs and extras, picture specifications and individual audio, subtitle and caption tracks.
+- [ ] **DVD** — Sides, region numbers, PAL/NTSC, layers, aspect, anamorphic flag, menus and chapters.
+- [ ] **Blu-ray** — Region markings, capacity, codec, resolution, frame rate and 2D/3D presentation.
+- [ ] **4K UHD Blu-ray** — HDR, gamut, bit depth, audio mix and independent companion disc and entitlement details.
+- [ ] **VHS** — Cassette type, standard, recording speed, Hi-Fi, dubbing, distributor and sleeve style.
+- [ ] **LaserDisc** — Diameter, CAV/CLV per side, standard, chapter and frame references, audio and side breaks.
+- [ ] **Digital film** — Provider, asset ID, purchase or access model, advertised quality, container, streams and offline support.
+- [ ] **Copy evidence** — Reopen disc and tape markings, defects, playback results, redemption status and observed digital quality.
+
+#### Tabletop and collectibles checklist
+
+[Tabletop games and collectibles field guide](#tabletop-games-and-collectibles)
+
+- [x] Record figurine scale, miniature height, width and scale, and advertised LEGO piece count. Existing miniature dimensions have no specified unit.
+- [ ] **All board games** — Player and time ranges, age, language dependence, mechanics, rules revision, expansions and requirements.
+- [ ] **Boxed** — Rulebook language, decks, pieces by type and color, trays, promos and stretch goals.
+- [ ] **Print & Play** — Kit version, file set, page size, scale, duplex settings, cut lines, materials and assembly.
+- [ ] **Digital board game** — Service and module IDs, version, supported rules, play modes, player limits and required app.
+- [ ] **Figurine** — Character, sculpt and paint credits, pose, material, height with base, articulation, colorway and production run.
+- [ ] **Miniature** — System, faction, unit, model count, sculpt, material, size units and reference point, bases, sprues and loadouts.
+- [ ] **LEGO set** — Set number, theme, age, inventory revision, part and element IDs, colors, spares, figures, bags and stickers.
+- [ ] **Copy evidence** — Reopen counted pieces, substitutions, assembly, painting, modifications, wear and digital module access.
+
+#### Game checklist
+
+[Video game field guide](#video-game-formats) · [Platform and format matrix](#game-platform-and-format-matrix)
+
+- [x] Choose a primary platform and format independently. Record [platform roles, support levels and restrictions](CATALOG_DATABASE.md#hardware-and-platform-support-api).
+- [ ] **All games** — Player counts, controls, peripherals, save method, install and network requirements, bundled titles and updates.
+- [ ] **Cartridge** — Card family, product and territory codes, printed revision, expected board, save technology, clock, sensors and link features.
+- [ ] **Optical Disc** — Disc family, catalog ID, region, intended build, required downloads and accessories for the ordered discs.
+- [ ] **Digital game** — Store, product and package IDs, base game or DLC, version, build, OS, architecture, size and access model.
+- [ ] **Copy evidence** — Reopen stamps, board and chip markings, battery service, disc pressing, installed builds, reader reports and test results.
+- [ ] Verify the [GBA example](#worked-example--game-boy-advance) with a loose copy, boxed copy and compatible handheld after restart and full restore.
+- [ ] Verify all 90 named combinations, custom pairs and unset values. Preserve observations when the selection changes.
+
+#### Hardware checklist
+
+[Consoles, handhelds and accessories field guide](#consoles-handhelds-and-accessories)
+
+- [x] Catalog device type, family, model, revision, color and platform compatibility. Show restrictions and source in Info. Add a separate owned unit.
+- [ ] **Console or handheld** — Processor, graphics, memory, storage, supported media, drive, display, outputs, wireless, ports and power.
+- [ ] **Controller** — Protocol, connector, layout, sensors, rumble, power and receiver requirements.
+- [ ] **Adapter, expansion, drive or memory** — Host and target direction, slot, capacity, speed, firmware, pass-through and media limits.
+- [ ] **Power, cable or dock** — Input and output ratings, connector, polarity, pins, signals and supported features.
+- [ ] **Unit evidence** — Reopen private serials, lots, assembly dates, board revisions, installed firmware, repairs and device-specific tests.
 
 ### Choosing between an edition and a copy
 
@@ -234,7 +321,7 @@ The header lacks a save-type field. Keep reported SRAM, EEPROM or flash and capa
 
 ## Consoles, handhelds and accessories
 
-**Proposed new type** — Add `hardware` for a console, handheld, controller, adapter, expansion, drive, memory device, power supply, cable or other peripheral. A game platform remains a shared reference. A model/color/bundle is an item. Each machine with its own serial and service history is a copy. Include an accessory as a component when a separate catalog entry would add no useful history. Link a separately collected item when it has its own copies or wanted searches.
+**Implemented type** — Use `hardware` for a console, handheld, controller, adapter, expansion, drive, memory device, power supply, cable or other peripheral. A game platform remains a shared reference. A model/color/bundle is an item. Each machine with its own serial and service history is a copy. Include an accessory as a component when a separate catalog entry would add no useful history. Link a separately collected item when it has its own copies or wanted searches.
 
 | Kind | Model and compatibility | Individual unit and tests |
 | --- | --- | --- |

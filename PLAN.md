@@ -10,7 +10,7 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 - **After reopening** — Explorer shows the edition, expected contents, distinct inventories and compatible model at their original addresses. The edition’s wanted searches and check times survive restart and restore.
 - **Existing support** — [Item and copy routes](backend/app/routers/items.py), [Tracker](frontend/src/pages/Tracker/Tracker.tsx), [staged upgrades](backend/app/backup/upgrade.py) and [versioned archive validation](backend/app/backup/database.py). Existing games have a primary platform and format.
 - **First missing piece** — The [copy API](docs/specs/CATALOG_DATABASE.md#copy-inventory-api) records inventory against expected components. Copy Editor and the shared Copies section still lack inventory controls and display.
-- **Proposed scope** — Follow the [schema 3 model](docs/specs/CATALOG_DATABASE.md#relational-model) and [example records](docs/specs/CATALOG_DATABASE.md#example-records). Prove the GBA case before adding the remaining media forms, Shopping List or printing.
+- **Proposed scope** — Follow the [schema 3 model](docs/specs/CATALOG_DATABASE.md#relational-model) and [example records](docs/specs/CATALOG_DATABASE.md#example-records). Prove the GBA case before adding the [remaining media forms](docs/specs/ALPHA_0_2.md#format-implementation-checklist), Shopping List or printing.
 
 ## Implementation slices
 
@@ -47,10 +47,11 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 
 | Field | Checkpoint |
 | --- | --- |
-| Date, branch, revision | 2026-12-28 on `hoarder-alpha-0.2`, based on `2c24ac1`. This checkpoint includes the edition, inventory and hardware APIs, generated types, tests and docs. |
-| Outcome/tree | Added clearer catalog labels, [React95 tooltips](frontend/src/components/CatalogLabel/CatalogLabel.tsx), [explanations](frontend/src/config/catalogHints.ts), Help and [editor tests](frontend/tests/editor-controls.test.mjs). Included with the catalog work in this local commit. No VERSION, publication or owner collection changes. |
+| Date, branch, revision | 2026-12-28 on `hoarder-alpha-0.2`, based on `bf990ef`. This checkpoint includes the edition, inventory and hardware APIs, generated types, tests and docs. |
+| Documentation checkpoint | Added the format checklist to ALPHA_0_2.md and linked it from ROADMAP.md and PLAN.md. Local links, fragments, 23 format and collectible rows and `git diff --check` passed. Product tests were not rerun. |
+| Prior implementation | Added clearer catalog labels, [React95 tooltips](frontend/src/components/CatalogLabel/CatalogLabel.tsx), [explanations](frontend/src/config/catalogHints.ts), Help and [editor tests](frontend/tests/editor-controls.test.mjs). Included with the catalog work in `bf990ef`. No VERSION, publication or owner collection changes. |
 | Decisions | Dotted labels show hints on hover or keyboard focus. Escape dismisses them. Preserve existing API fields and values. Keep exact release date and primary platform on General, printed date on Edition and compatibility on Catalog. |
-| Checks | Frontend `npm test` passed 176. `npm run lint`, `npm run build` (chunk size warning), local links and `git diff --check` passed. Backend and generated types unchanged this step. Prior backend suite passed 130 with one Windows skip. |
+| Prior checks | Frontend `npm test` passed 176. `npm run lint`, `npm run build` (chunk size warning), local links and `git diff --check` passed. Backend and generated types unchanged this step. Prior backend suite passed 130 with one Windows skip. |
 | Browser | Disposable Chrome in Brick at 1200 px and Modern Dark at 390 px. Verified game and adapter hints, hover, keyboard focus, Escape, visible panel bounds, optional part label, Layout preview and Explorer. Saved and compared unchanged item details. Earlier Edition walkthrough covered Cancel, blocked removal, retry, restart and preserved copy references. |
 | Open issues | Windows locked-file verification and alternate-theme review outside Tracker remain open for 0.2. Closing the restore tab can lose its pending token. See [navigation and manual create retry findings](docs/development/CODE_REVIEW.md#remaining-findings). |
 | Next action | Connect [per-copy inventory](docs/specs/CATALOG_DATABASE.md#copy-inventory-api) to Copy Editor and the shared Copies section. Compare loose and boxed copies, keep unchecked parts distinct from missing ones and preserve photo retries. |
