@@ -94,3 +94,43 @@
   .columns { grid-template-columns: minmax(0, 1fr); }
   .panel { padding: 7px; }
 }
+
+.editionFields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 8px 12px;
+  align-items: center;
+  min-width: 0;
+}
+.editionFields > .field { margin-top: 0; min-width: 0; }
+.editionFields input:not([type="checkbox"]) { min-width: 0; width: 100%; box-sizing: border-box; }
+.partHint { margin: 0 0 8px; }
+.partsList {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  padding: 3px;
+  background: var(--r95-color-inputBackground);
+  color: var(--r95-color-materialText);
+  box-shadow: var(--r95-shadow-in);
+  font: inherit;
+}
+.partsList option { padding: 2px 4px; }
+.partsList:focus-visible { outline: 1px dotted currentColor; outline-offset: 1px; }
+
+.partActions { display: grid; gap: 5px; grid-template-columns: repeat(4, 1fr); margin-top: 5px; }
+.partActions button { min-width: 0; padding-inline: 3px; }
+.restorePart { max-width: 100%; margin-top: 5px; overflow-wrap: anywhere; }
+@container (max-width: 730px) {
+  .partActions { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* Some schemes pair bright window text with a white input surface. */
+@supports (color: contrast-color(white)) {
+  .editionFields input:not([type="checkbox"]):enabled,
+  .editionFields select:enabled,
+  .partsList:enabled {
+    color: contrast-color(var(--r95-color-inputBackground));
+  }
+}
+.optionalPart { display: flex; align-items: center; gap: 4px; }

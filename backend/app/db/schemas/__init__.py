@@ -22,6 +22,8 @@ from .reference import (
 from .details import (
     BookDetailsCreate,
     GameDetailsCreate,
+    HardwareDetailsCreate,
+    HardwareDetailsRead,
     FilmDetailsCreate,
     BoardGameDetailsCreate,
     JournalIssueDetailsCreate,
@@ -90,6 +92,8 @@ __all__ = [
     "FranchiseRead",
     "GameDetailsCreate",
     "GameDetailsRead",
+    "HardwareDetailsCreate",
+    "HardwareDetailsRead",
     "GamePlatformRead",
     "GenreRead",
     "ItemCreate",

@@ -168,3 +168,10 @@ test("a tab keeps its original collection generation across reloads of item data
   await request("/items/1", { method: "PATCH", body: "{}" });
   assert.deepEqual(generations, [null, "first", "first"]);
 });
+
+test("blocked expected part changes retain valid affected copy numbers", async () => {
+  const error = new ApiError(409, "Conflict", {
+    code: "component_in_use", detail: "Review affected copies", copy_ids: [7, "8", -1, 0, 9, null],
+  });
+  assert.deepEqual(error.copyIds, [7, 9]);
+});

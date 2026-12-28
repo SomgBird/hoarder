@@ -1,6 +1,8 @@
+import { CatalogLabel } from "@components/CatalogLabel/CatalogLabel";
 import styles from "./ItemView.module.css";
-import type { ItemRead } from "@types";
+import { SUPPORT_LABELS, type ItemRead } from "@types";
 import { coverUrl } from "@services";
+import { editionRows } from "./editionRows";
 import { detailRows } from "./details";
 import { OwnedCopies } from "@components/OwnedCopies/OwnedCopies";
 import { Fragment, type ReactNode } from "react";
@@ -29,7 +31,16 @@ function ItemView({ item, layout = item.page_layout }: Props) {
     ...groupByRole(item.company_credits, (c) => c.company.name),
     { label: "Release date", value: item.release_date },
     { label: "Format", value: item.format?.name },
+    ...editionRows(item),
     ...detailRows(item.details), // subtype-specific, see ./details
+    {
+      label: "Platform compatibility",
+      value: item.platform_support?.map((line) => <div key={line.id}>
+        <strong>{line.platform.name}</strong> ({line.role}) — {SUPPORT_LABELS[line.support]}
+        {line.restrictions && <div>{line.restrictions}</div>}
+        <div><small>Source — {line.source_method}{line.source_locator && ` · ${line.source_locator}`}</small></div>
+      </div>),
+    },
     { label: "Language", value: item.selected_language?.name },
     { label: "Genres", value: item.genres.map((g) => g.name).join(", ") },
     {
@@ -42,14 +53,14 @@ function ItemView({ item, layout = item.page_layout }: Props) {
 
   const sections: Record<SectionName, ReactNode> = {
     info: infoRows.length > 0 ? <><h2>Info</h2><table><tbody>
-      {infoRows.map((row) => <tr key={row.label}><td>{row.label}:</td><td>{row.value}</td></tr>)}
+      {infoRows.map((row) => <tr key={row.label}><td><CatalogLabel label={row.label} />:</td><td>{row.value}</td></tr>)}
     </tbody></table></> : null,
     description: item.description ? <><h2>Description</h2><div className={styles.prose}>{item.description}</div></> : null,
     copies: <OwnedCopies item={item} />,
     cover: <><h2>Cover</h2>{cover ? <img src={cover} alt={title} className={styles.cover} />
       : <div className={styles.coverPlaceholder} />}</>,
     languages: item.languages.length > 0 ? <><h2>Languages</h2>{hasLanguageFlags ? <table>
-      <thead><tr><th></th><th>UI</th><th>Text</th><th>Voice</th></tr></thead><tbody>
+      <thead><tr><th></th><th>Interface</th><th>Text</th><th>Voice</th></tr></thead><tbody>
         {item.languages.map(({ language, ui, text, voice }) => <tr key={language.id}>
           <td>{language.name}</td><td>{ui ? "✓" : ""}</td><td>{text ? "✓" : ""}</td><td>{voice ? "✓" : ""}</td>
         </tr>)}

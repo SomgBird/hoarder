@@ -1,4 +1,6 @@
-import { ITEM_TYPE_OPTIONS } from "@types";
+import { CatalogLabel } from "@components/CatalogLabel/CatalogLabel";
+import { Button } from "@react95/core";
+import { ITEM_TYPE_OPTIONS, SUPPORT_LABELS } from "@types";
 import { SelectField } from "@components/SelectField/SelectField";
 import { EditorPanel, type EditorSection } from "./EditorTabs";
 import { Box, FieldInput, InfoTable, RowsEditor } from "./FormControls";
@@ -59,6 +61,7 @@ export function ItemMetadataPanels({ metadata, active, editing }: {
       <Box title="Classification">
         <InfoTable specs={CATALOG_FIELDS} values={item} onChange={setItem} />
       </Box>
+      {(itemType === "hardware" || itemType === "game") && <PlatformEditor metadata={metadata} />}
       <Box title="Barcodes"><RowsEditor specs={BARCODE_FIELDS} rows={barcodes} onChange={setBarcodes} /></Box>
     </EditorPanel>
 
@@ -82,4 +85,41 @@ export function ItemMetadataPanels({ metadata, active, editing }: {
       </div>
     </EditorPanel>
   </>;
+}
+
+function PlatformEditor({ metadata }: { metadata: ItemEditor["metadata"] }) {
+  const { platforms, setPlatforms, itemType } = metadata;
+  function changeRow(index: number, next: Values) {
+    setPlatforms(platforms.map((row, position) => position === index ? next : row));
+  }
+  function addPlatform() {
+    setPlatforms([...platforms, {
+      id: crypto.randomUUID(), role: itemType === "hardware" ? "accepts" : "target", support: "unknown",
+    }]);
+  }
+  return <Box title="Platform compatibility">
+    {itemType === "game" && <p>Set the primary platform on General. Use this list for other systems and compatibility limits.</p>}
+    {platforms.map((row, index) => <div className={styles.row} key={str(row.id)}>
+      <InfoTable specs={[
+        { key: "platform_id", label: itemType === "game" ? "Additional platform" : "Related platform",
+          kind: "reference", reference: "game-platforms", required: true },
+        { key: "role", label: "Platform relationship", kind: "text", required: true,
+          hint: itemType === "game"
+            ? "Describe how this game relates to the system. Target means it runs there. Original means it was first released there."
+            : undefined },
+        { key: "restrictions", label: "Restrictions", kind: "text" },
+      ]} values={row} onChange={(next) => changeRow(index, next)}>
+        <tr><th scope="row"><CatalogLabel label="Compatibility level" /></th><td>
+          <SelectField aria-label="Compatibility level" value={str(row.support)}
+            onChange={(event) => changeRow(index, { ...row, support: event.target.value })}>
+            {Object.entries(SUPPORT_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </SelectField>
+        </td></tr>
+        <tr><th scope="row"><CatalogLabel label="Source" /></th><td>{str(row.source_method) || "manual"} {str(row.source_locator)}</td></tr>
+      </InfoTable>
+      <Button type="button" className={styles.button} aria-label={`Remove platform ${index + 1}`}
+        onClick={() => setPlatforms(platforms.filter((entry) => entry.id !== row.id))}>Remove</Button>
+    </div>)}
+    <Button type="button" className={styles.button} onClick={addPlatform}>Add platform</Button>
+  </Box>;
 }

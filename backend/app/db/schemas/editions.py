@@ -1,0 +1,39 @@
+"""Shared edition fields and ordered expected contents."""
+from typing import Annotated, Literal
+from uuid import UUID
+
+from pydantic import Strict, StrictBool
+
+from .base import _Read, _Strict
+from .catalog import Positive, Text
+
+
+class EditionWrite(_Strict):
+    edition_label: Text | None = None
+    series: Text | None = None
+    volume_label: Text | None = None
+    printing: Text | None = None
+    variant: Text | None = None
+    packaging: Text | None = None
+    release_label: Text | None = None
+    release_precision: Literal["year", "month", "day", "label"] | None = None
+    source_id: UUID | None = None
+
+
+class EditionRead(EditionWrite, _Read):
+    pass
+
+
+class ComponentWrite(_Strict):
+    id: UUID
+    kind: Text
+    label: Text
+    medium: Text | None = None
+    role: Text | None = None
+    quantity: Annotated[Positive, Strict()] | None = None
+    optional: StrictBool = False
+    source_id: UUID | None = None
+
+
+class ComponentRead(ComponentWrite, _Read):
+    pass

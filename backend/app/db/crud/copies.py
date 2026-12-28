@@ -1,7 +1,7 @@
 """Writes for the editable fields of an individual owned copy."""
 from hashlib import sha256
 
-from sqlalchemy import delete, func
+from sqlalchemy import delete, func, text
 from sqlalchemy.dialects.sqlite import insert
 from sqlmodel import Session, select
 
@@ -14,6 +14,7 @@ from app.db.models.ownership import CopyPhotoEditSubmission, CopySubmission
 from app.db.schemas.parts import CopyWithPhotosWrite, OwnedCopyCreate, OwnedCopyWrite
 from app.errors import ConflictError, NotFoundError
 
+from .inventory import replace_inventory
 from .lookups import _require
 
 
@@ -28,10 +29,24 @@ def _apply(session: Session, copy: OwnedCopy, payload: OwnedCopyWrite) -> None:
             copy.condition = Condition()
         copy.condition.condition_type_id = payload.condition_type_id
         copy.condition.notes = payload.condition_notes
+    if "inventory" in payload.model_fields_set:
+        session.flush()
+        replace_inventory(session, copy.item_id, copy.id, payload.inventory)
+        session.flush()
+        remove_unused_sources(session, copy.item_id)
+
+
+def submission_bytes(payload: OwnedCopyCreate) -> bytes:
+    excluded = set() if isinstance(payload, CopyWithPhotosWrite) else {"request_id"}
+    if "inventory" not in payload.model_fields_set:
+        # Preserve the original JSON and multipart receipt formats byte for byte.
+        return payload.model_dump_json(exclude=excluded | {"inventory"}).encode()
+    # Omission and explicit null have different effects on observation notes and sources.
+    return b"inventory-v1:" + payload.model_dump_json(exclude=excluded, exclude_unset=True).encode()
 
 
 def create_copy(session: Session, item_id: int, payload: OwnedCopyCreate) -> None:
-    content = payload.model_dump_json(exclude={"request_id"}).encode()
+    content = submission_bytes(payload)
     try:
         _new_copy(session, item_id, payload, sha256(content).hexdigest())
         session.commit()
@@ -54,8 +69,8 @@ def _new_copy(session: Session, item_id: int, payload: OwnedCopyCreate, fingerpr
     copy_id = session.execute(reserve).scalar_one_or_none()
     if copy_id is not None:
         copy = OwnedCopy(id=copy_id, item_id=item_id)
-        _apply(session, copy, payload)
         session.add(copy)
+        _apply(session, copy, payload)
         return copy
     # ON CONFLICT did no work. Release SQLite's write lock before replaying.
     session.rollback()
@@ -76,9 +91,15 @@ def _get_copy(session: Session, item_id: int, copy_id: int) -> OwnedCopy:
 
 
 def update_copy(session: Session, item_id: int, copy_id: int, payload: OwnedCopyWrite) -> None:
-    copy = _get_copy(session, item_id, copy_id)
-    _apply(session, copy, payload)
-    session.commit()
+    try:
+        if "inventory" in payload.model_fields_set:
+            session.execute(text("BEGIN IMMEDIATE"))
+        copy = _get_copy(session, item_id, copy_id)
+        _apply(session, copy, payload)
+        session.commit()
+    except Exception:
+        session.rollback()
+        raise
 
 
 def save_copy_with_photos(session: Session, item_id: int, payload: CopyWithPhotosWrite,

@@ -192,6 +192,9 @@ test("property tabs support arrow keys and keep a reference draft when switching
     new dom.window.KeyboardEvent("keydown", { key, bubbles: true })));
   tab("General").focus();
   await press("ArrowRight");
+  assert.equal(document.activeElement, tab("Edition"));
+  assert.equal(panel().id, tab("Edition").getAttribute("aria-controls"));
+  await press("ArrowRight");
   assert.equal(document.activeElement, tab("Catalog"));
   assert.equal(panel().id, tab("Catalog").getAttribute("aria-controls"));
   const tags = panel().querySelector('[aria-label="Tags"]').closest("td");
@@ -265,7 +268,7 @@ test("editor clears scoped selections on type change and submits chosen language
   await choose(container.querySelector('[aria-label="Item type"]'), "game");
   assert.equal(container.querySelector('[aria-label="Format"]').value, "");
   assert.equal(container.querySelector('[aria-label="Genres"]').closest("td").querySelector("ul"), null);
-  assert.ok(container.querySelector('[aria-label="Game platform"]'));
+  assert.ok(container.querySelector('[aria-label="Primary platform"]'));
   await click(button("Create"));
   assert.equal(savedPayload.details.type_name, "game");
   assert.equal(savedPayload.format_id, undefined);
@@ -657,7 +660,7 @@ test("explorer enables Edit for an item, loads the full form, and displays saved
   assert.equal(container.querySelector('[aria-label="Page count"]').value, "320");
   assert.equal(container.querySelector('[aria-label="Description"]').value, "Original description");
   assert.equal(section("Alternative titles").querySelector('[aria-label="Title"]').value, "Другой заголовок");
-  assert.equal(section("Languages").querySelector('[aria-label="UI"]').checked, true);
+  assert.equal(section("Languages").querySelector('[aria-label="Interface"]').checked, true);
   assert.equal(section("Barcodes").querySelector('[aria-label="Code"]').value, "123456");
   assert.match(section("Authors").textContent, /Existing author/);
   assert.match(section("Companies").textContent, /Existing company/);
@@ -712,7 +715,7 @@ test("checkbox edits set explicit booleans while untouched unknown flags stay nu
   storedItem.languages = [{ ...storedItem.languages[0], ui: null, text: null, voice: null }];
   await render(routed("/page-editor?itemId=42"));
   const owned = container.querySelector('[aria-label="Owned"]');
-  const ui = section("Languages").querySelector('[aria-label="UI"]');
+  const ui = section("Languages").querySelector('[aria-label="Interface"]');
   assert.equal(owned.checked, false);
   assert.equal(ui.checked, false);
   await click(owned);
@@ -904,4 +907,50 @@ test("cancelling the wizard brings back the picker and leaves a fresh wizard for
   await click(button("New page…"));
   await click(button("Next >"));
   assert.equal(container.querySelector("#new-page-title").value, "");
+});
+
+test("Edition blocks removal for linked copies and keeps the edited draft when restoring a part", async () => {
+  const parts = [
+    { id: "box", kind: "packaging", label: "Box", quantity: 1 },
+    { id: "cart", kind: "game", label: "Cartridge", quantity: 1 },
+  ];
+  const item = { ...storedItem, components: parts, owned_copies: [{ id: 7, inventory: [{ component_id: "cart" }] }] };
+  await render(createElement(PageEditorWorkspace, { existingItem: item, onClose() {} }));
+  await click(tab("Edition"));
+  const field = (name) => container.querySelector(`[aria-label="${name}"]`);
+  await type(field("Part name"), "Printed box");
+  await click(button("Remove part"));
+  assert.equal(button("Remove part").disabled, true);
+  assert.match(container.textContent, /Used by copy #7/);
+  await click(button("Restore Printed box"));
+  assert.equal(field("Part name").value, "Printed box");
+  await click(button("Move down", section("Expected contents")));
+  assert.equal(field("Expected parts").value, "box");
+  await click(button("Save"));
+  assert.deepEqual(savedPayload, { components: [
+    { id: "cart", kind: "game", label: "Cartridge" },
+    { id: "box", kind: "packaging", label: "Printed box" },
+  ] });
+});
+
+test("React95 hints explain edition parts on hover and keyboard focus without changing the draft", async () => {
+  const item = { ...storedItem, components: [
+    { id: "disc", label: "Disc 1", kind: "disc", role: "installation", quantity: 1 },
+  ] };
+  await render(createElement(PageEditorWorkspace, { existingItem: item, onClose() {} }));
+  await click(tab("Edition"));
+  const hint = (label) => [...section("Expected contents").querySelectorAll("[aria-description]")]
+    .find((element) => element.textContent.startsWith(label));
+  const purpose = hint("Purpose");
+  await act(async () => purpose.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })));
+  await waitFor(() => purpose.textContent.includes("installation and gameplay"), "React95 part purpose hint");
+  await act(async () => purpose.dispatchEvent(new MouseEvent("mouseout", { bubbles: true })));
+  assert.equal(purpose.textContent, "Purpose");
+  const partType = hint("Part type");
+  await act(async () => partType.focus());
+  assert.match(partType.querySelector('[role="tooltip"]').textContent, /cartridge, disc, booklet/);
+  await act(async () => partType.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+  assert.equal(partType.querySelector('[role="tooltip"]'), null);
+  await click(button("Save"));
+  assert.deepEqual(savedPayload, {});
 });

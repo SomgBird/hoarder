@@ -139,7 +139,16 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
       <p>To curate an exhibit, choose <strong>Custom page</strong>, enter a title and finish the wizard. Use <strong>Add text</strong>, <strong>Add gallery</strong> and <strong>Add link</strong> as many times as needed. For each link, choose a catalog item, article or franchise by title. Choose <strong>Save custom page</strong> to open the exhibit in Explorer. Find it again in <strong>Authored pages</strong> or at its <code>collection://custom/</code> address.</p>
       <p>Finish opens the editor; it does not save an item by itself. Back returns to an earlier wizard step. Cancel asks before discarding the wizard’s entered data.</p>
       <h2>Adding details</h2>
-      <p>Use <strong>General</strong> for the title, description and item details. <strong>Catalog</strong> holds classifications and barcodes. The other tabs contain languages and alternative titles, credits, and images. You can switch tabs while editing and save them together.</p>
+      <p>Hover over a dotted label or use Tab to focus it for a hint.</p>
+      <p>On <strong>Edition</strong>, enter details that apply to every copy. Use <strong>Release as printed</strong>
+        for wording such as March 2003 and choose Month under <strong>Date detail</strong>. An exact date belongs on General.
+        Choose <strong>Add part</strong> for each expected part, enter its name and type, and leave the quantity blank
+        when unknown. Mark optional parts separately. Save to show these details in Info.</p>
+      <p>Choose <strong>Hardware</strong> for a model. Enter the device type, such as handheld or adapter, on General.
+        In <strong>Catalog</strong>, choose <strong>Add platform</strong> for each relationship. For an adapter, record its host
+        and the platform it accepts separately. Choose Unknown when compatibility is unverified.
+        Add each physical unit as a copy. Compatibility leaves game ownership unchanged.</p>
+      <p>Use <strong>General</strong> for the title, description and item details. <strong>Catalog</strong> holds classifications, platform compatibility and barcodes. The other tabs contain languages and alternative titles, credits, and images. You can switch tabs while editing and save them together.</p>
     </>, related: ["edit-item", "images", "collection"],
   },
   "edit-item": {
@@ -151,6 +160,12 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
       <p>If the page is already open in Explorer, choose <strong>Edit → Edit page…</strong> or click Edit in the toolbar. Cancel returns to Explorer.</p>
       <h2>Saving changes</h2>
       <p>Update the item’s title, description, references, credits, languages, barcodes, or other details. Click <strong>Save</strong> to view the changes in Explorer.</p>
+      <p>On <strong>Edition</strong>, select an expected part to edit it. Choose Move up or Move down,
+        or press Alt+Up or Alt+Down in the list. Reordering preserves copy records. Restore a removed part
+        before saving to undo its removal. A part used by a copy must stay until its inventory is reviewed.
+        Layout preview shows the saved edition.</p>
+      <p>For hardware and games, open <strong>Catalog</strong> to change platform compatibility.
+        Use a separate relationship for each connection. Remove a row to clear that claim. The game’s primary platform stays on General.</p>
       <p>The item keeps its type and Explorer address. Save applies the fields you changed. When you edit a list such as alternative titles or credits, Save replaces that list with the rows shown in the editor.</p>
       <p>For an article, edit the title or text, or choose <strong>Change linked item…</strong> to select a different target. <strong>Save article</strong> reopens the revised page at its original address. <strong>Cancel</strong> discards the draft.</p>
       <p>Under <strong>Gallery</strong>, choose <strong>Add images…</strong>, select photos from your collection, and choose <strong>Add selected</strong>. Give each image its own caption. Use <strong>Move up</strong>, <strong>Move down</strong>, or <strong>Remove</strong> to arrange the gallery before saving.</p>

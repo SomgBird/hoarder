@@ -16,11 +16,15 @@ from app.db.models import (
     OwnedCopy,
     Title,
 )
+from app.db.models.catalog import Component, CopyComponent, Edition
+from app.db.schemas.inventory import InventoryRead
+from app.db.schemas.editions import ComponentRead, EditionRead
 from app.db.schemas import ItemListEntryRead, ItemRead, ItemSortDirection, ItemSortField, Page
 from app.errors import NotFoundError
 from app.names import name_key
 
 from .details import _SUBTYPES
+from .platforms import read_platform_support
 
 
 _ITEM_RELATIONS = (
@@ -65,6 +69,17 @@ def _to_read(session: Session, item: Item) -> ItemRead:
     from .item_layouts import read_layout
 
     read = ItemRead.model_validate(item)
+    read.platform_support = read_platform_support(session, item.id)
+    edition = session.get(Edition, item.id)
+    if edition is not None:
+        read.edition = EditionRead.model_validate(edition)
+    contents = select(Component).where(Component.item_id == item.id).order_by(Component.position)
+    read.components = [ComponentRead.model_validate(row) for row in session.exec(contents)]
+    copies = {copy.id: copy for copy in read.owned_copies}
+    if copies:
+        inventory = select(CopyComponent).where(CopyComponent.item_id == item.id).order_by(CopyComponent.id)
+        for line in session.exec(inventory):
+            copies[line.copy_id].inventory.append(InventoryRead.model_validate(line))
     read.page_layout = read_layout(session, item.id)
     spec = _SUBTYPES.get(item.item_type.name)
     if spec is not None:

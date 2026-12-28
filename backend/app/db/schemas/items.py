@@ -8,7 +8,9 @@ from pydantic.json_schema import SkipJsonSchema
 from app.db.base import ItemBase
 
 from .base import _Read, _Strict
-from .details import ItemDetailsCreate, ItemDetailsRead
+from .details import ItemDetailsCreate, ItemDetailsRead, ItemDetailsUpdate
+from .platforms import PlatformSupportRead, PlatformSupportWrite
+from .editions import ComponentRead, ComponentWrite, EditionRead, EditionWrite
 from .parts import (
     AuthorCreditCreate,
     AuthorCreditRead,
@@ -28,6 +30,9 @@ from .item_layouts import ItemLayoutRead, ItemLayoutWrite
 
 class ItemRead(ItemBase, _Read):
     id: int
+    edition: EditionRead | None = None
+    platform_support: list[PlatformSupportRead] = []
+    components: list[ComponentRead] = []
     page_layout: ItemLayoutRead | None = None
     item_type: ItemTypeRead
     format: Optional[FormatRead] = None
@@ -62,6 +67,9 @@ class ItemRead(ItemBase, _Read):
 
 
 class ItemCreate(ItemBase, _Strict):
+    edition: EditionWrite | None = None
+    platform_support: list[PlatformSupportWrite] = []
+    components: list[ComponentWrite] = []
     page_layout: ItemLayoutWrite | None = None
     format_id: int | None = None
     selected_language_code: str | None = None
@@ -81,6 +89,9 @@ class ItemUpdate(_Strict):
     """Partial update. Omitted = leave alone; a list = replace the whole collection.
     `details` is partial too, and its type_name must match the item's current type."""
 
+    edition: EditionWrite | None = None
+    platform_support: list[PlatformSupportWrite] | SkipJsonSchema[None] = None
+    components: list[ComponentWrite] | SkipJsonSchema[None] = None
     page_layout: ItemLayoutWrite | None = PField(default=None, description="Omit to keep the layout; null restores the default page.")
     release_date: date | None = None
     cover_image_path: str | None = None
@@ -100,11 +111,11 @@ class ItemUpdate(_Strict):
     author_credits: List[AuthorCreditCreate] | None = None
     company_credits: List[CompanyCreditCreate] | None = None
 
-    details: ItemDetailsCreate | None = None
+    details: ItemDetailsUpdate | None = None
 
-    @field_validator("titles")
+    @field_validator("titles", "components", "platform_support")
     @classmethod
-    def _titles_cannot_be_null(cls, value):
+    def _list_cannot_be_null(cls, value, info):
         if value is None:
-            raise ValueError("titles cannot be null; omit the field to keep existing titles")
+            raise ValueError(f"{info.field_name} cannot be null; omit the field to keep existing values")
         return value

@@ -1,9 +1,12 @@
 """Discriminated input and response schemas for item subtype details."""
 from typing import Annotated, Literal, Optional, Union
+from uuid import UUID
 
-from pydantic import Field as PField
+from pydantic import Field as PField, field_validator
+from pydantic.json_schema import SkipJsonSchema
 
 from .base import _Read, _Strict
+from .catalog import Text
 from .reference import GamePlatformRead, JournalRead, ScaleRead
 
 
@@ -50,19 +53,43 @@ class LegoSetDetailsCreate(_Strict):
     number_of_pieces: int | None = PField(default=None, ge=1)
 
 
-ItemDetailsCreate = Annotated[
-    Union[
-        BookDetailsCreate,
-        GameDetailsCreate,
-        FilmDetailsCreate,
-        BoardGameDetailsCreate,
-        JournalIssueDetailsCreate,
-        FigurineDetailsCreate,
-        MiniatureDetailsCreate,
-        LegoSetDetailsCreate,
-    ],
-    PField(discriminator="type_name"),
+class HardwareDetailsUpdate(_Strict):
+    type_name: Literal["hardware"]
+    kind: Text | SkipJsonSchema[None] = None
+    family: Text | None = None
+    model: Text | None = None
+    revision: Text | None = None
+    color: Text | None = None
+    source_id: UUID | None = None
+
+    @field_validator("kind")
+    @classmethod
+    def require_kind(cls, value):
+        if value is None:
+            raise ValueError("Hardware kind cannot be cleared.")
+        return value
+
+
+class HardwareDetailsCreate(HardwareDetailsUpdate):
+    kind: Text
+
+
+class HardwareDetailsRead(HardwareDetailsCreate, _Read):
+    type_name: Literal["hardware"] = "hardware"
+
+
+OtherDetails = Union[
+    BookDetailsCreate,
+    GameDetailsCreate,
+    FilmDetailsCreate,
+    BoardGameDetailsCreate,
+    JournalIssueDetailsCreate,
+    FigurineDetailsCreate,
+    MiniatureDetailsCreate,
+    LegoSetDetailsCreate,
 ]
+ItemDetailsCreate = Annotated[OtherDetails | HardwareDetailsCreate, PField(discriminator="type_name")]
+ItemDetailsUpdate = Annotated[OtherDetails | HardwareDetailsUpdate, PField(discriminator="type_name")]
 
 
 class BookDetailsRead(_Read):
@@ -118,6 +145,7 @@ ItemDetailsRead = Annotated[
         FigurineDetailsRead,
         MiniatureDetailsRead,
         LegoSetDetailsRead,
+        HardwareDetailsRead,
     ],
     PField(discriminator="type_name"),
 ]

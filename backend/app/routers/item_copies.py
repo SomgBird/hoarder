@@ -36,7 +36,7 @@ def save_copy_with_photos(
 ):
     if len(files) != len(draft.descriptions):
         raise AppError("Supply one description per uploaded photo. A description can be empty.")
-    fingerprint = sha256(draft.model_dump_json().encode())
+    fingerprint = sha256(copies.submission_bytes(draft))
     uploads = []
     try:
         for file, description in zip(files, draft.descriptions):

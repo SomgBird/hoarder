@@ -79,3 +79,8 @@
 @container (max-width: 560px) {
   .container { flex-direction: column; }
 }
+
+.expectedParts { margin: 0; padding-inline-start: 1.5em; }
+.expectedParts li + li { margin-top: 0.5em; }
+.section td:has(.expectedParts) { vertical-align: top; }
+.section tr:has(.expectedParts) td:first-child { vertical-align: top; }

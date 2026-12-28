@@ -1,0 +1,74 @@
+import type { ItemCreate, ItemRead, ItemUpdate } from "@types";
+
+type Edition = NonNullable<ItemCreate["edition"]>;
+type Part = NonNullable<ItemCreate["components"]>[number];
+
+export const editionFields = [
+  ["edition_label", "Edition name"], ["series", "Series"], ["volume_label", "Volume"],
+  ["printing", "Printing"], ["variant", "Variant"], ["packaging", "Packaging"],
+  ["release_label", "Release as printed"],
+] as const satisfies readonly [keyof Edition, string][];
+
+export const releasePrecision = ["year", "month", "day", "label"] as const;
+
+export type PartDraft = Omit<Part, "quantity" | "source_id"> & { quantity: string };
+export interface EditionDraft {
+  fields: Omit<Edition, "source_id">;
+  parts: PartDraft[];
+}
+
+export function editionDraft(source?: ItemRead): EditionDraft {
+  const fields: EditionDraft["fields"] = {};
+  for (const [key] of editionFields) fields[key] = source?.edition?.[key] ?? "";
+  fields.release_precision = source?.edition?.release_precision ?? null;
+  const parts = (source?.components ?? []).map(({ id, label, kind, role, medium, optional, quantity }) => ({
+    id, label, kind, role, medium, optional, quantity: String(quantity ?? ""),
+  }));
+  return { fields, parts };
+}
+
+export class EditionError extends Error {}
+
+function writePart({ part, index, initial }: { part: PartDraft; index: number; initial?: PartDraft }): Part {
+  const { id, kind, label, quantity, medium, role, optional } = part;
+  if (!label.trim() || !kind.trim()) throw new EditionError(`Part ${index + 1} needs a name and type.`);
+  const result: Part = { id, label, kind };
+  // A reorder replaces membership. Leave untouched observations and source references on the server.
+  if (quantity !== initial?.quantity) {
+    const count = quantity.trim();
+    if (count && (!/^\d+$/.test(count) || !Number.isSafeInteger(Number(count)) || Number(count) < 1)) {
+      throw new EditionError(`Part ${index + 1} needs a positive whole quantity or a blank for unknown.`);
+    }
+    result.quantity = count ? Number(count) : null;
+  }
+  if (medium !== initial?.medium) result.medium = medium?.trim() ? medium : null;
+  if (role !== initial?.role) result.role = role?.trim() ? role : null;
+  if (optional !== initial?.optional) result.optional = optional;
+  return result;
+}
+
+export function editionChanges(draft: EditionDraft, initial = editionDraft()): Pick<ItemUpdate, "edition" | "components"> {
+  const edition: Edition = {};
+  for (const [key] of editionFields) {
+    const value = draft.fields[key];
+    if (value !== initial.fields[key]) edition[key] = value?.trim() ? value : null;
+  }
+  if (draft.fields.release_precision !== initial.fields.release_precision) {
+    edition.release_precision = draft.fields.release_precision;
+  }
+  const changes: Pick<ItemUpdate, "edition" | "components"> = {};
+  if (Object.keys(edition).length) changes.edition = edition;
+  if (JSON.stringify(draft.parts) !== JSON.stringify(initial.parts)) {
+    const previous = new Map(initial.parts.map((part) => [part.id, part]));
+    changes.components = draft.parts.map((part, index) => writePart({ part, index, initial: previous.get(part.id) }));
+  }
+  return changes;
+}
+
+export function movePart({ parts, index, direction }: { parts: PartDraft[]; index: number; direction: -1 | 1 }) {
+  const target = index + direction;
+  if (!parts[index] || !parts[target]) return parts;
+  const next = [...parts];
+  next.splice(target, 0, ...next.splice(index, 1));
+  return next;
+}

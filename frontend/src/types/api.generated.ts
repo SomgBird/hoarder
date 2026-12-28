@@ -958,6 +958,56 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** ComponentRead */
+        ComponentRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+            /** Medium */
+            medium: string | null;
+            /**
+             * Optional
+             * @default false
+             */
+            optional: boolean;
+            /** Quantity */
+            quantity: number | null;
+            /** Role */
+            role: string | null;
+            /** Source Id */
+            source_id: string | null;
+        };
+        /** ComponentWrite */
+        ComponentWrite: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+            /** Medium */
+            medium?: string | null;
+            /**
+             * Optional
+             * @default false
+             */
+            optional?: boolean;
+            /** Quantity */
+            quantity?: number | null;
+            /** Role */
+            role?: string | null;
+            /** Source Id */
+            source_id?: string | null;
+        };
         /** ConditionRead */
         ConditionRead: {
             condition_type: components["schemas"]["ConditionTypeRead"] | null;
@@ -1017,6 +1067,8 @@ export interface components {
             copy_id?: number | null;
             /** Descriptions */
             descriptions?: (string | null)[];
+            /** Inventory */
+            inventory?: components["schemas"]["InventoryWrite"][];
             /** Notes */
             notes?: string | null;
             /**
@@ -1126,6 +1178,48 @@ export interface components {
             filename: string;
             /** Token */
             token: string;
+        };
+        /** EditionRead */
+        EditionRead: {
+            /** Edition Label */
+            edition_label: string | null;
+            /** Packaging */
+            packaging: string | null;
+            /** Printing */
+            printing: string | null;
+            /** Release Label */
+            release_label: string | null;
+            /** Release Precision */
+            release_precision: ("year" | "month" | "day" | "label") | null;
+            /** Series */
+            series: string | null;
+            /** Source Id */
+            source_id: string | null;
+            /** Variant */
+            variant: string | null;
+            /** Volume Label */
+            volume_label: string | null;
+        };
+        /** EditionWrite */
+        EditionWrite: {
+            /** Edition Label */
+            edition_label?: string | null;
+            /** Packaging */
+            packaging?: string | null;
+            /** Printing */
+            printing?: string | null;
+            /** Release Label */
+            release_label?: string | null;
+            /** Release Precision */
+            release_precision?: ("year" | "month" | "day" | "label") | null;
+            /** Series */
+            series?: string | null;
+            /** Source Id */
+            source_id?: string | null;
+            /** Variant */
+            variant?: string | null;
+            /** Volume Label */
+            volume_label?: string | null;
         };
         /** FigurineDetailsCreate */
         FigurineDetailsCreate: {
@@ -1306,10 +1400,116 @@ export interface components {
             /** Parent Genre Id */
             parent_genre_id: number | null;
         };
+        /** HardwareDetailsCreate */
+        HardwareDetailsCreate: {
+            /** Color */
+            color?: string | null;
+            /** Family */
+            family?: string | null;
+            /** Kind */
+            kind: string;
+            /** Model */
+            model?: string | null;
+            /** Revision */
+            revision?: string | null;
+            /** Source Id */
+            source_id?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type_name: "hardware";
+        };
+        /** HardwareDetailsRead */
+        HardwareDetailsRead: {
+            /** Color */
+            color: string | null;
+            /** Family */
+            family: string | null;
+            /** Kind */
+            kind: string;
+            /** Model */
+            model: string | null;
+            /** Revision */
+            revision: string | null;
+            /** Source Id */
+            source_id: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type_name: "hardware";
+        };
+        /** HardwareDetailsUpdate */
+        HardwareDetailsUpdate: {
+            /** Color */
+            color?: string | null;
+            /** Family */
+            family?: string | null;
+            /** Kind */
+            kind?: string;
+            /** Model */
+            model?: string | null;
+            /** Revision */
+            revision?: string | null;
+            /** Source Id */
+            source_id?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type_name: "hardware";
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** InventoryRead */
+        InventoryRead: {
+            /** Component Id */
+            component_id: string | null;
+            /** Extra Label */
+            extra_label: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Notes */
+            notes: string | null;
+            /** Quantity Seen */
+            quantity_seen: number | null;
+            /** Source Id */
+            source_id: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "unknown" | "present" | "missing" | "partial" | "substituted" | "extra";
+        };
+        /** InventoryWrite */
+        InventoryWrite: {
+            /** Component Id */
+            component_id?: string | null;
+            /** Extra Label */
+            extra_label?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Notes */
+            notes?: string | null;
+            /** Quantity Seen */
+            quantity_seen?: number | null;
+            /** Source Id */
+            source_id?: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "unknown" | "present" | "missing" | "partial" | "substituted" | "extra";
         };
         /** ItemCreate */
         ItemCreate: {
@@ -1328,12 +1528,18 @@ export interface components {
              * @default []
              */
             company_credits?: components["schemas"]["CompanyCreditCreate"][];
+            /**
+             * Components
+             * @default []
+             */
+            components?: components["schemas"]["ComponentWrite"][];
             /** Cover Image Path */
             cover_image_path?: string | null;
             /** Description */
             description?: string | null;
             /** Details */
-            details: components["schemas"]["BookDetailsCreate"] | components["schemas"]["GameDetailsCreate"] | components["schemas"]["FilmDetailsCreate"] | components["schemas"]["BoardGameDetailsCreate"] | components["schemas"]["JournalIssueDetailsCreate"] | components["schemas"]["FigurineDetailsCreate"] | components["schemas"]["MiniatureDetailsCreate"] | components["schemas"]["LegoSetDetailsCreate"];
+            details: components["schemas"]["BookDetailsCreate"] | components["schemas"]["GameDetailsCreate"] | components["schemas"]["FilmDetailsCreate"] | components["schemas"]["BoardGameDetailsCreate"] | components["schemas"]["JournalIssueDetailsCreate"] | components["schemas"]["FigurineDetailsCreate"] | components["schemas"]["MiniatureDetailsCreate"] | components["schemas"]["LegoSetDetailsCreate"] | components["schemas"]["HardwareDetailsCreate"];
+            edition?: components["schemas"]["EditionWrite"] | null;
             /** Format Id */
             format_id?: number | null;
             /**
@@ -1356,6 +1562,11 @@ export interface components {
              */
             languages?: components["schemas"]["ItemLanguageCreate"][];
             page_layout?: components["schemas"]["ItemLayoutWrite"] | null;
+            /**
+             * Platform Support
+             * @default []
+             */
+            platform_support?: components["schemas"]["PlatformSupportWrite"][];
             /** Release Date */
             release_date?: string | null;
             /** Selected Language Code */
@@ -1464,14 +1675,20 @@ export interface components {
             barcodes: components["schemas"]["BarcodeRead"][];
             /** Company Credits */
             company_credits: components["schemas"]["CompanyCreditRead"][];
+            /**
+             * Components
+             * @default []
+             */
+            components: components["schemas"]["ComponentRead"][];
             /** Cover Image Path */
             cover_image_path: string | null;
             /** Description */
             description: string | null;
             /** Details */
-            details: (components["schemas"]["BookDetailsRead"] | components["schemas"]["GameDetailsRead"] | components["schemas"]["FilmDetailsRead"] | components["schemas"]["BoardGameDetailsRead"] | components["schemas"]["JournalIssueDetailsRead"] | components["schemas"]["FigurineDetailsRead"] | components["schemas"]["MiniatureDetailsRead"] | components["schemas"]["LegoSetDetailsRead"]) | null;
+            details: (components["schemas"]["BookDetailsRead"] | components["schemas"]["GameDetailsRead"] | components["schemas"]["FilmDetailsRead"] | components["schemas"]["BoardGameDetailsRead"] | components["schemas"]["JournalIssueDetailsRead"] | components["schemas"]["FigurineDetailsRead"] | components["schemas"]["MiniatureDetailsRead"] | components["schemas"]["LegoSetDetailsRead"] | components["schemas"]["HardwareDetailsRead"]) | null;
             /** Display Title */
             readonly display_title: string;
+            edition: components["schemas"]["EditionRead"] | null;
             format: components["schemas"]["FormatRead"] | null;
             /** Franchises */
             franchises: components["schemas"]["FranchiseRead"][];
@@ -1489,6 +1706,11 @@ export interface components {
             /** Owned Copies */
             owned_copies: components["schemas"]["OwnedCopyRead"][];
             page_layout: components["schemas"]["ItemLayoutRead"] | null;
+            /**
+             * Platform Support
+             * @default []
+             */
+            platform_support: components["schemas"]["PlatformSupportRead"][];
             /** Release Date */
             release_date: string | null;
             selected_language: components["schemas"]["LanguageRead"] | null;
@@ -1534,12 +1756,15 @@ export interface components {
             barcodes?: components["schemas"]["BarcodeCreate"][] | null;
             /** Company Credits */
             company_credits?: components["schemas"]["CompanyCreditCreate"][] | null;
+            /** Components */
+            components?: components["schemas"]["ComponentWrite"][];
             /** Cover Image Path */
             cover_image_path?: string | null;
             /** Description */
             description?: string | null;
             /** Details */
-            details?: (components["schemas"]["BookDetailsCreate"] | components["schemas"]["GameDetailsCreate"] | components["schemas"]["FilmDetailsCreate"] | components["schemas"]["BoardGameDetailsCreate"] | components["schemas"]["JournalIssueDetailsCreate"] | components["schemas"]["FigurineDetailsCreate"] | components["schemas"]["MiniatureDetailsCreate"] | components["schemas"]["LegoSetDetailsCreate"]) | null;
+            details?: (components["schemas"]["BookDetailsCreate"] | components["schemas"]["GameDetailsCreate"] | components["schemas"]["FilmDetailsCreate"] | components["schemas"]["BoardGameDetailsCreate"] | components["schemas"]["JournalIssueDetailsCreate"] | components["schemas"]["FigurineDetailsCreate"] | components["schemas"]["MiniatureDetailsCreate"] | components["schemas"]["LegoSetDetailsCreate"] | components["schemas"]["HardwareDetailsUpdate"]) | null;
+            edition?: components["schemas"]["EditionWrite"] | null;
             /** Format Id */
             format_id?: number | null;
             /** Franchise Ids */
@@ -1554,6 +1779,8 @@ export interface components {
             languages?: components["schemas"]["ItemLanguageCreate"][] | null;
             /** @description Omit to keep the layout; null restores the default page. */
             page_layout?: components["schemas"]["ItemLayoutWrite"] | null;
+            /** Platform Support */
+            platform_support?: components["schemas"]["PlatformSupportWrite"][];
             /** Release Date */
             release_date?: string | null;
             /** Selected Language Code */
@@ -1818,6 +2045,8 @@ export interface components {
             condition_notes?: string | null;
             /** Condition Type Id */
             condition_type_id?: number | null;
+            /** Inventory */
+            inventory?: components["schemas"]["InventoryWrite"][];
             /** Notes */
             notes?: string | null;
             /**
@@ -1831,6 +2060,8 @@ export interface components {
             condition: components["schemas"]["ConditionRead"] | null;
             /** Id */
             id: number;
+            /** Inventory */
+            inventory: components["schemas"]["InventoryRead"][];
             /** Notes */
             notes: string | null;
             /** Photos */
@@ -1842,6 +2073,8 @@ export interface components {
             condition_notes?: string | null;
             /** Condition Type Id */
             condition_type_id?: number | null;
+            /** Inventory */
+            inventory?: components["schemas"]["InventoryWrite"][];
             /** Notes */
             notes?: string | null;
         };
@@ -1897,6 +2130,56 @@ export interface components {
             target_kind: "item" | "article" | "franchise";
             /** Target Title */
             target_title: string | null;
+        };
+        /** PlatformSupportRead */
+        PlatformSupportRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            platform: components["schemas"]["GamePlatformRead"];
+            /** Platform Id */
+            platform_id: number;
+            /** Restrictions */
+            restrictions: string | null;
+            /** Role */
+            role: string;
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+            /** Source Locator */
+            source_locator: string | null;
+            /** Source Method */
+            source_method: string;
+            /**
+             * Support
+             * @enum {string}
+             */
+            support: "native" | "backward" | "adapter" | "limited" | "incompatible" | "unknown";
+        };
+        /** PlatformSupportWrite */
+        PlatformSupportWrite: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Platform Id */
+            platform_id: number;
+            /** Restrictions */
+            restrictions?: string | null;
+            /** Role */
+            role: string;
+            /** Source Id */
+            source_id?: string | null;
+            /**
+             * Support
+             * @enum {string}
+             */
+            support: "native" | "backward" | "adapter" | "limited" | "incompatible" | "unknown";
         };
         /** Preview */
         Preview: {

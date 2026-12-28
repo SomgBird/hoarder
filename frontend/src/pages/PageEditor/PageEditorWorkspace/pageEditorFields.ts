@@ -8,6 +8,7 @@ export interface FieldSpec {
   label: string;
   kind: FieldKind;
   required?: boolean;
+  hint?: string;
   reference?: ReferenceResource;
   multiple?: boolean;
 }
@@ -42,7 +43,7 @@ export const TITLE_FIELDS: FieldSpec[] = [
 
 export const LANGUAGE_FIELDS: FieldSpec[] = [
   { key: "language_code", label: "Language", kind: "reference", reference: "languages", required: true },
-  { key: "ui", label: "UI", kind: "bool" },
+  { key: "ui", label: "Interface", kind: "bool" },
   { key: "text", label: "Text", kind: "bool" },
   { key: "voice", label: "Voice", kind: "bool" },
 ];
@@ -61,7 +62,7 @@ export const CREDIT_FIELDS: FieldSpec[] = [
 // ---------- subtype fields ----------
 export const DETAILS_FIELDS: Record<ItemType, FieldSpec[]> = {
   [ITEM_TYPE.book]: [{ key: "page_count", label: "Page count", kind: "number" }],
-  [ITEM_TYPE.game]: [{ key: "game_platform_id", label: "Game platform", kind: "reference", reference: "game-platforms" }],
+  [ITEM_TYPE.game]: [{ key: "game_platform_id", label: "Primary platform", kind: "reference", reference: "game-platforms" }],
   [ITEM_TYPE.film]: [{ key: "length", label: "Length (minutes)", kind: "number" }],
   [ITEM_TYPE.board_game]: [],
   [ITEM_TYPE.journal_issue]: [
@@ -74,6 +75,13 @@ export const DETAILS_FIELDS: Record<ItemType, FieldSpec[]> = {
     { key: "height", label: "Height", kind: "number" },
     { key: "width", label: "Width", kind: "number" },
     { key: "scale_id", label: "Scale", kind: "reference", reference: "scales" },
+  ],
+  [ITEM_TYPE.hardware]: [
+    { key: "kind", label: "Device type", kind: "text", required: true },
+    { key: "family", label: "Product family", kind: "text" },
+    { key: "model", label: "Model", kind: "text" },
+    { key: "revision", label: "Revision", kind: "text" },
+    { key: "color", label: "Color", kind: "text" },
   ],
   [ITEM_TYPE.lego_set]: [{ key: "number_of_pieces", label: "Number of pieces", kind: "number" }],
 };

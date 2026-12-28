@@ -24,6 +24,13 @@ const rowBuilders: RowBuilders = {
   figurine: figurineRows,
   miniature: miniatureRows,
   lego_set: legoSetRows,
+  hardware: (details) => [
+    { label: "Device type", value: details.kind },
+    { label: "Product family", value: details.family },
+    { label: "Model", value: details.model },
+    { label: "Revision", value: details.revision },
+    { label: "Color", value: details.color },
+  ],
 };
 
 // Subtype-specific Info rows for an item. TypeScript can't correlate

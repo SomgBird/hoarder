@@ -3,7 +3,7 @@ from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import CheckConstraint, ForeignKeyConstraint, Index, UniqueConstraint, text
-from sqlmodel import Field, SQLModel
+from sqlmodel import Field, Relationship, SQLModel
 
 
 def uuid_key():
@@ -110,6 +110,7 @@ class Hardware(SQLModel, table=True):
     __tablename__ = "hardware"
     __table_args__ = (source_key("id"), CheckConstraint("trim(kind) <> ''"))
     id: int = Field(primary_key=True, foreign_key="item.id", ondelete="CASCADE")
+    item: "Item" = Relationship()
     kind: str
     family: str | None = None
     model: str | None = None

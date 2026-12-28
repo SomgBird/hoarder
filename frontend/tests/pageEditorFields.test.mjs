@@ -78,3 +78,25 @@ test("updating one dimension preserves other dimensions and untouched legacy tit
   form.details.height = "4";
   assert.deepEqual(buildItemUpdate(form, initial), { details: { type_name: "miniature", height: 4 } });
 });
+
+test("hardware keeps model and compatibility edits separate and preserves support IDs on retry", () => {
+  const original = itemToFormState({
+    ...existingItem, item_type: { name: "hardware" },
+    details: { type_name: "hardware", kind: "handheld", model: "AGB-001", color: "Indigo" },
+    platform_support: [{ id: "stable", platform_id: 7, role: "accepts", support: "limited",
+      restrictions: "Single player", source_method: "manual" }],
+  });
+  const draft = structuredClone(original);
+  draft.details.color = "";
+  assert.deepEqual(buildItemUpdate(draft, original), { details: { type_name: "hardware", color: null } });
+  draft.platforms[0].restrictions = "";
+  draft.platforms[0].support = "native";
+  for (let attempt = 0; attempt < 2; attempt++) {
+    assert.deepEqual(buildItemUpdate(draft, original).platform_support,
+      [{ id: "stable", platform_id: 7, role: "accepts", support: "native", restrictions: null }]);
+  }
+  draft.platforms = [];
+  assert.deepEqual(buildItemUpdate(draft, original).platform_support, []);
+  draft.details.kind = "  ";
+  assert.throws(() => buildItemCreate(draft), /Device type is required/);
+});

@@ -7,6 +7,7 @@ import { Box } from "./FormControls";
 import { ImageUpload } from "./ImageUpload";
 import { ItemLayoutEditor } from "../ItemLayoutEditor";
 import { ReferenceContext } from "./referenceData";
+import { EditionEditor } from "./EditionEditor";
 import { ItemMetadataPanels } from "./ItemMetadataPanels";
 import { useItemEditor, type ItemEditorSource } from "./useItemEditor";
 import styles from "./PageEditorWorkspace.module.css";
@@ -19,7 +20,7 @@ type PageEditorWorkspaceProps = ItemEditorSource & {
 export function PageEditorWorkspace({ onClose, onSaved, ...source }: PageEditorWorkspaceProps) {
   const { existingItem } = source;
   const {
-    active, setActive, references, metadata, layout, setLayout, setLayoutChanged, layoutPicking, setLayoutPicking,
+    active, setActive, references, edition, setEdition, metadata, layout, setLayout, setLayoutChanged, layoutPicking, setLayoutPicking,
     savedItem, imageItem, coverFile, coverError, setCoverFile, setCoverError,
     iconFile, iconError, setIconFile, setIconError, hasCover, generateIconFromCover, setAutoGenerateIcon,
     error, validationErrors, locked, busy, save, saveLabel, statusText,
@@ -37,6 +38,9 @@ export function PageEditorWorkspace({ onClose, onSaved, ...source }: PageEditorW
       <EditorTabs active={active} onSelect={setActive} />
       <Frame className={styles.sheet} bgColor="$material" boxShadow="$out">
         <fieldset disabled={locked || savedItem !== null} className={styles.field_group}>
+          <EditorPanel title="Edition" active={active}>
+            <EditionEditor value={edition} onChange={setEdition} item={existingItem} />
+          </EditorPanel>
           <ItemMetadataPanels metadata={metadata} active={active} editing={!!existingItem} />
         </fieldset>
         <fieldset disabled={locked || savedItem !== null} className={styles.field_group}>

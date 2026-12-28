@@ -13,6 +13,7 @@ export const ITEM_TYPE = {
   figurine: "figurine",
   miniature: "miniature",
   lego_set: "lego_set",
+  hardware: "hardware",
 } as const satisfies { [K in ItemType]: K };
 
 /** All type names as a runtime array, in the order above. Use it for dropdowns. */
@@ -28,6 +29,7 @@ export const ITEM_TYPE_LABELS: Record<ItemType, string> = {
   figurine: "Figurine",
   miniature: "Miniature",
   lego_set: "LEGO set",
+  hardware: "Hardware",
 };
 
 /** Ready-made options for a dropdown. */

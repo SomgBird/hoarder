@@ -6,6 +6,7 @@ from uuid import UUID
 from pydantic import ConfigDict, Field as PField, model_validator
 
 from .base import NonBlank, _Read, _Strict
+from .inventory import InventoryRead, InventoryWrite
 from .reference import (
     AuthorRead,
     AuthorRoleRead,
@@ -139,12 +140,14 @@ class OwnedCopyRead(_Read):
     notes: str | None = None
     condition: Optional[ConditionRead] = None
     photos: List[CopyPhotoRead]
+    inventory: list[InventoryRead] = PField(default_factory=list)
 
 
 class OwnedCopyWrite(_Strict):
     condition_type_id: int | None = PField(default=None, ge=1)
     condition_notes: str | None = None
     notes: str | None = None
+    inventory: list[InventoryWrite] = PField(default_factory=list)
 
 
 class OwnedCopyCreate(OwnedCopyWrite):

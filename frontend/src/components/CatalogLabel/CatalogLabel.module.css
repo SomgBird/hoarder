@@ -1,0 +1,30 @@
+.hint.hint {
+  width: fit-content;
+  max-width: 100%;
+  white-space: normal;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.hint.hint, .hint label { cursor: help; }
+.hint:focus-visible { outline: 1px dotted currentColor; outline-offset: 2px; }
+
+/* React95 renders its floating text as the first div inside the trigger. */
+.hint.hint > div, .hint > .keyboardTip {
+  position: absolute;
+  z-index: var(--r95-zIndex-tooltip);
+  top: 100%;
+  left: var(--hint-left, 0);
+  box-sizing: border-box;
+  width: var(--hint-width, 230px);
+  padding: 5px 7px;
+  border: 1px solid var(--r95-color-borderDarkest);
+  box-shadow: 1px 1px var(--r95-color-borderDark);
+  background: #ffffe1;
+  color: #111;
+  font: 12px/1.4 Tahoma, sans-serif;
+  text-align: left;
+  white-space: normal;
+  pointer-events: none;
+}
+.hint.hint[data-above="true"] > :is(div, .keyboardTip) { top: auto; bottom: 100%; }
+.hint[data-dismissed="true"] > div, .hint:has(.keyboardTip) > div { display: none; }

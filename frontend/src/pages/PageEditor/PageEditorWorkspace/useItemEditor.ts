@@ -1,3 +1,4 @@
+import { editionDraft, EditionError } from "./editionForm";
 import { useState } from "react";
 import type { ItemRead, ItemType } from "@types";
 import { formatEditorStatus, formatSaveError, type SaveStatus } from "./itemSaveStatus";
@@ -17,6 +18,8 @@ export function useItemEditor({ initialData, existingItem }: ItemEditorSource, o
   const [initialForm] = useState(() => existingItem ? itemToFormState(existingItem) : null);
   const [itemType, setItemType] = useState<ItemType | null>(initialForm?.itemType ?? initialData?.itemType ?? null);
   const [item, setItem] = useState<Values>(initialForm?.item ?? { is_owned: false });
+  const [edition, setEdition] = useState(() => initialForm?.edition ?? editionDraft());
+  const [platforms, setPlatforms] = useState<Values[]>(initialForm?.platforms ?? []);
   const [details, setDetails] = useState<Values>(initialForm?.details ?? {});
   const [titles, setTitles] = useState<Values[]>(initialForm?.titles ?? [
     { title_text: initialData?.title ?? "", short_text: "", language_code: "en" },
@@ -49,6 +52,7 @@ export function useItemEditor({ initialData, existingItem }: ItemEditorSource, o
   function changeItemType(next: ItemType | null) {
     if (!next || next === itemType) return;
     setItemType(next);
+    setPlatforms([]);
     setDetails({}); // subtype fields differ per type, so old values don't apply
     setItem((previous) => ({ ...previous, format_id: "", genre_ids: [] }));
   }
@@ -62,7 +66,7 @@ export function useItemEditor({ initialData, existingItem }: ItemEditorSource, o
     }
     setError("");
 
-    const form = { itemType, item, details, titles, languages, barcodes, authorCredits, companyCredits };
+    const form = { itemType, item, edition, details, platforms, titles, languages, barcodes, authorCredits, companyCredits };
     setStatus(savedItem ? "uploading" : existingItem ? "updating" : "creating");
     let itemSaved = savedItem !== null;
     try {
@@ -98,8 +102,15 @@ export function useItemEditor({ initialData, existingItem }: ItemEditorSource, o
       setStatus("idle");
       const isUnconfirmed = error instanceof InvalidResponseError || error instanceof TypeError
         || (error instanceof Error && error.name === "TimeoutError");
+      let message = error instanceof Error ? error.message : "Failed to save item.";
+      if (error instanceof EditionError || (error instanceof ApiError && error.code === "component_in_use")) {
+        setActive("Edition");
+        if (error instanceof ApiError && error.copyIds.length) {
+          message += ` Affected copies include ${error.copyIds.map((id) => `#${id}`).join(", ")}.`;
+        }
+      }
       setError(formatSaveError({
-        message: error instanceof Error ? error.message : "Failed to save item.",
+        message,
         isEditing: !!existingItem, hasCheckpoint: itemSaved, isUnconfirmed,
       }));
       if (itemSaved) setActive("Images");
@@ -118,9 +129,9 @@ export function useItemEditor({ initialData, existingItem }: ItemEditorSource, o
   });
 
   return {
-    active, setActive, references,
-    metadata: { itemType, item, details, titles, languages, barcodes, authorCredits, companyCredits,
-      changeItemType, setItem, setDetails, setTitles, setLanguages, setBarcodes, setAuthorCredits, setCompanyCredits },
+    active, setActive, references, edition, setEdition,
+    metadata: { itemType, item, details, platforms, titles, languages, barcodes, authorCredits, companyCredits,
+      changeItemType, setItem, setDetails, setPlatforms, setTitles, setLanguages, setBarcodes, setAuthorCredits, setCompanyCredits },
     layout, setLayout, setLayoutChanged, layoutPicking, setLayoutPicking,
     savedItem, imageItem, coverFile, coverError, setCoverFile, setCoverError,
     iconFile, iconError, setIconFile, setIconError, hasCover, generateIconFromCover, setAutoGenerateIcon,

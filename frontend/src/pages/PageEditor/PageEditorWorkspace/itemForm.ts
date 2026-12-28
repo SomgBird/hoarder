@@ -1,4 +1,5 @@
-import { ITEM_TYPE, ITEM_TYPES, type ItemCreate, type ItemDetailsCreate, type ItemRead, type ItemType, type ItemUpdate } from "@types";
+import { parseSupport, ITEM_TYPE, ITEM_TYPES, type ItemCreate, type ItemDetailsCreate, type ItemRead, type ItemType, type ItemUpdate } from "@types";
+import { editionChanges, editionDraft, type EditionDraft } from "./editionForm";
 
 /** Editable control values; API conversion stays separate from field presentation. */
 export type Values = Record<string, string | boolean | string[] | null>;
@@ -10,7 +11,9 @@ const isBlank = (row: Values) =>
 export interface FormState {
   itemType: ItemType;
   item: Values;
+  edition: EditionDraft;
   details: Values;
+  platforms: Values[];
   titles: Values[];
   languages: Values[];
   barcodes: Values[];
@@ -31,6 +34,11 @@ export function itemToFormState(source: ItemRead): FormState {
   if (source.details && "scale" in source.details) details.scale_id = String(source.details.scale?.id ?? "");
   return {
     itemType,
+    edition: editionDraft(source),
+    platforms: (source.platform_support ?? []).map((line) => ({
+      id: line.id, platform_id: String(line.platform_id), role: line.role, support: line.support,
+      restrictions: line.restrictions ?? "", source_method: line.source_method, source_locator: line.source_locator,
+    })),
     item: {
       release_date: source.release_date ?? "",
       is_owned: source.is_owned,
@@ -107,7 +115,7 @@ function buildDetails(type: ItemType, details: Values): ItemDetailsCreate {
     case ITEM_TYPE.book:
       return { type_name: type, page_count: parseOptionalNumber(details.page_count, "Page count") };
     case ITEM_TYPE.game:
-      return { type_name: type, game_platform_id: parseOptionalNumber(details.game_platform_id, "Game platform") };
+      return { type_name: type, game_platform_id: parseOptionalNumber(details.game_platform_id, "Primary platform") };
     case ITEM_TYPE.film:
       return { type_name: type, length: parseOptionalNumber(details.length, "Length") };
     case ITEM_TYPE.board_game:
@@ -128,6 +136,12 @@ function buildDetails(type: ItemType, details: Values): ItemDetailsCreate {
         width: parseOptionalNumber(details.width, "Width"),
         scale_id: parseOptionalNumber(details.scale_id, "Scale"),
       };
+    case ITEM_TYPE.hardware:
+      return {
+        type_name: type, kind: requireText(details.kind, "Device type"),
+        family: parseOptionalText(details.family), model: parseOptionalText(details.model),
+        revision: parseOptionalText(details.revision), color: parseOptionalText(details.color),
+      };
     case ITEM_TYPE.lego_set:
       return { type_name: type, number_of_pieces: parseOptionalNumber(details.number_of_pieces, "Number of pieces") };
     default: {
@@ -135,6 +149,16 @@ function buildDetails(type: ItemType, details: Values): ItemDetailsCreate {
       throw new Error(`Unhandled item type: ${unreachable}`);
     }
   }
+}
+
+function buildPlatforms(rows: Values[]) {
+  return rows.map((row) => ({
+    id: requireText(row.id, "Platform support ID"),
+    platform_id: parseExistingId(row.platform_id, "Platform"),
+    role: requireText(row.role, "Platform relationship"),
+    support: parseSupport(row.support),
+    restrictions: parseOptionalText(row.restrictions) ?? null,
+  }));
 }
 
 function buildTitles(rows: Values[]) {
@@ -201,6 +225,8 @@ function buildItemFields(item: Values) {
 export function buildItemCreate(form: FormState): ItemCreate {
   return {
     ...buildItemFields(form.item),
+    ...editionChanges(form.edition ?? editionDraft()),
+    ...(form.platforms?.length ? { platform_support: buildPlatforms(form.platforms) } : {}),
     titles: buildTitles(form.titles),
     languages: buildLanguages(form.languages),
     barcodes: buildBarcodes(form.barcodes),
@@ -226,10 +252,11 @@ export function buildItemUpdate(form: FormState, initial: FormState): ItemUpdate
   const details = changedFields(buildDetails(form.itemType, form.details), buildDetails(initial.itemType, initial.details));
   if (Object.keys(details).length) update.details = { type_name: form.itemType, ...details };
 
+  if (differs(form.platforms, initial.platforms)) update.platform_support = buildPlatforms(form.platforms);
   if (differs(form.titles, initial.titles)) update.titles = buildTitles(form.titles);
   if (differs(form.languages, initial.languages)) update.languages = buildLanguages(form.languages);
   if (differs(form.barcodes, initial.barcodes)) update.barcodes = buildBarcodes(form.barcodes);
   if (differs(form.authorCredits, initial.authorCredits)) update.author_credits = buildAuthorCredits(form.authorCredits);
   if (differs(form.companyCredits, initial.companyCredits)) update.company_credits = buildCompanyCredits(form.companyCredits);
-  return update;
+  return { ...update, ...editionChanges(form.edition, initial.edition) };
 }

@@ -9,6 +9,7 @@ from app.db.models import (
     Figurine,
     Film,
     GamePlatform,
+    Hardware,
     Journal,
     JournalIssue,
     LegoSet,
@@ -22,11 +23,12 @@ from app.db.schemas import (
     FigurineDetailsRead,
     FilmDetailsRead,
     GameDetailsRead,
-    ItemDetailsCreate,
+    HardwareDetailsRead,
     JournalIssueDetailsRead,
     LegoSetDetailsRead,
     MiniatureDetailsRead,
 )
+from app.db.schemas.details import ItemDetailsUpdate
 
 from .lookups import _require
 
@@ -40,6 +42,7 @@ class _Subtype:
 
 
 _SUBTYPES: dict[str, _Subtype] = {
+    "hardware": _Subtype(Hardware, HardwareDetailsRead),
     "book": _Subtype(Book, BookDetailsRead),
     "game": _Subtype(VideoGame, GameDetailsRead, {"game_platform_id": GamePlatform}),
     "film": _Subtype(Film, FilmDetailsRead),
@@ -52,7 +55,7 @@ _SUBTYPES: dict[str, _Subtype] = {
 
 
 def _detail_values(
-    session: Session, spec: _Subtype, details: ItemDetailsCreate, *, only_set: bool = False
+    session: Session, spec: _Subtype, details: ItemDetailsUpdate, *, only_set: bool = False
 ) -> dict:
     """Column values for the subtype row. only_set=True is for partial updates."""
     values = details.model_dump(exclude={"type_name"}, exclude_unset=only_set)

@@ -8,7 +8,10 @@ from app.db.schemas import ItemCreate, ItemRead, ItemUpdate
 from app.errors import ConflictError, NotFoundError
 from app.media import remove_unused_images
 
+from .copies import remove_unused_sources
+from .platforms import replace_platform_support, require_item_source
 from .details import _SUBTYPES, _detail_values
+from .editions import save_edition_contents
 from .lookups import (
     _language_or_none,
     _require_many,
@@ -60,12 +63,20 @@ def create_item(session: Session, data: ItemCreate) -> ItemRead:
             author_credits=_build_author_credits(session, data.author_credits),
             company_credits=_build_company_credits(session, data.company_credits),
         )
+        if detail_values.get("source_id") is not None:
+            require_item_source(session, item.id, detail_values["source_id"])
         detail = spec.model(item=item, **detail_values)
         session.add(item)
         session.add(detail)
         if data.page_layout is not None:
             session.flush()
             set_layout(session, item.id, data.page_layout)
+        if data.platform_support:
+            session.flush()
+            replace_platform_support(session, item.id, type_name, data.platform_support)
+        if data.edition is not None or data.components:
+            session.flush()
+            save_edition_contents(session, item.id, data)
         session.commit()
         item_id = item.id
     except Exception:
@@ -76,7 +87,7 @@ def create_item(session: Session, data: ItemCreate) -> ItemRead:
 
 def update_item(session: Session, item_id: int, data: ItemUpdate) -> ItemRead:
     """Partial update. Omitted fields are untouched; a list replaces the whole collection."""
-    if "page_layout" in data.model_fields_set:
+    if {"page_layout", "edition", "components", "platform_support", "details"} & data.model_fields_set:
         session.execute(text("BEGIN IMMEDIATE"))
     item = _load_item(session, item_id)
     item_type = item.item_type
@@ -116,11 +127,20 @@ def update_item(session: Session, item_id: int, data: ItemUpdate) -> ItemRead:
             spec = _SUBTYPES[item_type.name]
             detail = session.get(spec.model, item_id)
             values = _detail_values(session, spec, data.details, only_set=True)
+            if values.get("source_id") is not None:
+                require_item_source(session, item_id, values["source_id"])
             if detail is None:  # item without a subtype row (shouldn't happen, but heal it)
                 session.add(spec.model(item=item, **values))
             else:
                 for column, value in values.items():
                     setattr(detail, column, value)
+        if {"edition", "components"} & sent:
+            save_edition_contents(session, item_id, data)
+        if data.platform_support is not None:
+            replace_platform_support(session, item_id, item_type.name, data.platform_support)
+        if data.platform_support is not None or (data.details and "source_id" in data.details.model_fields_set):
+            session.flush()
+            remove_unused_sources(session, item_id)
         if "page_layout" in sent:
             previous_images.update(set_layout(session, item_id, data.page_layout))
         session.commit()

@@ -11,6 +11,7 @@ export class ApiError extends Error {
   readonly code?: string;
   readonly detail: string;
   readonly errors: ValidationIssue[];
+  readonly copyIds: number[];
 
   constructor(status: number, statusText: string, body: unknown) {
     const data = body && typeof body === "object" ? body as Record<string, unknown> : {};
@@ -20,6 +21,9 @@ export class ApiError extends Error {
     this.status = status;
     this.code = typeof data.code === "string" ? data.code : undefined;
     this.detail = detail;
+    this.copyIds = Array.isArray(data.copy_ids)
+      ? data.copy_ids.filter((id): id is number => Number.isSafeInteger(id) && id > 0)
+      : [];
     const issues = Array.isArray(data.errors) ? data.errors : Array.isArray(data.detail) ? data.detail : [];
     this.errors = issues.filter((issue): issue is ValidationIssue =>
       issue && typeof issue === "object" && Array.isArray(issue.loc) &&

@@ -502,12 +502,12 @@ test("categories select on click, open on double-click or Enter, and retain item
   assert.equal(option("List").getAttribute("aria-checked"), "false");
   const folders = container.querySelector('[aria-label="Collection categories"]');
   assert.deepEqual([...folders.querySelectorAll("button")].map((node) => node.textContent), [
-    "Board game", "Book", "Figurine", "Film", "Journal issue", "LEGO set", "Miniature", "Video game",
+    "Board game", "Book", "Figurine", "Film", "Hardware", "Journal issue", "LEGO set", "Miniature", "Video game",
   ]);
-  assert.equal(folders.querySelectorAll("svg").length, 8);
+  assert.equal(folders.querySelectorAll("svg").length, 9);
   assert.equal(collection(), null);
   assert.equal(button("Next"), undefined);
-  assert.match(container.textContent, /8 categories/);
+  assert.match(container.textContent, /9 categories/);
 
   await click(button("Book"));
   assert.equal(button("Book").getAttribute("aria-pressed"), "true");

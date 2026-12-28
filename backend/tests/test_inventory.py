@@ -1,0 +1,140 @@
+import base64
+from contextlib import closing
+import json
+from pathlib import Path
+import sqlite3
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+from uuid import uuid4
+
+from catalog_fixtures import build_collection, read_fixture
+from test_articles import open_collection
+from test_backups import apply, export, item, upload
+
+
+COPIES = "/items/1/copies"
+
+
+def observation(component, state, **fields):
+    return {"id": str(uuid4()), "component_id": component["id"], "state": state, **fields}
+
+
+class InventoryTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        self.db = self.root / "collection.db"
+        self.photos = self.root / "media/copies"
+        self.enterContext(patch("app.media.MEDIA_DIR", self.root / "media"))
+        self.enterContext(patch("app.media.COPY_PHOTOS_DIR", self.photos))
+        self.photo = base64.b64decode(read_fixture("retries.json")["photo"])
+        self.cart = {"id": str(uuid4()), "kind": "game", "label": "GBA cartridge"}
+        self.box = {"id": str(uuid4()), "kind": "packaging", "label": "Box", "quantity": 1}
+        self.extra = {"id": str(uuid4()), "state": "extra", "extra_label": "Insert"}
+
+    def submit(self, client, draft):
+        return client.post(COPIES + "/with-photos", data={"draft": json.dumps(draft)},
+                           files={"files": ("front.png", self.photo, "image/png")})
+
+    def test_independent_copies_and_replays_after_restart_and_full_restore(self):
+        loose = {"request_id": str(uuid4()), "inventory": [
+            observation(self.cart, "present"), observation(self.box, "missing", quantity_seen=0)]}
+        boxed = {"request_id": str(uuid4()), "descriptions": ["Front"], "inventory": [
+            observation(self.box, "present", quantity_seen=1), self.extra]}
+        with open_collection(self.db) as client:
+            item(client, components=[self.cart, self.box])
+            client.post(COPIES, json=loose).raise_for_status()
+            self.submit(client, boxed).raise_for_status()
+            saved = client.patch("/items/1", json={"edition": {"edition_label": "USA"}}).json()
+            first, second = sorted(saved["owned_copies"], key=lambda copy: copy["id"])
+            counts = {line["state"]: line["quantity_seen"] for line in first["inventory"]}
+            self.assertEqual(counts, {"present": None, "missing": 0})
+            self.assertCountEqual([line["extra_label"] for line in second["inventory"]], ["Insert", None])
+            self.assertEqual(len(second["photos"]), 1)
+            original = {path: path.read_bytes() for path in self.photos.iterdir()}
+        with open_collection(self.db) as client:
+            self.assertEqual(client.get("/items/1").json(), saved)
+            backup = export(client, "full")
+            remaining = client.delete(COPIES + "/2").json()
+            self.assertEqual(remaining["owned_copies"], [first])
+            apply(client, upload(client, backup).json()).raise_for_status()
+        with open_collection(self.db) as client:
+            self.assertEqual(client.post(COPIES, json=loose).json(), saved)
+            self.assertEqual(self.submit(client, boxed).json(), saved)
+            self.assertEqual(client.post(COPIES, json=dict(loose, inventory=[])).status_code, 409)
+            self.assertEqual(self.submit(client, dict(boxed, inventory=[])).status_code, 409)
+            self.assertEqual({path: path.read_bytes() for path in self.photos.iterdir()}, original)
+
+    def test_invalid_photo_edit_rolls_back_receipt_notes_and_upload(self):
+        with open_collection(self.db) as client:
+            item(client, components=[self.cart])
+            item(client, components=[self.box])
+            client.post(COPIES, json={"request_id": str(uuid4()), "inventory": [self.extra]}).raise_for_status()
+            before = client.post(COPIES, json={"request_id": str(uuid4())}).json()
+            edit = {"request_id": str(uuid4()), "copy_id": 2, "notes": "New", "descriptions": [None]}
+            for line, status in [(self.extra, 409), (observation(self.box, "present"), 422),
+                                 (dict(self.extra, id=str(uuid4()), source_id=str(uuid4())), 422)]:
+                rejected = self.submit(client, dict(edit, inventory=[line]))
+                self.assertEqual(rejected.status_code, status, rejected.text)
+                self.assertEqual(client.get("/items/1").json(), before)
+                self.assertFalse(list(self.photos.iterdir()))
+            corrected = dict(edit, inventory=[observation(self.cart, "substituted")])
+            result = self.submit(client, corrected)
+            result.raise_for_status()
+            self.assertEqual(self.submit(client, corrected).json(), result.json())
+            self.assertEqual(len(list(self.photos.iterdir())), 1)
+
+    def test_upgrade_preserves_unchecked_and_legacy_writes_preserve_inventory(self):
+        build_collection(self.root, version=2)
+        with open_collection(self.db) as client:
+            saved = client.patch("/items/1", json={"components": [self.cart]}).json()
+            copy = saved["owned_copies"][0]
+            self.assertEqual(copy["inventory"], [])
+            address = COPIES + "/" + str(copy["id"])
+            line = observation(self.cart, "unknown", notes="Sealed")
+            client.put(address, json={"inventory": [line]}).raise_for_status()
+            client.put(address, json={"notes": "Legacy write"}).raise_for_status()
+            old = read_fixture("retries.json")["draft"]
+            self.assertEqual(client.post(COPIES, json=dict(old, inventory=[])).status_code, 409)
+        with open_collection(self.db) as client:
+            saved = client.get("/items/1").json()["owned_copies"][0]
+            self.assertEqual(saved["inventory"][0]["notes"], "Sealed")
+            self.assertEqual(saved["photos"], copy["photos"])
+            cleared = client.put(address, json={"inventory": []}).json()
+            self.assertEqual(cleared["owned_copies"][0]["inventory"], [])
+
+    def test_rejected_counts_or_duplicate_ids_do_not_reserve_a_copy(self):
+        with open_collection(self.db) as client:
+            item(client, components=[dict(self.box, quantity=2)])
+            part = observation(self.box, "partial", quantity_seen=1)
+            request_id = str(uuid4())
+            for lines, status in [
+                (None, 422), ([part, self.extra, self.extra], 409), ([part, dict(part, id=str(uuid4()))], 409),
+                ([dict(part, state="present")], 409), ([dict(part, quantity_seen=2)], 409),
+                ([dict(part, state="missing")], 422), ([dict(self.extra, extra_label=" ")], 422),
+                *[([dict(part, quantity_seen=count)], 422) for count in [0, None, False, -1, 1.5, 2**63]],
+            ]:
+                with self.subTest(lines=lines):
+                    result = client.post(COPIES, json={"request_id": request_id, "inventory": lines})
+                    self.assertEqual(result.status_code, status, result.text)
+            saved = client.post(COPIES, json={"request_id": request_id, "inventory": [part]}).json()
+            self.assertEqual([copy["id"] for copy in saved["owned_copies"]], [1])
+
+    def test_failed_replacement_restores_deleted_lines_and_allows_retry(self):
+        with open_collection(self.db) as client:
+            item(client, components=[self.cart])
+            line = observation(self.cart, "unknown", notes="Unopened")
+            before = client.post(COPIES, json={"request_id": str(uuid4()), "inventory": [line]}).json()
+            change = {"notes": "Opened", "inventory": [self.extra]}
+            with closing(sqlite3.connect(self.db)) as connection:
+                connection.execute("""
+                    CREATE TRIGGER interrupt BEFORE INSERT ON copy_component
+                    BEGIN SELECT RAISE(ABORT, 'Interrupted'); END
+                """)
+                self.assertEqual(client.put(COPIES + "/1", json=change).status_code, 409)
+                self.assertEqual(client.get("/items/1").json(), before)
+                connection.execute("DROP TRIGGER interrupt")
+            saved = client.put(COPIES + "/1", json=change).json()
+            self.assertEqual([row["id"] for row in saved["owned_copies"][0]["inventory"]], [self.extra["id"]])
+            edited = client.put(COPIES + "/1", json={"inventory": [dict(self.extra, extra_label="Map")]}).json()
+            self.assertEqual(edited["owned_copies"][0]["inventory"][0]["extra_label"], "Map")

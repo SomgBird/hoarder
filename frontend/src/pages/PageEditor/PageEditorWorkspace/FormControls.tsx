@@ -1,3 +1,4 @@
+import { CatalogLabel } from "@components/CatalogLabel/CatalogLabel";
 import { Button, Checkbox, Fieldset } from "@react95/core";
 import type { ReactNode } from "react";
 import type { FieldSpec } from "./pageEditorFields";
@@ -57,7 +58,10 @@ export function FieldInput({ spec, value, onChange }: FieldInputProps) {
 }
 
 export function Box({ title, children }: { title: string; children: ReactNode }) {
-  return <Fieldset legend={title} className={styles.box}>{children}</Fieldset>;
+  return <Fieldset className={styles.box}>
+    <legend><CatalogLabel label={title} /></legend>
+    {children}
+  </Fieldset>;
 }
 
 interface InfoTableProps {
@@ -76,8 +80,7 @@ export function InfoTable({ specs, values, onChange, children }: InfoTableProps)
         {specs.map((s) => (
           <tr key={s.key}>
             <th scope="row">
-              {s.label}
-              {s.required && " *"}
+              <CatalogLabel label={s.label} hint={s.hint} required={s.required} />
             </th>
             <td>
               <FieldInput
