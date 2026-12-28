@@ -55,7 +55,9 @@ The owner prioritized wanted tracking before scanning and a dedicated Notificati
 
 - [x] Upgrade existing collections to schema 2 and restore Alpha 0.1 backups without changing item or copy numbers.
 - [x] Upgrade to [schema 3](docs/releases/alpha-0.2/SCHEMA_THREE.md) with new facts unknown. Keep existing item fields, copy histories and wanted searches intact.
-- [ ] Record [edition details](docs/specs/ALPHA_0_2.md#what-to-record-for-each-format) and compare expected contents with each copy.
+- [ ] In **Page Editor**, edit [format-specific edition details](docs/specs/ALPHA_0_2.md#what-to-record-for-each-format), model compatibility and the ordered list of expected parts without changing any copy’s inventory.
+- [ ] In **Copy Editor**, compare one copy with the expected parts. Record counts, substitutions, extras and service history. Distinguish unchecked contents from confirmed missing parts.
+- [ ] On the **read-only Explorer item page** and in **Page Editor preview**, show shared details and expected parts in **Info** and each copy’s inventory and history in **Copies**. Preserve saved section order and themes.
 - [ ] Support [game platforms and formats](docs/specs/ALPHA_0_2.md#game-platform-and-format-matrix), including custom and unknown values.
 - [ ] Record console and accessory compatibility on the model and serials, installed firmware and repairs on each unit.
 - [ ] Keep conflicting observations and their sources available for review.
@@ -68,7 +70,7 @@ The owner prioritized wanted tracking before scanning and a dedicated Notificati
 ### Release checks
 
 - [ ] Reopen two wanted items, two copies of a [GBA cartridge](docs/specs/ALPHA_0_2.md#worked-example--game-boy-advance) and a compatible handheld after restart.
-- [ ] Edit the shared edition once. After restart and restore, both copies show the change and only the boxed copy shows its extra insert and battery service.
+- [ ] Edit the shared edition once in Page Editor and add an extra insert and battery service to the boxed copy in Copy Editor. After restart and restore, reopen the original Explorer item link and compare it with the preview. Both copies share the updated edition and only the boxed copy shows the insert and service.
 - [ ] Verify all three backup scopes, older archives and interrupted upgrades against the [test matrix](docs/specs/CATALOG_DATABASE.md#verification-matrix).
 - [ ] Record editor, Explorer, keyboard, Help, desktop, narrow-screen and print checks.
 
