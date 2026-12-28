@@ -18,7 +18,7 @@ from sqlalchemy.engine import Engine
 from app.backup.archive import (
     InvalidBackup, Manifest, Mode, check_limits, digest, media_files, pack, unpack,
 )
-from app.backup.database import normalize_upgrade, read_references, snapshot
+from app.backup.database import read_references, snapshot, upgrade_staged
 from app.database import SCHEMA_VERSION
 from app.backup.recovery import REPLACEMENTS, WORKSPACE, discard, install
 from app.errors import AppError, ConflictError
@@ -244,12 +244,10 @@ class Backups:
                 current = {name: value for name, value in destination.items() if name != "collection.db"}
                 preview = compare(manifest, self.stage, self.root, current)
             candidate = {entry.path: entry.sha256 for entry in manifest.files}
-            if manifest.database_schema_version == 1:
+            if manifest.database_schema_version is not None and manifest.database_schema_version < SCHEMA_VERSION:
                 database = self.stage / "collection.db"
                 require_space(self.work, 3 * database.stat().st_size)
-                normalize_upgrade(database, from_one=True)
-                if read_references(database, validate=True) != manifest.references.keys():
-                    raise InvalidBackup()
+                upgrade_staged(database, source_version=manifest.database_schema_version)
                 candidate["collection.db"] = digest(database)
             self.restore = StagedRestore(preview, manifest, destination, candidate, monotonic() + EXPIRY_SECONDS)
             return preview

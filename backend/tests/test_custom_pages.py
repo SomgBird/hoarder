@@ -7,8 +7,9 @@ from unittest.mock import patch
 from uuid import uuid4
 
 from PIL import Image
-from sqlmodel import Session, SQLModel, create_engine
+from sqlmodel import Session, create_engine
 
+from catalog_fixtures import create_pre_alpha
 from app.db.models import Article, ArticleBlock, Franchise, FranchisePage, Item, ItemType, OwnedCopy, Title
 from test_articles import open_collection
 
@@ -63,9 +64,7 @@ class CustomPageTests(unittest.TestCase):
     def test_upgrade_preserves_08_item_article_franchise_and_copy(self):
         engine = create_engine(f"sqlite:///{self.path}")
         try:
-            SQLModel.metadata.create_all(engine, tables=[table for table in SQLModel.metadata.sorted_tables
-                                                       if table.name not in {"wanted_entry", "saved_search"}
-                                                       and not table.name.startswith("custom_page")])
+            create_pre_alpha(engine, missing_prefix="custom_page")
             with Session(engine) as session:
                 franchise = Franchise(name="Shared franchise")
                 item = Item(item_type=ItemType(name="book"), titles=[Title(title_text="Old book")],

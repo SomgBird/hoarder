@@ -47,7 +47,9 @@ function Review({ preview }: { preview: BackupPreview }) {
     <strong>{labels[preview.mode]} · Compatible backup</strong>
     <p>{new Date(preview.created_at).toLocaleString()} · Hoarder {preview.app_version}</p>
     {preview.source_schema != null && <p>Database schema {preview.source_schema}
-      {preview.source_schema !== preview.target_schema && ` → ${preview.target_schema} · The wanted list will be empty.`}</p>}
+      {preview.source_schema !== preview.target_schema && ` → ${preview.target_schema}`}
+      {preview.source_schema === 1 && " · The wanted list will be empty."}
+      {preview.source_schema === 2 && " · Restores saved searches and check times from this backup."}</p>}
     <p>{preview.file_count} {preview.file_count === 1 ? "file" : "files"} · {preview.size_bytes.toLocaleString()} bytes</p>
     <p><strong>{effects[preview.mode]}</strong> Existing data in the replaced parts will be lost.</p>
     <Differences label="Missing photos after restore" files={preview.missing} />

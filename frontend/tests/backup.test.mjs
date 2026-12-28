@@ -62,3 +62,26 @@ test("Browse shows the selected backup, preserves restore confirmation gates, an
   assert.equal(button("Browse…").disabled, false);
   assert.equal(button("Preview backup").disabled, true);
 });
+
+for (const source of [1, 2, 3]) {
+  test(`schema ${source} preview explains the correct Tracker effect`, async (t) => {
+    t.mock.method(globalThis, "fetch", async () => Response.json({
+      token: "preview-token", mode: "full", app_version: "0.2.0-alpha",
+      source_schema: source, target_schema: 3, created_at: "2026-12-01T12:00:00Z",
+      file_count: 1, size_bytes: 1024, missing: [], conflicts: [], removed: [],
+    }));
+    const container = document.getElementById("app");
+    const root = createRoot(container);
+    t.after(() => act(() => root.unmount()));
+    await act(() => root.render(createElement(Backup)));
+    const picker = container.querySelector('input[type="file"]');
+    Object.defineProperty(picker, "files", { value: [new dom.window.File(["archive"], "collection.zip")] });
+    await act(() => picker.dispatchEvent(new dom.window.Event("change", { bubbles: true })));
+    const preview = [...container.querySelectorAll("button")].find((button) => button.textContent === "Preview backup");
+    await act(async () => preview.click());
+    const text = container.textContent;
+    assert.ok(text.includes(source === 3 ? "Database schema 3" : `Database schema ${source} → 3`));
+    assert.equal(text.includes("wanted list will be empty"), source === 1);
+    assert.equal(text.includes("Restores saved searches"), source === 2);
+  });
+}

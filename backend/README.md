@@ -28,11 +28,13 @@ Even a partial restore needs room for a recovery copy of the entire current data
 
 ### Upgrading a collection
 
-Download a full backup with the old build before opening an older collection. Startup and the seed CLI automatically upgrade recognized pre-alpha and schema 1 databases to schema 2. Close other database tools first. Unexpected SQLite sidecars stop startup. Preserve them with the original database for recovery.
+Download a full backup with the old build before opening an older collection. Startup and the seed CLI automatically upgrade recognized pre-alpha, schema 1 and schema 2 databases to schema 3. Close other database tools first. Unexpected SQLite sidecars stop startup. Preserve them with the original database for recovery.
 
 The installer stages the conversion and keeps a verified copy under `.hoarder-backup/before-upgrade-<token>/`. The token in `.hoarder-backup/upgrade.json` identifies the last successful upgrade. These directories contain private records and media and are retained across restarts. Allow space for staging and two recovery copies. An interrupted installation rolls back on restart. To return to an older build, stop Hoarder, preserve the newer root separately and copy the retained database and media into a fresh root for the compatible build. Changes made after the upgrade are absent from that copy.
 
-Full and database-only backups include wanted items, search URLs and UTC check times. Restoring a schema 1 ZIP replaces the wanted list with an empty one. The ZIP format remains version 1. Older builds cannot read schema 2 databases.
+Full and database-only backups include wanted items, search URLs and UTC check times. Restoring a schema 1 ZIP replaces the wanted list with an empty one. Restoring a schema 2 ZIP keeps the wanted entries and searches from that backup. The ZIP format remains version 1. New full and database-only exports require a schema 3 reader.
+
+[Schema 3](../docs/releases/alpha-0.2/SCHEMA_THREE.md) adds empty catalog tables and a hardware type. An existing exact `hardware` type keeps its ID and description. A conflicting spelling stops the upgrade so the original can be reviewed. Catalog editing is still in development.
 
 ## Structure
 

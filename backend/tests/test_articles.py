@@ -10,9 +10,10 @@ from uuid import uuid4
 
 from fastapi.testclient import TestClient
 from PIL import Image
-from sqlmodel import Session, SQLModel, create_engine
+from sqlmodel import Session, create_engine
 from starlette.routing import Mount
 
+from catalog_fixtures import create_pre_alpha
 from app.db.models import ArticleGalleryEntry, Item, ItemType, OwnedCopy, Title
 from app.main import app
 
@@ -74,9 +75,7 @@ class ArticleTests(unittest.TestCase):
 
     def test_collection_with_item_and_copy_gains_articles_on_startup(self):
         engine = create_engine(f"sqlite:///{self.path}")
-        tables = [table for table in SQLModel.metadata.sorted_tables if table.name not in {"wanted_entry", "saved_search"}
-                  and not table.name.startswith("article")]
-        SQLModel.metadata.create_all(engine, tables=tables)
+        create_pre_alpha(engine, missing_prefix="article")
         with Session(engine) as session:
             item = Item(item_type=ItemType(name="book"), titles=[Title(title_text="Existing book")],
                         owned_copies=[OwnedCopy(notes="Original copy")])
@@ -262,6 +261,11 @@ class ArticleTests(unittest.TestCase):
         # Reproduce the 0.6 schema, which has the same article and copy tables.
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("PRAGMA user_version=0")
+            for table in ("catalog_identifier", "detail_record", "item_relation", "platform_support", "hardware",
+                          "copy_component", "component", "edition", "catalog_source"):
+                db.execute(f'DROP TABLE "{table}"')
+            db.execute("DROP INDEX uq_owned_copy_item_id")
+            db.execute("DELETE FROM item_type WHERE name='hardware'")
             db.execute("DROP TABLE saved_search")
             db.execute("DROP TABLE wanted_entry")
             db.execute(f"DROP TABLE {ArticleGalleryEntry.__tablename__}")

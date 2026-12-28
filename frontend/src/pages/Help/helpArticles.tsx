@@ -66,7 +66,9 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
       <ol>
         <li>Save edits in all tabs, then download a full backup of the current collection.</li>
         <li>Choose a trusted backup file and select <strong>Preview backup</strong>.
-          Check the date, scope and media differences. Cancel leaves your collection unchanged.</li>
+          Check the date, scope and media differences. Schema 1 backups have no wanted list.
+          Schema 2 and later database backups restore the saved searches and check times in the backup.
+          Cancel leaves your collection unchanged.</li>
         <li>Full restore replaces the database and media together. Database only keeps current media.
           Media only replaces all files and keeps current records. It cannot create items.
           Missing or different photos can leave broken links or show the wrong picture.</li>

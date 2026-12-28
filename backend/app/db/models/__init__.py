@@ -1,6 +1,10 @@
 """Database tables and metadata registration."""
 
 # Import every table so SQLModel metadata and string relationships are registered.
+from .catalog import (
+    CatalogIdentifier, CatalogSource, Component, CopyComponent, DetailRecord, Edition, Hardware, ItemRelation,
+    PlatformSupport,
+)
 from .articles import Article, ArticleBlock, ArticleGalleryEntry
 from .custom_pages import CustomPage, CustomPageBlock, CustomPageGalleryEntry
 from .item_layouts import ItemLayout, ItemLayoutBlock, ItemLayoutGalleryEntry
@@ -60,6 +64,8 @@ from .ownership import (
 from .tracker import SavedSearch, WantedEntry
 
 __all__ = [
+    "CatalogIdentifier", "CatalogSource", "Component", "CopyComponent", "DetailRecord", "Edition", "Hardware",
+    "ItemRelation", "PlatformSupport",
     "SavedSearch",
     "WantedEntry",
     "Article",

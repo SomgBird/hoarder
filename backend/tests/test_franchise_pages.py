@@ -2,9 +2,10 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from sqlmodel import Session, SQLModel, create_engine
+from sqlmodel import Session, create_engine
 
-from app.db.models import Franchise, FranchisePage, Item, ItemType, Language, Title
+from catalog_fixtures import create_pre_alpha
+from app.db.models import Franchise, Item, ItemType, Language, Title
 from test_articles import open_collection
 
 
@@ -39,9 +40,7 @@ class FranchisePageTests(unittest.TestCase):
     def test_upgrade_keeps_reference_and_reads_current_members(self):
         engine = create_engine(f"sqlite:///{self.path}")
         try:
-            old_tables = [table for table in SQLModel.metadata.sorted_tables if table is not FranchisePage.__table__
-                          and table.name not in {"wanted_entry", "saved_search"}]
-            SQLModel.metadata.create_all(engine, tables=old_tables)
+            create_pre_alpha(engine, missing_prefix="franchise_page")
             with Session(engine) as session:
                 franchise = Franchise(name="Harbor Routes", description="Reference description")
                 english = Language(code="en", name="English")

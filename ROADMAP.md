@@ -54,7 +54,7 @@ The owner prioritized wanted tracking before scanning and a dedicated Notificati
 | Part in one copy | Count seen, missing or substituted parts, extras, markings, actual revision, measurements, damage, repairs and test results |
 
 - [x] Upgrade existing collections to schema 2 and restore Alpha 0.1 backups without changing item or copy numbers.
-- [ ] Upgrade to schema 3 with new facts unknown. Keep existing item fields, copy histories and wanted searches intact.
+- [x] Upgrade to [schema 3](docs/releases/alpha-0.2/SCHEMA_THREE.md) with new facts unknown. Keep existing item fields, copy histories and wanted searches intact.
 - [ ] Record [edition details](docs/specs/ALPHA_0_2.md#what-to-record-for-each-format) and compare expected contents with each copy.
 - [ ] Support [game platforms and formats](docs/specs/ALPHA_0_2.md#game-platform-and-format-matrix), including custom and unknown values.
 - [ ] Record console and accessory compatibility on the model and serials, installed firmware and repairs on each unit.

@@ -1,0 +1,99 @@
+"""Revision 1 detail vocabulary shared by staged validation and catalog writers."""
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, create_model
+
+
+Text = Annotated[str, StringConstraints(min_length=1, max_length=4096, pattern=r"\S")]
+Count = Annotated[int, Field(ge=0, le=2**63 - 1)]
+Positive = Annotated[int, Field(gt=0, le=2**63 - 1)]
+Byte = Annotated[int, Field(ge=0, le=255)]
+Quantity = Annotated[float, Field(ge=0, le=1e18, allow_inf_nan=False)]
+
+
+class DetailFields(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+
+def profile(name: str, labels: str, **typed) -> type[DetailFields]:
+    fields = {key: Text for key in labels.split()}
+    fields.update(typed)
+    return create_model(name, __base__=DetailFields, **{key: (kind | None, None) for key, kind in fields.items()})
+
+
+PROFILES = {
+    "release": profile("Release", "market manufacture_country territory authority rating publication_label "
+                       "channel region_scheme region", original_year=Positive, run_size=Positive),
+    "measurement": profile("Measurement", "subject axis unit reference", value=Quantity, includes_base=bool,
+                           includes_packaging=bool),
+    "publication": profile("Publication", "binding board cover trim paper currency printing_key pagination plates "
+                           "series_number cover_date supplement layout accessibility modified_date",
+                           price_minor=Count, currency_scale=Count, abridged=bool),
+    "contents": profile("Contents", "title contributor first_page last_page chapter program",
+                        position=Count, start_seconds=Count, duration_seconds=Count),
+    "play": profile("Play", "mode rules_revision mechanics online controllers save_method accessory dependencies",
+                    min_players=Positive, max_players=Positive, min_minutes=Count, max_minutes=Count, age=Count),
+    "print_kit": profile("PrintKit", "file_revision sheet_size duplex_edge stock cutting materials assembly",
+                         sheets=Count, scale_percent=Annotated[float, Field(gt=0, le=1e6)]),
+    "collectible": profile("Collectible", "character line sculpt pose finish materials color articulation system "
+                           "faction unit base build_options theme inventory_revision", spare=bool),
+    "cartridge": profile("Cartridge", "family shell connector mapper mirroring memory_type timing enhanced_models "
+                         "controller save_support battery_role sensors link_mode", memory_bytes=Count, rtc=bool),
+    "game_header": profile("GameHeader", "family internal_title maker_code game_code destination flags unit device "
+                           "reserved", revision=Byte, complement=Byte, fixed_byte=Byte, logo_valid=bool,
+                           complement_valid=bool, rom_bytes=Count, ram_bytes=Count),
+    "game_build": profile("GameBuild", "channel original_version installed_version update_version branch region timing "
+                          "delivery_window required_firmware modes host_restrictions", addon=bool, install_bytes=Count,
+                          storage_blocks=Count, on_carrier=bool, extra_download=bool),
+    "board_part": profile("BoardPart", "pcb_revision panel_position designator function maker marking lot date_code "
+                          "chemistry purpose inferred_date", capacity_bytes=Count),
+    "disc": profile("Disc", "family side role volume_id region_scheme region revision track_layout playback",
+                    diameter_mm=Quantity, layers=Positive, index=Positive, count=Positive, capacity_bytes=Count),
+    "video": profile("Video", "cut censorship standard cassette speed aspect resolution codec gamut hdr",
+                     anamorphic=bool, frame_rate_numerator=Positive, frame_rate_denominator=Positive, bit_depth=Positive),
+    "track": profile("Track", "type language code codec channels", position=Count, sample_rate=Positive,
+                     bitrate=Positive, duration_seconds=Count, commentary=bool, captions=bool, forced=bool,
+                     descriptive=bool, default=bool),
+    "digital": profile("Digital", "provider delivery access_model version build os architecture runtime requirements "
+                       "offline network container", file_bytes=Count),
+    "machine": profile("Machine", "cpu gpu drive medium display inputs outputs radio connector power firmware "
+                       "installed_firmware features accessories", ram_bytes=Count, storage_bytes=Count),
+    "inspection": profile("Inspection", "manufacture_country assembly_date seal appearance inscriptions markings "
+                          "damage missing_parts replaced_parts print_state assembly_state paint_state observed_date comments"),
+    "acquisition": profile("Acquisition", "date origin currency storage_location", amount_minor=Count,
+                           currency_scale=Annotated[int, Field(ge=0, le=9)]),
+    "entitlement": profile("Entitlement", "license redemption access_start expiry"),
+    "test": profile("TestEvent", "event_date function setup model symptom next_check",
+                    result=Literal["pass", "fail", "intermittent", "untested"]),
+    "service": profile("ServiceEvent", "event_date work symptom replacement history next_check"),
+    "file_report": profile("FileReport", "digest_scheme digest save_type signature checks",
+                           scope=Literal["file", "track", "program", "chip"], measured_bytes=Count),
+}
+
+COPY_ONLY = {"inspection", "acquisition", "entitlement", "test", "service", "file_report"}
+MEDIA = {
+    "game_header": {"game"}, "game_build": {"game"}, "cartridge": {"game"},
+    "machine": {"hardware"}, "board_part": {"hardware", "game"}, "play": {"game", "board_game"},
+}
+OBSERVED = {"installed_version", "installed_firmware", "panel_position", "marking", "lot", "date_code"}
+
+
+def validate_detail(kind: str, data: dict, *, item_type: str, on_copy: bool, inventory: bool):
+    if kind not in PROFILES or kind in MEDIA and item_type not in MEDIA[kind]:
+        raise ValueError("Unsupported catalog profile.")
+    if (kind in COPY_ONLY and not on_copy) or (kind == "acquisition" and inventory):
+        raise ValueError("Invalid detail owner.")
+    facts = PROFILES[kind].model_validate(data).model_dump(exclude_none=True)
+    if not facts or not on_copy and OBSERVED.intersection(facts):
+        raise ValueError("Missing or misplaced fact.")
+    for lower, upper in (("min_players", "max_players"), ("min_minutes", "max_minutes"), ("index", "count")):
+        if lower in facts and upper in facts and facts[lower] > facts[upper]:
+            raise ValueError("Invalid range.")
+    if kind == "measurement" and not {"subject", "axis", "value", "unit"} <= facts.keys():
+        raise ValueError("Incomplete measurement.")
+    if kind == "game_header" and facts.get("family", "").casefold() in {"gba", "game boy advance"}:
+        for key, width in (("game_code", 4), ("maker_code", 2)):
+            if key in facts and len(facts[key].encode()) != width:
+                raise ValueError("Invalid GBA code width.")
+        if len(facts.get("internal_title", "").encode()) > 12:
+            raise ValueError("GBA title too long.")

@@ -1,11 +1,15 @@
 """Writes for the editable fields of an individual owned copy."""
 from hashlib import sha256
 
-from sqlalchemy import func
+from sqlalchemy import delete, func
 from sqlalchemy.dialects.sqlite import insert
 from sqlmodel import Session, select
 
 from app.db.models import Condition, ConditionType, CopyPhoto, Item, OwnedCopy
+from app.db.models.catalog import (
+    CatalogIdentifier, CatalogSource, Component, CopyComponent, DetailRecord, Edition, Hardware, ItemRelation,
+    PlatformSupport,
+)
 from app.db.models.ownership import CopyPhotoEditSubmission, CopySubmission
 from app.db.schemas.parts import CopyWithPhotosWrite, OwnedCopyCreate, OwnedCopyWrite
 from app.errors import ConflictError, NotFoundError
@@ -114,6 +118,14 @@ def save_copy_with_photos(session: Session, item_id: int, payload: CopyWithPhoto
     return removed
 
 
+def remove_unused_sources(session: Session, item_id: int) -> None:
+    unused = delete(CatalogSource).where(CatalogSource.item_id == item_id)
+    for model in (CatalogIdentifier, Component, CopyComponent, DetailRecord, Edition, Hardware,
+                  ItemRelation, PlatformSupport):
+        unused = unused.where(~select(model.source_id).where(model.source_id == CatalogSource.id).exists())
+    session.execute(unused.execution_options(synchronize_session=False))
+
+
 def delete_copy(session: Session, item_id: int, copy_id: int) -> set[str]:
     receipt = session.get(CopySubmission, copy_id)
     if receipt and receipt.item_id == item_id and session.get(OwnedCopy, copy_id) is None:
@@ -123,5 +135,7 @@ def delete_copy(session: Session, item_id: int, copy_id: int) -> set[str]:
         session.add(CopySubmission(copy_id=copy_id, item_id=item_id))
     paths = {photo.file_path for photo in copy.photos}
     session.delete(copy)
+    session.flush()
+    remove_unused_sources(session, item_id)
     session.commit()
     return paths

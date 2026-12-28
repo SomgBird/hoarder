@@ -16,6 +16,7 @@ from app.db.models import (
 # DATA
 # ------------------------------------------------------------
 # name must match the registry key in crud.details._SUBTYPES
+HARDWARE_TYPE = ("hardware", "Hardware")
 ITEM_TYPES = [
     ("book", "Book"),
     ("game", "Video game"),
@@ -215,11 +216,14 @@ def seed_genres(session: Session, types: dict[str, ItemType]) -> None:
         _link_item_types(session, types, scope, ItemTypeGenreLink, genre_id=genre.id)
 
 
-def seed_builtin(session: Session) -> None:
+def seed_builtin(session: Session, *, include_hardware: bool = True) -> None:
     """Everything the app needs to be usable on a fresh database. One transaction."""
     try:
         seed_languages(session)
         types = seed_item_types(session)
+        if include_hardware:
+            name, description = HARDWARE_TYPE
+            _ensure(session, ItemType, "name", name, description=description)
         seed_formats(session, types)
         seed_genres(session, types)
         for name, description in CONDITION_TYPES:

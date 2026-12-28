@@ -6,8 +6,9 @@ from unittest.mock import patch
 from uuid import uuid4
 
 from PIL import Image
-from sqlmodel import Session, SQLModel, create_engine
+from sqlmodel import Session, create_engine
 
+from catalog_fixtures import create_pre_alpha
 from app.db.models import Article, ArticleBlock, Item, ItemType, Title
 from test_articles import open_collection
 from test_custom_pages import block
@@ -81,9 +82,7 @@ class ItemLayoutTests(unittest.TestCase):
     def test_upgrade_08_keeps_older_item_and_article(self):
         engine = create_engine(f"sqlite:///{self.path}")
         try:
-            SQLModel.metadata.create_all(engine, tables=[table for table in SQLModel.metadata.sorted_tables
-                                                       if table.name not in {"wanted_entry", "saved_search"}
-                                                       and not table.name.startswith("item_layout")])
+            create_pre_alpha(engine, missing_prefix="item_layout")
             with Session(engine) as session:
                 item = Item(item_type=ItemType(name="book"), titles=[Title(title_text="Old book")],
                             is_owned=None, description="Old description", cover_image_path="/media/covers/legacy.png")

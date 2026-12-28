@@ -1,0 +1,46 @@
+"""Check catalog semantics after SQLite verifies the schema and composite foreign keys."""
+from datetime import datetime
+import json
+
+from app.backup.archive import InvalidBackup, unique_object
+from app.db.schemas.catalog import validate_detail
+from app.names import name_key
+
+
+def validate_catalog(connection):
+    if connection.execute("""
+        SELECT 1 FROM hardware h JOIN item i ON i.id=h.id JOIN item_type t ON t.id=i.item_type_id
+        WHERE t.name <> 'hardware' LIMIT 1
+    """).fetchone():
+        raise InvalidBackup("A hardware model belongs to another type.")
+    if connection.execute("""
+        SELECT 1 FROM copy_component c JOIN component p ON p.id=c.component_id
+        WHERE (c.state='partial' AND (p.quantity IS NULL OR c.quantity_seen >= p.quantity))
+           OR (c.state='present' AND c.quantity_seen < p.quantity) LIMIT 1
+    """).fetchone():
+        raise InvalidBackup("An inventory count disagrees with its state.")
+    if connection.execute("""
+        WITH RECURSIVE contents(owner, part) AS (
+            SELECT item_id, target_item_id FROM item_relation WHERE kind='bundles'
+            UNION
+            SELECT c.owner, r.target_item_id FROM contents c
+            JOIN item_relation r ON r.item_id=c.part WHERE r.kind='bundles'
+        )
+        SELECT 1 FROM contents WHERE owner=part LIMIT 1
+    """).fetchone():
+        raise InvalidBackup("A bundle contains itself.")
+    for scheme, in connection.execute("SELECT scheme FROM catalog_identifier WHERE copy_id IS NULL"):
+        if not isinstance(scheme, str) or name_key(scheme) in {"serial", "unit_serial", "lot", "matrix", "stamp"}:
+            raise InvalidBackup("A copy identifier has no copy.")
+    try:
+        for kind, data, recorded, copy, inventory, item_type in connection.execute("""
+            SELECT d.kind, d.data_json, d.recorded_at, d.copy_id, d.inventory_id, t.name
+            FROM detail_record d JOIN item i ON i.id=d.item_id JOIN item_type t ON t.id=i.item_type_id
+        """):
+            if not isinstance(data, str) or not isinstance(recorded, str):
+                raise InvalidBackup()
+            datetime.fromisoformat(recorded)
+            facts = json.loads(data, object_pairs_hook=unique_object)
+            validate_detail(kind, facts, item_type=item_type, on_copy=copy is not None, inventory=inventory is not None)
+    except (ValueError, RecursionError) as error:
+        raise InvalidBackup("A catalog observation is invalid.") from error

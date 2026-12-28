@@ -11,6 +11,7 @@ from uuid import uuid4
 from app.backup import recovery
 from app.backup.archive import InvalidBackup
 from app.backup.database import expected_schema, schema
+from catalog_fixtures import build_collection, read_fixture
 from test_articles import open_collection
 from test_backups import apply, export, item, upload
 
@@ -88,21 +89,16 @@ class TrackerTests(unittest.TestCase):
             self.assertEqual(client.get("/wanted/").json(), saved[1:])
 
     def make_old_collection(self):
-        fixture = json.loads(Path(__file__).with_name("retries.json").read_text())
-        with open_collection(self.db) as client:
-            item(client)
-            self.replay(client, fixture)
+        fixture = read_fixture("retries.json")
+        build_collection(self.root, version=1)
         with closing(sqlite3.connect(self.db)) as connection, connection:
             connection.executescript("""
-                DROP TABLE saved_search;
-                DROP TABLE wanted_entry;
-                PRAGMA user_version=1;
                 INSERT INTO item_number VALUES(90);
                 INSERT INTO sqlite_sequence VALUES('article', 80);
             """)
             self.assertEqual(schema(connection), expected_schema(1))
             receipts = connection.execute("SELECT payload_hash FROM copy_submission ORDER BY request_id").fetchall()
-            self.assertEqual([list(row) for row in receipts], fixture["receipts"][:2])
+            self.assertEqual([list(row) for row in receipts], fixture["receipts"])
         return fixture
 
     def replay(self, client, fixture):
@@ -116,6 +112,7 @@ class TrackerTests(unittest.TestCase):
         fixture = self.make_old_collection()
         before = self.db.read_bytes()
         receipt = self.work / "last.json"
+        self.work.mkdir()
         receipt.write_text('{"mode":"full","token":"prior"}')
         with patch.object(recovery, "read_references", side_effect=OSError("interrupted")):
             with self.assertRaises(OSError), open_collection(self.db):
@@ -126,7 +123,7 @@ class TrackerTests(unittest.TestCase):
             self.replay(client, fixture)
             self.assertEqual(item(client)["id"], 91)
         with open_collection(self.db), closing(sqlite3.connect(self.db)) as connection:
-            self.assertEqual(connection.execute("PRAGMA user_version").fetchone(), (2,))
+            self.assertEqual(connection.execute("PRAGMA user_version").fetchone(), (3,))
             self.assertEqual(connection.execute("SELECT seq FROM sqlite_sequence WHERE name='article'").fetchone(), (80,))
             self.assertEqual(json.loads(receipt.read_text())["token"], "prior")
             self.assertEqual(next(self.work.glob("before-upgrade-*/collection.db")).read_bytes(), before)
@@ -150,7 +147,7 @@ class TrackerTests(unittest.TestCase):
             client.put("/wanted/1").raise_for_status()
             before = self.db.read_bytes()
             preview = upload(client, content).json()
-            self.assertEqual((preview["source_schema"], preview["target_schema"]), (1, 2))
+            self.assertEqual((preview["source_schema"], preview["target_schema"]), (1, 3))
             client.delete("/backups/preview/" + preview["token"]).raise_for_status()
             self.assertFalse((self.work / "stage").exists())
             preview = upload(client, content).json()

@@ -14,7 +14,7 @@ from zipfile import BadZipFile, ZipFile, ZipInfo, ZIP_STORED
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.config import BASE_DIR
-from app.database import SCHEMA_VERSION
+from app.database import SCHEMA_VERSION, SUPPORTED_SCHEMAS
 from app.errors import AppError, PayloadTooLargeError
 
 Mode = Literal["full", "database", "media"]
@@ -217,7 +217,7 @@ def unpack(source: Path, stage: Path) -> Manifest:
             check_paths(paths)
             has_db = manifest.mode != "media"
             if (set(names) != {*paths, "manifest.json"} or ("collection.db" in paths) != has_db
-                    or manifest.database_schema_version not in ((1, SCHEMA_VERSION) if has_db else (None,))
+                    or manifest.database_schema_version not in (SUPPORTED_SCHEMAS if has_db else (None,))
                     or (manifest.mode == "database" and len(paths) != 1)):
                 raise InvalidBackup()
             check_limits(sum(member.size for member in manifest.files), len(paths))

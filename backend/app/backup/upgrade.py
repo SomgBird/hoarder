@@ -9,10 +9,10 @@ from sqlalchemy.engine import URL
 from sqlmodel import Session, create_engine
 
 from app.backup.archive import InvalidBackup
-from app.backup.database import expected_schema, normalize_upgrade, read_references, schema, snapshot
+from app.backup.database import expected_schema, normalize_upgrade, read_references, schema, snapshot, upgrade_staged
 from app.backup.recovery import discard, install, present
 from app.backup.service import Backups, require_space
-from app.database import SCHEMA_VERSION, create_db_and_tables, upgrade_legacy_columns
+from app.database import SCHEMA_VERSION, SUPPORTED_SCHEMAS, create_db_and_tables, upgrade_legacy_columns
 from app.db.seed import seed_builtin
 from app.media import migrate_icons
 
@@ -21,9 +21,9 @@ def inspect_local(path: Path) -> int:
     with closing(sqlite3.connect(path.as_uri() + "?mode=ro&immutable=1", uri=True)) as source:
         source.execute("PRAGMA trusted_schema=OFF")
         version = source.execute("PRAGMA user_version").fetchone()[0]
-        if version not in (0, 1, SCHEMA_VERSION):
+        if version != 0 and version not in SUPPORTED_SCHEMAS:
             raise RuntimeError("Unsupported collection schema. Open with a compatible Hoarder version.")
-        if version == SCHEMA_VERSION:
+        if version >= 2:
             return version
         objects = schema(source)
         tables = {name for kind, name, _, _ in objects if kind == "table"}
@@ -53,7 +53,7 @@ def prepare_legacy(backups: Backups, database: Path):
                     connection.exec_driver_sql(statement)
             upgrade_legacy_columns(connection)
         with Session(target) as session:
-            seed_builtin(session)
+            seed_builtin(session, include_hardware=False)
             if session.connection().exec_driver_sql(
                 "SELECT 1 FROM item WHERE icon_image_path LIKE '/media/covers/%' LIMIT 1"
             ).first():
@@ -91,10 +91,7 @@ def initialize(backups: Backups):
         snapshot(live, database, normalize=False)
         if version == 0:
             prepare_legacy(backups, database)
-        references = read_references(database, validate=False)
-        normalize_upgrade(database, from_one=True)
-        if read_references(database, validate=True) != references:
-            raise InvalidBackup()
+        upgrade_staged(database, source_version=max(version, 1), local_legacy=version == 1)
         if backups.destination() != destination:
             raise RuntimeError("Collection changed during upgrade. Close other programs and retry.")
         mode = "full" if (backups.stage / "media").exists() else "database"

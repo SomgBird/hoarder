@@ -1,0 +1,614 @@
+[
+  [
+    "index",
+    "ix_article_gallery_entry_path",
+    "article_gallery_entry",
+    "CREATE INDEX ix_article_gallery_entry_path ON article_gallery_entry (path)"
+  ],
+  [
+    "index",
+    "ix_author_name",
+    "author",
+    "CREATE INDEX ix_author_name ON author (name)"
+  ],
+  [
+    "index",
+    "ix_author_role_item_link_item_id",
+    "author_role_item_link",
+    "CREATE INDEX ix_author_role_item_link_item_id ON author_role_item_link (item_id)"
+  ],
+  [
+    "index",
+    "ix_author_role_item_link_role_id",
+    "author_role_item_link",
+    "CREATE INDEX ix_author_role_item_link_role_id ON author_role_item_link (role_id)"
+  ],
+  [
+    "index",
+    "ix_barcode_code",
+    "barcode",
+    "CREATE INDEX ix_barcode_code ON barcode (code)"
+  ],
+  [
+    "index",
+    "ix_barcode_item_id",
+    "barcode",
+    "CREATE INDEX ix_barcode_item_id ON barcode (item_id)"
+  ],
+  [
+    "index",
+    "ix_company_name",
+    "company",
+    "CREATE INDEX ix_company_name ON company (name)"
+  ],
+  [
+    "index",
+    "ix_company_role_item_link_item_id",
+    "company_role_item_link",
+    "CREATE INDEX ix_company_role_item_link_item_id ON company_role_item_link (item_id)"
+  ],
+  [
+    "index",
+    "ix_company_role_item_link_role_id",
+    "company_role_item_link",
+    "CREATE INDEX ix_company_role_item_link_role_id ON company_role_item_link (role_id)"
+  ],
+  [
+    "index",
+    "ix_copy_photo_owned_copy_id",
+    "copy_photo",
+    "CREATE INDEX ix_copy_photo_owned_copy_id ON copy_photo (owned_copy_id)"
+  ],
+  [
+    "index",
+    "ix_custom_page_gallery_entry_path",
+    "custom_page_gallery_entry",
+    "CREATE INDEX ix_custom_page_gallery_entry_path ON custom_page_gallery_entry (path)"
+  ],
+  [
+    "index",
+    "ix_format_name",
+    "format",
+    "CREATE UNIQUE INDEX ix_format_name ON format (name)"
+  ],
+  [
+    "index",
+    "ix_genre_name",
+    "genre",
+    "CREATE UNIQUE INDEX ix_genre_name ON genre (name)"
+  ],
+  [
+    "index",
+    "ix_item_item_type_id",
+    "item",
+    "CREATE INDEX ix_item_item_type_id ON item (item_type_id)"
+  ],
+  [
+    "index",
+    "ix_item_layout_gallery_entry_path",
+    "item_layout_gallery_entry",
+    "CREATE INDEX ix_item_layout_gallery_entry_path ON item_layout_gallery_entry (path)"
+  ],
+  [
+    "index",
+    "ix_item_tag_name",
+    "item_tag",
+    "CREATE UNIQUE INDEX ix_item_tag_name ON item_tag (name)"
+  ],
+  [
+    "index",
+    "ix_item_type_name",
+    "item_type",
+    "CREATE UNIQUE INDEX ix_item_type_name ON item_type (name)"
+  ],
+  [
+    "index",
+    "ix_language_code",
+    "language",
+    "CREATE UNIQUE INDEX ix_language_code ON language (code)"
+  ],
+  [
+    "index",
+    "ix_owned_copy_item_id",
+    "owned_copy",
+    "CREATE INDEX ix_owned_copy_item_id ON owned_copy (item_id)"
+  ],
+  [
+    "index",
+    "ix_search_checked_item",
+    "saved_search",
+    "CREATE INDEX ix_search_checked_item ON saved_search (last_checked_at, item_id)"
+  ],
+  [
+    "index",
+    "ix_title_item_id",
+    "title",
+    "CREATE INDEX ix_title_item_id ON title (item_id)"
+  ],
+  [
+    "index",
+    "sqlite_autoindex_article_1",
+    "article",
+    null
+  ],
+  [
+    "index",
+    "sqlite_autoindex_article_block_1",
+    "article_block",
+    null
+  ],
+  [
+    "index",
+    "sqlite_autoindex_article_gallery_entry_1",
+    "article_gallery_entry",
+    null
+  ],
+  [
+    "index",
+    "sqlite_autoindex_author_role_1",
+    "author_role",
+    null
+  ],
+  [
+    "index",
+    "sqlite_autoindex_author_role_item_link_1",
+    "author_role_item_link",
+    null
+  ],
+  [
+    "index",
+    "sqlite_autoindex_barcode_type_1",
+    "barcode_type",
+    null
+  ],
+  [
+    "index",
+    "sqlite_autoindex_company_role_1",
+    "company_role",
+    null
+  ],
+  [
+    "index",
+    "sqlite_autoindex_company_role_item_link_1",
+    "company_role_item_link",
+    null
+  ],
+  [
+    "index",
+    "sqlite_autoindex_condition_type_1",
+    "condition_type",
+    null
+  ],
+  [
+    "index",
+    "sqlite_autoindex_copy_photo_edit_submission_1",
+    "copy_photo_edit_submission",
+    null
+  ],
+  [
+    "index",
+    "sqlite_autoindex_copy_submission_1",
+    "copy_submission",
+    null
+  ],
+  [
+    "index",
+    "sqlite_autoindex_custom_page_1",
+    "custom_page",
+    null
+  ],
+  [
+    "index",
+    "sqlite_autoindex_custom_page_block_1",
+    "custom_page_block",
+    null
+  ],
+  [
+    "index",
+    "sqlite_autoindex_custom_page_block_2",
+    "custom_page_block",
+    null
+  ],
+  [
+    "index",
+    "sqlite_autoindex_custom_page_gallery_entry_1",
+    "custom_page_gallery_entry",
+    null
+  ],
+  [
+    "index",
+    "sqlite_autoindex_game_platform_1",
+    "game_platform",
+    null
+  ],
+  [
+    "index",
+    "sqlite_autoindex_item_franchise_link_1",
+    "item_franchise_link",
+    null
+  ],
+  [
+    "index",
+    "sqlite_autoindex_item_genre_link_1",
+    "item_genre_link",
+    null
+  ],
+  [
+    "index",
+    "sqlite_autoindex_item_language_link_1",
+    "item_language_link",
+    null
+  ],
+  [
+    "index",
+    "sqlite_autoindex_item_layout_block_1",
+    "item_layout_block",
+    null
+  ],
+  [
+    "index",
+    "sqlite_autoindex_item_layout_block_2",
+    "item_layout_block",
+    null
+  ],
+  [
+    "index",
+    "sqlite_autoindex_item_layout_gallery_entry_1",
+    "item_layout_gallery_entry",
+    null
+  ],
+  [
+    "index",
+    "sqlite_autoindex_item_tag_link_1",
+    "item_tag_link",
+    null
+  ],
+  [
+    "index",
+    "sqlite_autoindex_item_type_format_link_1",
+    "item_type_format_link",
+    null
+  ],
+  [
+    "index",
+    "sqlite_autoindex_item_type_genre_link_1",
+    "item_type_genre_link",
+    null
+  ],
+  [
+    "index",
+    "sqlite_autoindex_saved_search_1",
+    "saved_search",
+    null
+  ],
+  [
+    "index",
+    "sqlite_autoindex_saved_search_2",
+    "saved_search",
+    null
+  ],
+  [
+    "index",
+    "sqlite_autoindex_scale_1",
+    "scale",
+    null
+  ],
+  [
+    "table",
+    "article",
+    "article",
+    "CREATE TABLE article (\n\tid INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, \n\trequest_id CHAR(32) NOT NULL, \n\ttitle VARCHAR NOT NULL, \n\tUNIQUE (request_id)\n)"
+  ],
+  [
+    "table",
+    "article_block",
+    "article_block",
+    "CREATE TABLE article_block (\n\tid INTEGER NOT NULL, \n\tarticle_id INTEGER NOT NULL, \n\tposition INTEGER NOT NULL, \n\tkind VARCHAR NOT NULL, \n\ttext VARCHAR NOT NULL, \n\titem_id INTEGER, \n\tPRIMARY KEY (id), \n\tUNIQUE (article_id, position), \n\tFOREIGN KEY(article_id) REFERENCES article (id) ON DELETE CASCADE\n)"
+  ],
+  [
+    "table",
+    "article_gallery_entry",
+    "article_gallery_entry",
+    "CREATE TABLE article_gallery_entry (\n\tid INTEGER NOT NULL, \n\tblock_id INTEGER NOT NULL, \n\tposition INTEGER NOT NULL, \n\tpath VARCHAR NOT NULL, \n\tcaption VARCHAR NOT NULL, \n\tPRIMARY KEY (id), \n\tUNIQUE (block_id, position), \n\tFOREIGN KEY(block_id) REFERENCES article_block (id) ON DELETE CASCADE\n)"
+  ],
+  [
+    "table",
+    "author",
+    "author",
+    "CREATE TABLE author (\n\tid INTEGER NOT NULL, \n\tname VARCHAR NOT NULL, \n\tbio VARCHAR, \n\tbirth_date DATE, \n\tdeath_date DATE, \n\tPRIMARY KEY (id)\n)"
+  ],
+  [
+    "table",
+    "author_role",
+    "author_role",
+    "CREATE TABLE author_role (\n\tid INTEGER NOT NULL, \n\tname VARCHAR NOT NULL, \n\tdescription VARCHAR, \n\tPRIMARY KEY (id), \n\tUNIQUE (name)\n)"
+  ],
+  [
+    "table",
+    "author_role_item_link",
+    "author_role_item_link",
+    "CREATE TABLE author_role_item_link (\n\tauthor_id INTEGER NOT NULL, \n\titem_id INTEGER NOT NULL, \n\trole_id INTEGER NOT NULL, \n\tinvolvement_date DATE, \n\tcomments VARCHAR, \n\tPRIMARY KEY (author_id, item_id, role_id), \n\tFOREIGN KEY(author_id) REFERENCES author (id), \n\tFOREIGN KEY(item_id) REFERENCES item (id), \n\tFOREIGN KEY(role_id) REFERENCES author_role (id)\n)"
+  ],
+  [
+    "table",
+    "barcode",
+    "barcode",
+    "CREATE TABLE barcode (\n\tid INTEGER NOT NULL, \n\tcode VARCHAR NOT NULL, \n\tbarcode_type_id INTEGER, \n\titem_id INTEGER, \n\tPRIMARY KEY (id), \n\tFOREIGN KEY(barcode_type_id) REFERENCES barcode_type (id), \n\tFOREIGN KEY(item_id) REFERENCES item (id)\n)"
+  ],
+  [
+    "table",
+    "barcode_type",
+    "barcode_type",
+    "CREATE TABLE barcode_type (\n\tid INTEGER NOT NULL, \n\tname VARCHAR NOT NULL, \n\tdescription VARCHAR, \n\tPRIMARY KEY (id), \n\tUNIQUE (name)\n)"
+  ],
+  [
+    "table",
+    "board_game",
+    "board_game",
+    "CREATE TABLE board_game (\n\tid INTEGER NOT NULL, \n\tPRIMARY KEY (id), \n\tFOREIGN KEY(id) REFERENCES item (id)\n)"
+  ],
+  [
+    "table",
+    "book",
+    "book",
+    "CREATE TABLE book (\n\tid INTEGER NOT NULL, \n\tpage_count INTEGER, \n\tPRIMARY KEY (id), \n\tFOREIGN KEY(id) REFERENCES item (id)\n)"
+  ],
+  [
+    "table",
+    "company",
+    "company",
+    "CREATE TABLE company (\n\tid INTEGER NOT NULL, \n\tname VARCHAR NOT NULL, \n\tdescription VARCHAR, \n\tcountry VARCHAR, \n\tfounded_date DATE, \n\tdissolved_date DATE, \n\tPRIMARY KEY (id)\n)"
+  ],
+  [
+    "table",
+    "company_role",
+    "company_role",
+    "CREATE TABLE company_role (\n\tid INTEGER NOT NULL, \n\tname VARCHAR NOT NULL, \n\tdescription VARCHAR, \n\tPRIMARY KEY (id), \n\tUNIQUE (name)\n)"
+  ],
+  [
+    "table",
+    "company_role_item_link",
+    "company_role_item_link",
+    "CREATE TABLE company_role_item_link (\n\tcompany_id INTEGER NOT NULL, \n\titem_id INTEGER NOT NULL, \n\trole_id INTEGER NOT NULL, \n\tinvolvement_date DATE, \n\tcomments VARCHAR, \n\tPRIMARY KEY (company_id, item_id, role_id), \n\tFOREIGN KEY(company_id) REFERENCES company (id), \n\tFOREIGN KEY(item_id) REFERENCES item (id), \n\tFOREIGN KEY(role_id) REFERENCES company_role (id)\n)"
+  ],
+  [
+    "table",
+    "condition",
+    "condition",
+    "CREATE TABLE condition (\n\tid INTEGER NOT NULL, \n\tcondition_type_id INTEGER, \n\tnotes VARCHAR, \n\tPRIMARY KEY (id), \n\tFOREIGN KEY(id) REFERENCES owned_copy (id), \n\tFOREIGN KEY(condition_type_id) REFERENCES condition_type (id)\n)"
+  ],
+  [
+    "table",
+    "condition_type",
+    "condition_type",
+    "CREATE TABLE condition_type (\n\tid INTEGER NOT NULL, \n\tname VARCHAR NOT NULL, \n\tdescription VARCHAR, \n\tPRIMARY KEY (id), \n\tUNIQUE (name)\n)"
+  ],
+  [
+    "table",
+    "copy_photo",
+    "copy_photo",
+    "CREATE TABLE copy_photo (\n\tid INTEGER NOT NULL, \n\towned_copy_id INTEGER, \n\tfile_path VARCHAR NOT NULL, \n\tname VARCHAR, \n\tdescription VARCHAR, \n\tPRIMARY KEY (id), \n\tFOREIGN KEY(owned_copy_id) REFERENCES owned_copy (id)\n)"
+  ],
+  [
+    "table",
+    "copy_photo_edit_submission",
+    "copy_photo_edit_submission",
+    "CREATE TABLE copy_photo_edit_submission (\n\trequest_id CHAR(32) NOT NULL, \n\tcopy_id INTEGER NOT NULL, \n\tpayload_hash VARCHAR NOT NULL, \n\tPRIMARY KEY (request_id), \n\tFOREIGN KEY(copy_id) REFERENCES owned_copy (id) ON DELETE CASCADE\n)"
+  ],
+  [
+    "table",
+    "copy_submission",
+    "copy_submission",
+    "CREATE TABLE copy_submission (\n\tcopy_id INTEGER NOT NULL, \n\titem_id INTEGER NOT NULL, \n\trequest_id CHAR(32), \n\tpayload_hash VARCHAR, \n\tPRIMARY KEY (copy_id), \n\tFOREIGN KEY(item_id) REFERENCES item (id) ON DELETE CASCADE, \n\tUNIQUE (request_id)\n)"
+  ],
+  [
+    "table",
+    "custom_page",
+    "custom_page",
+    "CREATE TABLE custom_page (\n\tid INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, \n\trequest_id CHAR(32) NOT NULL, \n\ttitle VARCHAR NOT NULL, \n\tUNIQUE (request_id)\n)"
+  ],
+  [
+    "table",
+    "custom_page_block",
+    "custom_page_block",
+    "CREATE TABLE custom_page_block (\n\tid CHAR(32) NOT NULL, \n\tpage_id INTEGER NOT NULL, \n\tposition INTEGER NOT NULL, \n\tkind VARCHAR NOT NULL, \n\ttext VARCHAR NOT NULL, \n\ttarget_kind VARCHAR, \n\ttarget_id INTEGER, \n\tPRIMARY KEY (id), \n\tUNIQUE (page_id, position), \n\tFOREIGN KEY(page_id) REFERENCES custom_page (id) ON DELETE CASCADE\n)"
+  ],
+  [
+    "table",
+    "custom_page_gallery_entry",
+    "custom_page_gallery_entry",
+    "CREATE TABLE custom_page_gallery_entry (\n\tid INTEGER NOT NULL, \n\tblock_id CHAR(32) NOT NULL, \n\tposition INTEGER NOT NULL, \n\tpath VARCHAR NOT NULL, \n\tcaption VARCHAR NOT NULL, \n\tPRIMARY KEY (id), \n\tUNIQUE (block_id, position), \n\tFOREIGN KEY(block_id) REFERENCES custom_page_block (id) ON DELETE CASCADE\n)"
+  ],
+  [
+    "table",
+    "figurine",
+    "figurine",
+    "CREATE TABLE figurine (\n\tid INTEGER NOT NULL, \n\tscale_id INTEGER, \n\tPRIMARY KEY (id), \n\tFOREIGN KEY(id) REFERENCES item (id), \n\tFOREIGN KEY(scale_id) REFERENCES scale (id)\n)"
+  ],
+  [
+    "table",
+    "film",
+    "film",
+    "CREATE TABLE film (\n\tid INTEGER NOT NULL, \n\tlength INTEGER, \n\tPRIMARY KEY (id), \n\tFOREIGN KEY(id) REFERENCES item (id)\n)"
+  ],
+  [
+    "table",
+    "format",
+    "format",
+    "CREATE TABLE format (\n\tid INTEGER NOT NULL, \n\tname VARCHAR NOT NULL, \n\tshort_name VARCHAR, \n\tdescription VARCHAR, \n\tPRIMARY KEY (id)\n)"
+  ],
+  [
+    "table",
+    "franchise",
+    "franchise",
+    "CREATE TABLE franchise (\n\tid INTEGER NOT NULL, \n\tname VARCHAR NOT NULL, \n\tdescription VARCHAR, \n\tparent_franchise_id INTEGER, \n\tPRIMARY KEY (id), \n\tFOREIGN KEY(parent_franchise_id) REFERENCES franchise (id)\n)"
+  ],
+  [
+    "table",
+    "franchise_page",
+    "franchise_page",
+    "CREATE TABLE franchise_page (\n\tfranchise_id INTEGER NOT NULL, \n\tintroduction VARCHAR NOT NULL, \n\tPRIMARY KEY (franchise_id), \n\tFOREIGN KEY(franchise_id) REFERENCES franchise (id) ON DELETE CASCADE\n)"
+  ],
+  [
+    "table",
+    "game_platform",
+    "game_platform",
+    "CREATE TABLE game_platform (\n\tid INTEGER NOT NULL, \n\tname VARCHAR NOT NULL, \n\tshort_name VARCHAR, \n\tdescription VARCHAR, \n\tPRIMARY KEY (id), \n\tUNIQUE (name)\n)"
+  ],
+  [
+    "table",
+    "genre",
+    "genre",
+    "CREATE TABLE genre (\n\tid INTEGER NOT NULL, \n\tname VARCHAR NOT NULL, \n\tdescription VARCHAR, \n\tparent_genre_id INTEGER, \n\tPRIMARY KEY (id), \n\tFOREIGN KEY(parent_genre_id) REFERENCES genre (id)\n)"
+  ],
+  [
+    "table",
+    "item",
+    "item",
+    "CREATE TABLE item (\n\trelease_date DATE, \n\tcover_image_path VARCHAR, \n\ticon_image_path VARCHAR, \n\tis_owned BOOLEAN, \n\tdescription VARCHAR, \n\tid INTEGER NOT NULL, \n\tdate_added DATE, \n\titem_type_id INTEGER NOT NULL, \n\tformat_id INTEGER, \n\tselected_language_id INTEGER, \n\tPRIMARY KEY (id), \n\tFOREIGN KEY(item_type_id) REFERENCES item_type (id), \n\tFOREIGN KEY(format_id) REFERENCES format (id), \n\tFOREIGN KEY(selected_language_id) REFERENCES language (id)\n)"
+  ],
+  [
+    "table",
+    "item_franchise_link",
+    "item_franchise_link",
+    "CREATE TABLE item_franchise_link (\n\titem_id INTEGER NOT NULL, \n\tfranchise_id INTEGER NOT NULL, \n\tPRIMARY KEY (item_id, franchise_id), \n\tFOREIGN KEY(item_id) REFERENCES item (id), \n\tFOREIGN KEY(franchise_id) REFERENCES franchise (id)\n)"
+  ],
+  [
+    "table",
+    "item_genre_link",
+    "item_genre_link",
+    "CREATE TABLE item_genre_link (\n\titem_id INTEGER NOT NULL, \n\tgenre_id INTEGER NOT NULL, \n\tPRIMARY KEY (item_id, genre_id), \n\tFOREIGN KEY(item_id) REFERENCES item (id), \n\tFOREIGN KEY(genre_id) REFERENCES genre (id)\n)"
+  ],
+  [
+    "table",
+    "item_language_link",
+    "item_language_link",
+    "CREATE TABLE item_language_link (\n\titem_id INTEGER NOT NULL, \n\tlanguage_id INTEGER NOT NULL, \n\tui BOOLEAN, \n\ttext BOOLEAN, \n\tvoice BOOLEAN, \n\tPRIMARY KEY (item_id, language_id), \n\tFOREIGN KEY(item_id) REFERENCES item (id), \n\tFOREIGN KEY(language_id) REFERENCES language (id)\n)"
+  ],
+  [
+    "table",
+    "item_layout",
+    "item_layout",
+    "CREATE TABLE item_layout (\n\titem_id INTEGER NOT NULL, \n\ttheme VARCHAR NOT NULL, \n\tPRIMARY KEY (item_id), \n\tFOREIGN KEY(item_id) REFERENCES item (id) ON DELETE CASCADE\n)"
+  ],
+  [
+    "table",
+    "item_layout_block",
+    "item_layout_block",
+    "CREATE TABLE item_layout_block (\n\tid CHAR(32) NOT NULL, \n\titem_id INTEGER NOT NULL, \n\tposition INTEGER NOT NULL, \n\tkind VARCHAR NOT NULL, \n\t\"column\" VARCHAR NOT NULL, \n\tsection VARCHAR, \n\ttext VARCHAR NOT NULL, \n\ttarget_kind VARCHAR, \n\ttarget_id INTEGER, \n\tPRIMARY KEY (id), \n\tUNIQUE (item_id, position), \n\tFOREIGN KEY(item_id) REFERENCES item_layout (item_id) ON DELETE CASCADE\n)"
+  ],
+  [
+    "table",
+    "item_layout_gallery_entry",
+    "item_layout_gallery_entry",
+    "CREATE TABLE item_layout_gallery_entry (\n\tid INTEGER NOT NULL, \n\tblock_id CHAR(32) NOT NULL, \n\tposition INTEGER NOT NULL, \n\tpath VARCHAR NOT NULL, \n\tcaption VARCHAR NOT NULL, \n\tPRIMARY KEY (id), \n\tUNIQUE (block_id, position), \n\tFOREIGN KEY(block_id) REFERENCES item_layout_block (id) ON DELETE CASCADE\n)"
+  ],
+  [
+    "table",
+    "item_number",
+    "item_number",
+    "CREATE TABLE item_number (\n\tid INTEGER NOT NULL, \n\tPRIMARY KEY (id)\n)"
+  ],
+  [
+    "table",
+    "item_tag",
+    "item_tag",
+    "CREATE TABLE item_tag (\n\tid INTEGER NOT NULL, \n\tname VARCHAR NOT NULL, \n\tdescription VARCHAR, \n\tPRIMARY KEY (id)\n)"
+  ],
+  [
+    "table",
+    "item_tag_link",
+    "item_tag_link",
+    "CREATE TABLE item_tag_link (\n\titem_id INTEGER NOT NULL, \n\ttag_id INTEGER NOT NULL, \n\tPRIMARY KEY (item_id, tag_id), \n\tFOREIGN KEY(item_id) REFERENCES item (id), \n\tFOREIGN KEY(tag_id) REFERENCES item_tag (id)\n)"
+  ],
+  [
+    "table",
+    "item_type",
+    "item_type",
+    "CREATE TABLE item_type (\n\tid INTEGER NOT NULL, \n\tname VARCHAR NOT NULL, \n\tdescription VARCHAR, \n\tPRIMARY KEY (id)\n)"
+  ],
+  [
+    "table",
+    "item_type_format_link",
+    "item_type_format_link",
+    "CREATE TABLE item_type_format_link (\n\titem_type_id INTEGER NOT NULL, \n\tformat_id INTEGER NOT NULL, \n\tPRIMARY KEY (item_type_id, format_id), \n\tFOREIGN KEY(item_type_id) REFERENCES item_type (id), \n\tFOREIGN KEY(format_id) REFERENCES format (id)\n)"
+  ],
+  [
+    "table",
+    "item_type_genre_link",
+    "item_type_genre_link",
+    "CREATE TABLE item_type_genre_link (\n\titem_type_id INTEGER NOT NULL, \n\tgenre_id INTEGER NOT NULL, \n\tPRIMARY KEY (item_type_id, genre_id), \n\tFOREIGN KEY(item_type_id) REFERENCES item_type (id), \n\tFOREIGN KEY(genre_id) REFERENCES genre (id)\n)"
+  ],
+  [
+    "table",
+    "journal",
+    "journal",
+    "CREATE TABLE journal (\n\tid INTEGER NOT NULL, \n\tname VARCHAR NOT NULL, \n\tdescription VARCHAR, \n\tPRIMARY KEY (id)\n)"
+  ],
+  [
+    "table",
+    "journal_issue",
+    "journal_issue",
+    "CREATE TABLE journal_issue (\n\tid INTEGER NOT NULL, \n\tpage_count INTEGER, \n\tissue VARCHAR, \n\tjournal_id INTEGER, \n\tPRIMARY KEY (id), \n\tFOREIGN KEY(id) REFERENCES item (id), \n\tFOREIGN KEY(journal_id) REFERENCES journal (id)\n)"
+  ],
+  [
+    "table",
+    "language",
+    "language",
+    "CREATE TABLE language (\n\tid INTEGER NOT NULL, \n\tcode VARCHAR NOT NULL, \n\tname VARCHAR NOT NULL, \n\tPRIMARY KEY (id)\n)"
+  ],
+  [
+    "table",
+    "lego_set",
+    "lego_set",
+    "CREATE TABLE lego_set (\n\tid INTEGER NOT NULL, \n\tnumber_of_pieces INTEGER, \n\tPRIMARY KEY (id), \n\tFOREIGN KEY(id) REFERENCES item (id)\n)"
+  ],
+  [
+    "table",
+    "miniature",
+    "miniature",
+    "CREATE TABLE miniature (\n\tid INTEGER NOT NULL, \n\theight FLOAT, \n\twidth FLOAT, \n\tscale_id INTEGER, \n\tPRIMARY KEY (id), \n\tFOREIGN KEY(id) REFERENCES item (id), \n\tFOREIGN KEY(scale_id) REFERENCES scale (id)\n)"
+  ],
+  [
+    "table",
+    "owned_copy",
+    "owned_copy",
+    "CREATE TABLE owned_copy (\n\tid INTEGER NOT NULL, \n\titem_id INTEGER, \n\tnotes VARCHAR, \n\tPRIMARY KEY (id), \n\tFOREIGN KEY(item_id) REFERENCES item (id)\n)"
+  ],
+  [
+    "table",
+    "saved_search",
+    "saved_search",
+    "CREATE TABLE saved_search (\n\tid CHAR(32) NOT NULL, \n\titem_id INTEGER NOT NULL, \n\tname VARCHAR NOT NULL, \n\turl VARCHAR NOT NULL, \n\tposition INTEGER NOT NULL, \n\tlast_checked_at DATETIME, \n\tPRIMARY KEY (id), \n\tUNIQUE (item_id, position), \n\tFOREIGN KEY(item_id) REFERENCES wanted_entry (item_id) ON DELETE CASCADE\n)"
+  ],
+  [
+    "table",
+    "scale",
+    "scale",
+    "CREATE TABLE scale (\n\tid INTEGER NOT NULL, \n\tscale VARCHAR NOT NULL, \n\tPRIMARY KEY (id), \n\tUNIQUE (scale)\n)"
+  ],
+  [
+    "table",
+    "sqlite_sequence",
+    "sqlite_sequence",
+    "CREATE TABLE sqlite_sequence(name,seq)"
+  ],
+  [
+    "table",
+    "title",
+    "title",
+    "CREATE TABLE title (\n\tid INTEGER NOT NULL, \n\ttitle_text VARCHAR NOT NULL, \n\tshort_text VARCHAR, \n\tlanguage_id INTEGER, \n\titem_id INTEGER, \n\tPRIMARY KEY (id), \n\tFOREIGN KEY(language_id) REFERENCES language (id), \n\tFOREIGN KEY(item_id) REFERENCES item (id)\n)"
+  ],
+  [
+    "table",
+    "video_game",
+    "video_game",
+    "CREATE TABLE video_game (\n\tid INTEGER NOT NULL, \n\tgame_platform_id INTEGER, \n\tPRIMARY KEY (id), \n\tFOREIGN KEY(id) REFERENCES item (id), \n\tFOREIGN KEY(game_platform_id) REFERENCES game_platform (id)\n)"
+  ],
+  [
+    "table",
+    "wanted_entry",
+    "wanted_entry",
+    "CREATE TABLE wanted_entry (\n\titem_id INTEGER NOT NULL, \n\tadded_at DATETIME NOT NULL, \n\tPRIMARY KEY (item_id), \n\tFOREIGN KEY(item_id) REFERENCES item (id) ON DELETE CASCADE\n)"
+  ]
+]

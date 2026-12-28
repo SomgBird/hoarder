@@ -1,17 +1,22 @@
 """Snapshot live SQLite and accept only the application's own schema on import."""
 from contextlib import closing
+from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
 import json
 import sqlite3
 from time import monotonic
 from urllib.parse import unquote
+from uuid import UUID
 
 from sqlmodel import SQLModel, create_engine
 
 from app.backup.archive import InvalidBackup, MAX_FILES, check_limits, check_path
+from app.backup.catalog import validate_catalog
 from app.database import SCHEMA_VERSION
 from app.db.schemas.tracker import SearchWrite
+from app.db.seed.builtin import HARDWARE_TYPE
+from app.names import name_key
 
 
 def schema(connection):
@@ -23,10 +28,11 @@ def schema(connection):
     return result
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=4)
 def expected_schema(version=SCHEMA_VERSION):
-    if version == 1:
-        return [tuple(row) for row in json.loads(Path(__file__).with_name("schema_one.json").read_text())]
+    historical = {1: "schema_one.json", 2: "schema_two.json"}
+    if version in historical:
+        return [tuple(row) for row in json.loads(Path(__file__).with_name(historical[version]).read_text())]
     if version != SCHEMA_VERSION:
         raise InvalidBackup()
     template = create_engine("sqlite://")
@@ -56,7 +62,43 @@ def snapshot(source: Path, destination: Path, *, normalize: bool = True):
     normalize_upgrade(destination)
 
 
-def normalize_upgrade(path: Path, *, from_one: bool = False, target_version: int = SCHEMA_VERSION):
+def upgrade_staged(path: Path, *, source_version: int, local_legacy: bool = False):
+    # Only local v1 collections can have historical ALTER-based definitions.
+    references = read_references(path, validate=not local_legacy, version=source_version)
+    for version in range(source_version, SCHEMA_VERSION):
+        normalize_upgrade(path, source_version=version, target_version=version + 1)
+        if read_references(path, validate=True, version=version + 1) != references:
+            raise InvalidBackup("The database upgrade changed media references.")
+
+
+def hardware_type_exists(connection):
+    canonical, _ = HARDWARE_TYPE
+    found = False
+    for name, in connection.execute("SELECT name FROM item_type"):
+        if not isinstance(name, str):
+            raise InvalidBackup()
+        if name == canonical:
+            found = True
+        elif name_key(name) == canonical:
+            raise InvalidBackup("An item type conflicts with hardware. Resolve the name in the original collection.")
+    return found
+
+
+def copy_table(saved, table: str):
+    columns = [row[1] for row in saved.execute(f'PRAGMA main.table_info("{table}")')]
+    previous = {row[1] for row in saved.execute(f'PRAGMA legacy.table_info("{table}")')}
+    if previous != set(columns):
+        raise InvalidBackup("Unrecognized collection columns. Check the installation before exporting.")
+    fields = ", ".join(f'"{name}"' for name in columns)
+    saved.execute(f'INSERT INTO "{table}" ({fields}) SELECT {fields} FROM legacy."{table}"')
+    count = saved.execute(f'SELECT count(*) FROM legacy."{table}"').fetchone()
+    differences = f'SELECT {fields} FROM legacy."{table}" EXCEPT SELECT {fields} FROM "{table}" LIMIT 1'
+    if (saved.execute(f'SELECT count(*) FROM "{table}"').fetchone() != count
+            or saved.execute(differences).fetchone()):
+        raise InvalidBackup()
+
+
+def normalize_upgrade(path: Path, *, source_version: int | None = None, target_version: int = SCHEMA_VERSION):
     # Older CREATE/ALTER statements can differ in column order and constraints.
     # Rebuild from trusted definitions, never DDL supplied by an archive.
     target = path.with_suffix(".upgraded")
@@ -72,28 +114,35 @@ def normalize_upgrade(path: Path, *, from_one: bool = False, target_version: int
                 saved.execute(statement)
         saved.execute("ATTACH DATABASE ? AS legacy", (str(path),))
         names = {row[0] for row in saved.execute("SELECT name FROM legacy.sqlite_schema WHERE type='table'")}
-        added = {"wanted_entry", "saved_search"} if from_one or target_version == 1 else set()
-        if names != (set(SQLModel.metadata.tables) - added) | {"sqlite_sequence"}:
+        original = expected_schema(target_version if source_version is None else source_version)
+        tables = {name for kind, name, *_ in original if kind == "table"}
+        if names != tables:
             raise InvalidBackup("Unrecognized collection tables. Check the installation before exporting.")
-        for table in SQLModel.metadata.sorted_tables:
-            if table.name in added:
-                continue
-            columns = {row[1] for row in saved.execute(f'PRAGMA legacy.table_info("{table.name}")')}
-            if columns != set(table.columns.keys()):
-                raise InvalidBackup("Unrecognized collection columns. Check the installation before exporting.")
-            fields = ", ".join(f'"{column.name}"' for column in table.columns)
-            saved.execute(f'INSERT INTO "{table.name}" ({fields}) SELECT {fields} FROM legacy."{table.name}"')
-            count = saved.execute(f'SELECT count(*) FROM legacy."{table.name}"').fetchone()
-            differences = f'SELECT {fields} FROM legacy."{table.name}" EXCEPT SELECT {fields} FROM "{table.name}" LIMIT 1'
-            if (saved.execute(f'SELECT count(*) FROM "{table.name}"').fetchone() != count
-                    or saved.execute(differences).fetchone()):
-                raise InvalidBackup()
+        for table in sorted(tables - {"sqlite_sequence"}):
+            copy_table(saved, table)
+        if source_version == 2 and target_version == 3 and not hardware_type_exists(saved):
+            saved.execute("INSERT INTO item_type (name, description) VALUES (?, ?)", HARDWARE_TYPE)
         saved.execute("DELETE FROM sqlite_sequence")
-        saved.execute("INSERT INTO sqlite_sequence SELECT * FROM legacy.sqlite_sequence")
-        if saved.execute("PRAGMA foreign_key_check").fetchone():
+        copy_table(saved, "sqlite_sequence")
+        if (saved.execute("PRAGMA main.foreign_key_check").fetchone()
+                or saved.execute("PRAGMA main.integrity_check(1)").fetchone() != ("ok",)):
             raise InvalidBackup()
         saved.execute(f"PRAGMA user_version={target_version}")
     target.replace(path)
+
+
+def validate_tracker(connection):
+    try:
+        for instant, in connection.execute("SELECT added_at FROM wanted_entry"):
+            datetime.fromisoformat(instant)
+        for identity, name, url, checked in connection.execute("SELECT id, name, url, last_checked_at FROM saved_search"):
+            if not isinstance(identity, str) or UUID(identity).hex != identity:
+                raise InvalidBackup("A saved search has an invalid identity.")
+            SearchWrite(name=name, url=url)
+            if checked is not None:
+                datetime.fromisoformat(checked)
+    except (TypeError, ValueError) as error:
+        raise InvalidBackup("A wanted entry or saved search is invalid.") from error
 
 
 def read_references(path: Path, *, validate: bool, version: int = SCHEMA_VERSION) -> set[str]:
@@ -110,12 +159,12 @@ def read_references(path: Path, *, validate: bool, version: int = SCHEMA_VERSION
                     or connection.execute("PRAGMA integrity_check(1)").fetchone() != ("ok",)
                     or connection.execute("PRAGMA foreign_key_check").fetchone() is not None):
                 raise InvalidBackup("The database is damaged or incompatible. Choose a different backup.")
-            if version == SCHEMA_VERSION:
-                for name, url in connection.execute("SELECT name, url FROM saved_search"):
-                    try:
-                        SearchWrite(name=name, url=url)
-                    except ValueError as error:
-                        raise InvalidBackup("A saved search has an invalid name or destination.") from error
+            if version == 3:
+                if not hardware_type_exists(connection):
+                    raise InvalidBackup("The hardware item type is missing.")
+                validate_catalog(connection)
+            if version >= 2:
+                validate_tracker(connection)
         for (value,) in connection.execute("""
             SELECT cover_image_path FROM item UNION ALL SELECT icon_image_path FROM item
             UNION ALL SELECT file_path FROM copy_photo UNION ALL SELECT path FROM article_gallery_entry
