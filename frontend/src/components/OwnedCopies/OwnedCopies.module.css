@@ -18,3 +18,7 @@
 .photos li { display: grid; align-content: start; gap: 4px; width: 110px; }
 .photos button { width: fit-content; padding: 2px; cursor: pointer; }
 .photos img { display: block; object-fit: contain; }
+
+.inventory { padding-left: 18px; margin: 8px 0; }
+.inventory li { margin-block: 4px; }
+.inventory div { white-space: pre-wrap; }

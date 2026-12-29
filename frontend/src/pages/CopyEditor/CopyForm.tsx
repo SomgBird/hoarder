@@ -1,28 +1,33 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Button, Fieldset, Frame, TextArea } from "@react95/core";
 import { SelectField } from "@components/SelectField/SelectField";
-import { Camera, FileText } from "@react95/icons";
+import { Camera, FileText, Files } from "@react95/icons";
 import { PropertyPanel, PropertyTabs } from "@components/PropertyTabs/PropertyTabs";
 import { itemService, referenceService } from "@services";
 import type { ConditionTypeRead, CopyWithPhotosWrite, ItemRead, OwnedCopyRead } from "@types";
 import { CopyPhotos, type DraftPhoto } from "./CopyPhotos";
+import { CopyInventory } from "./CopyInventory";
+import { buildInventory, inventoryChanged, startInventory } from "./inventoryDraft";
 import styles from "./CopyEditor.module.css";
 
-const sections = [{ title: "General", icon: FileText }, { title: "Photos", icon: Camera }] as const;
+const sections = [{ title: "General", icon: FileText }, { title: "Inventory", icon: Files }, { title: "Photos", icon: Camera }] as const;
 
 export type CopyEditState = "ready" | "dirty" | "busy";
 
 interface Props {
-  itemId: number;
+  item: ItemRead;
   copy?: OwnedCopyRead;
   onSaved: (item: ItemRead) => void;
   onCancel: () => void;
   onEditState: (state: CopyEditState) => void;
 }
 
-export function CopyForm({ itemId, copy, onSaved, onCancel, onEditState }: Props) {
+export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) {
   const [active, setActive] = useState<typeof sections[number]["title"]>("General");
+  const itemId = item.id;
+  const [initialRows] = useState(() => startInventory(item.components ?? [], copy?.inventory ?? []));
   const initial = {
+    rows: initialRows,
     grade: String(copy?.condition?.condition_type?.id ?? ""),
     conditionNotes: copy?.condition?.notes ?? "",
     notes: copy?.notes ?? "",
@@ -41,11 +46,13 @@ export function CopyForm({ itemId, copy, onSaved, onCancel, onEditState }: Props
   function draftState(values: typeof draft, images: DraftPhoto[] = photos): CopyEditState {
     const samePhotos = images.length === (copy?.photos.length ?? 0)
       && images.every((photo) => photo.saved && photo.description === (photo.saved.description ?? ""));
-    return samePhotos && values.grade === initial.grade && values.conditionNotes === initial.conditionNotes && values.notes === initial.notes
+    const sameInventory = !inventoryChanged(values.rows, initialRows);
+    return sameInventory && samePhotos && values.grade === initial.grade
+      && values.conditionNotes === initial.conditionNotes && values.notes === initial.notes
       ? "ready" : "dirty";
   }
 
-  function change(field: keyof typeof draft, value: string) {
+  function change<Key extends keyof typeof draft>(field: Key, value: typeof draft[Key]) {
     const next = { ...draft, [field]: value };
     setDraft(next);
     onEditState(draftState(next));
@@ -64,11 +71,22 @@ export function CopyForm({ itemId, copy, onSaved, onCancel, onEditState }: Props
   async function save(event: FormEvent) {
     event.preventDefault();
     if (busy || !grades) return;
+    let inventory: CopyWithPhotosWrite["inventory"];
+    try {
+      if (inventoryChanged(draft.rows, initialRows)) inventory = buildInventory(draft.rows);
+    } catch (error) {
+      setActive("Inventory");
+      setSaveError(error instanceof Error ? error.message : "Check the inventory.");
+      return;
+    }
     setBusy(true);
     onEditState("busy");
     setSaveError("");
     const { grade, conditionNotes, notes } = draft;
-    const data = { condition_type_id: grade ? Number(grade) : null, condition_notes: conditionNotes || null, notes: notes || null };
+    const data = {
+      ...(inventory && { inventory }),
+      condition_type_id: grade ? Number(grade) : null, condition_notes: conditionNotes || null, notes: notes || null,
+    };
     try {
       const changes: NonNullable<CopyWithPhotosWrite["changes"]> = [];
       const descriptions = new Map(photos.filter((photo) => photo.saved !== undefined)
@@ -121,6 +139,9 @@ export function CopyForm({ itemId, copy, onSaved, onCancel, onEditState }: Props
             <TextArea rows={2} value={draft.notes} onChange={(event) => change("notes", event.target.value)} />
           </label>
         </Fieldset>
+      </PropertyPanel>
+      <PropertyPanel prefix="copy" title="Inventory" active={active} className={styles.panel}>
+        <CopyInventory rows={draft.rows} disabled={busy} onChange={(rows) => change("rows", rows)} />
       </PropertyPanel>
       <PropertyPanel prefix="copy" title="Photos" active={active} className={styles.panel}>
         <CopyPhotos photos={photos} disabled={busy} onChange={(next) => {

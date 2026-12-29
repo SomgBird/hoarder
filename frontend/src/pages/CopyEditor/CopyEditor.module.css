@@ -152,3 +152,17 @@
 @media (forced-colors: active) {
   .list tr[data-selected="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
 }
+
+.inventoryFields {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 3fr);
+  gap: 8px;
+  align-items: start;
+}
+.inventoryFields label, .group .inventoryFields label + label { min-width: 0; margin: 0; }
+.inventoryFields + button { margin-top: 6px; }
+.group legend { max-width: 100%; overflow-wrap: anywhere; white-space: normal; }
+@container (max-width: 555px) {
+  .inventoryFields { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .inventoryFields label:last-child { grid-column: 1 / -1; }
+}

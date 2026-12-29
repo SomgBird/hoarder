@@ -3,7 +3,7 @@ import { Fieldset } from "@react95/core";
 import { Delete, Explorer100, FilePen, Files, New16, Warning } from "@react95/icons";
 import { ConfirmDialog } from "@components/ConfirmDialog/ConfirmDialog";
 import { ImageViewer } from "@components/ImageViewer/ImageViewer";
-import { CopyPhotoList } from "@components/OwnedCopies/OwnedCopies";
+import { CopyInventoryList, CopyPhotoList } from "@components/OwnedCopies/OwnedCopies";
 import { Toolbar } from "@components/Toolbar";
 import { copyPhotoUrl, itemService } from "@services";
 import { ITEM_TYPE_OPTIONS, type CopyPhotoRead, type ItemRead, type OwnedCopyRead } from "@types";
@@ -89,13 +89,14 @@ export function CopyWorkspace({ item, message, onChanged, onEditState, onViewIte
           {item && <span>{type} · Item #{item.id}</span>}
         </div>
       </header>
-      {editing && item ? <CopyForm itemId={item.id} copy={editing === "new" ? undefined : editing}
+      {editing && item ? <CopyForm item={item} copy={editing === "new" ? undefined : editing}
         onEditState={onEditState} onSaved={saved} onCancel={closeForm} /> : <>
         <CopyList copies={copies} selected={selected} onSelect={setSelectedId} onEdit={setEditing}
           emptyMessage={message ?? "No copies recorded. Choose Add copy to record the first one."} />
         {selected && <Fieldset key={selected.id} legend={`Copy #${selected.id} details`} className={styles.details} tabIndex={0}>
           <dl><dt>Condition notes</dt><dd>{selected.condition?.notes || "—"}</dd>
             <dt>Copy notes</dt><dd>{selected.notes || "—"}</dd></dl>
+          {item && <CopyInventoryList item={item} copy={selected} />}
           <CopyPhotoList copy={selected} onOpen={setPhoto} />
         </Fieldset>}
       </>}

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { ImageViewer } from "@components/ImageViewer/ImageViewer";
 import { copyPhotoUrl } from "@services";
 import type { CopyPhotoRead, ItemRead, OwnedCopyRead } from "@types";
+import { describePart, inventoryRows, stateLabels } from "./inventory";
 import styles from "./OwnedCopies.module.css";
 
 interface Props {
@@ -21,6 +22,7 @@ export function OwnedCopies({ item, actions }: Props) {
       <h3>Copy #{copy.id} · {copy.condition?.condition_type?.name ?? "Ungraded"}</h3>
       {copy.condition?.notes && <p><strong>Condition notes</strong><br />{copy.condition.notes}</p>}
       {copy.notes && <p><strong>Copy notes</strong><br />{copy.notes}</p>}
+      <CopyInventoryList item={item} copy={copy} />
       <CopyPhotoList copy={copy} onOpen={setOpen} />
       {actions?.(copy)}
     </article>)}
@@ -38,6 +40,19 @@ export function CopyPhotoList({ copy, onOpen }: { copy: OwnedCopyRead; onOpen: (
         <img src={copyPhotoUrl(photo.file_path)} alt="" width={80} height={80} loading="lazy" />
       </button>
       <span>{photo.description || photo.name || `Photo #${photo.id}`}</span>
+    </li>)}
+  </ul>;
+}
+
+export function CopyInventoryList({ item, copy }: { item: ItemRead; copy: OwnedCopyRead }) {
+  const rows = inventoryRows(item.components ?? [], copy.inventory ?? []);
+  if (!rows.length) return null;
+  return <ul aria-label={`Inventory of copy #${copy.id}`} className={styles.inventory}>
+    {rows.map(({ part, line }) => <li key={part?.id ?? line?.id}>
+      <strong>{part ? describePart(part) : line?.extra_label}</strong>
+      {" — "}{stateLabels[line?.state ?? "unknown"]}
+      {line?.quantity_seen != null && ` · seen ${line.quantity_seen}`}
+      {line?.notes && <div>{line.notes}</div>}
     </li>)}
   </ul>;
 }

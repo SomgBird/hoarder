@@ -73,7 +73,7 @@ async function change(name, value, scope) {
   });
 }
 
-test("a photo-only draft previews multiple files, keeps captions on retry and opens the saved originals", async (t) => {
+test("a draft previews multiple files, keeps extra IDs and captions on retry and opens the saved originals", async (t) => {
   const files = ["front.png", "back.jpg"].map((name, i) => new File(["image"], name, { type: i ? "image/jpeg" : "image/png" }));
   const photos = files.map((file, i) => ({ id: i + 1, name: file.name, file_path: "/media/copies/" + file.name,
     description: i ? null : "Worn label" }));
@@ -83,6 +83,9 @@ test("a photo-only draft previews multiple files, keeps captions on retry and op
   });
   await render([]);
   await click("Add copy");
+  await click("Inventory");
+  await click("Add extra");
+  await change("Extra name", "Insert");
   await click("Photos");
   const picker = container.querySelector('input[aria-label="Add photos"]');
   Object.defineProperty(picker, "files", { value: files });
@@ -100,6 +103,8 @@ test("a photo-only draft previews multiple files, keeps captions on retry and op
   await click("Save copy");
   const [id, draft, uploaded] = save.mock.calls[0].arguments;
   assert.equal(id, item.id);
+  assert.ok(draft.inventory[0].id);
+  assert.equal(draft.inventory[0].extra_label, "Insert");
   assert.deepEqual(draft.descriptions, ["Worn label", null]);
   assert.deepEqual(uploaded, files);
   assert.deepEqual(save.mock.calls[1].arguments, save.mock.calls[0].arguments);
@@ -335,4 +340,86 @@ test("history navigation between editor items also preserves a dirty draft until
   await click("Keep editing", dialog());
   assert.equal(field("Condition notes").value, "Still editing");
   assert.equal(dialog(), null);
+});
+
+const parts = [
+  { id: "box", label: "Box", quantity: 1 },
+  { id: "cards", label: "Cards", quantity: 4 },
+  { id: "manual", label: "Manual", quantity: null },
+];
+const inventoryGroups = () => container.querySelectorAll("#copy-panel-Inventory fieldset");
+
+test("a short count requires Partial and unobserved parts stay unchecked across a new copy save", async (t) => {
+  item.components = parts;
+  const save = t.mock.method(itemService, "addCopy", async () => ({
+    ...item, owned_copies: [{ ...first, inventory: [
+      { id: "one", component_id: "box", state: "missing", quantity_seen: 0 },
+      { id: "two", component_id: "cards", state: "partial", quantity_seen: 2 },
+    ] }],
+  }));
+  await render([]);
+  await click("Add copy");
+  await click("Inventory");
+  const [box, cards] = inventoryGroups();
+  await change("Status", "missing", box);
+  await change("Status", "present", cards);
+  await change("Count seen", "2", cards);
+  await click("General");
+  await click("Save copy");
+  assert.equal(save.mock.callCount(), 0);
+  assert.match(container.querySelector('[role="alert"]').textContent, /choose Partial/);
+  assert.equal(button("Inventory").getAttribute("aria-selected"), "true");
+  await change("Status", "partial", cards);
+  await click("Save copy");
+  const { inventory } = save.mock.calls[0].arguments[1];
+  assert.deepEqual(inventory.map(({ component_id, state, quantity_seen }) => [component_id, state, quantity_seen]),
+    [["box", "missing", 0], ["cards", "partial", 2]]);
+  assert.match(details().textContent, /Box · expected 1 — Missing · seen 0/);
+  assert.match(details().textContent, /Manual — Unchecked/);
+});
+
+test("editing a substitution preserves its identity, supports cancellation and clears the last observation explicitly", async (t) => {
+  item.components = parts;
+  const saved = { ...first, inventory: [{ id: "replacement", component_id: "manual",
+    state: "substituted", notes: "Reprint", quantity_seen: null, source_id: "inspection" }] };
+  const save = t.mock.method(itemService, "updateCopy", async () => ({ ...item, owned_copies: [saved] }));
+  await render([saved]);
+  await click("Edit copy");
+  await click("Inventory");
+  await click("Clear observation");
+  await click("Cancel");
+  assert.match(details().textContent, /Reprint/);
+  await click("Edit copy");
+  await change("Copy notes", "Gift from Sam");
+  await click("Save copy");
+  assert.ok(!("inventory" in save.mock.calls[0].arguments[2]));
+  await click("Edit copy");
+  await click("Inventory");
+  await change("Part notes", "", inventoryGroups()[2]);
+  await click("Save copy");
+  assert.deepEqual(save.mock.calls[1].arguments[2].inventory, [{ id: "replacement", component_id: "manual",
+    extra_label: null, state: "substituted", notes: null, quantity_seen: null }]);
+  await click("Edit copy");
+  await click("Inventory");
+  await click("Clear observation");
+  await click("Save copy");
+  assert.deepEqual(save.mock.calls[2].arguments[2].inventory, []);
+});
+
+test("Explorer matches observations by part ID in edition order and keeps extra notes on the right copy", async () => {
+  item.components = parts;
+  await render([
+    { ...first, inventory: [{ id: "loose", component_id: "box", state: "missing", quantity_seen: 0 }] },
+    { ...second, inventory: [
+      { id: "insert", state: "extra", extra_label: "Insert", notes: "Signed" },
+      { id: "replacement", component_id: "manual", state: "substituted" },
+      { id: "boxed", component_id: "box", state: "present", quantity_seen: 1 },
+    ] },
+  ], "/collection-view?itemId=42");
+  const lines = (id) => [...container.querySelectorAll(`[aria-label="Inventory of copy #${id}"] li`)]
+    .map((line) => line.textContent);
+  assert.deepEqual(lines(17), ["Box · expected 1 — Missing · seen 0", "Cards · expected 4 — Unchecked", "Manual — Unchecked"]);
+  assert.deepEqual(lines(21), ["Box · expected 1 — Present · seen 1", "Cards · expected 4 — Unchecked",
+    "Manual — Substituted", "Insert — ExtraSigned"]);
+  assert.equal(container.querySelector('[aria-label="Owned copies"] input, [aria-label="Owned copies"] select'), null);
 });

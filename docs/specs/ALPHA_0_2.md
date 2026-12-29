@@ -36,7 +36,7 @@
 
 Keep the [shared catalog fields](../../backend/app/db/schemas/items.py) for every type. They include multilingual titles and short titles, display language, UI/text/voice flags, release date, description, cover, icon, genres, franchises, tags, people and company credits with roles, barcodes, ownership and page layout. The DB also keeps date added. [Copies](../../backend/app/db/models/ownership.py) already have numbers, condition, notes and photos. [Managed images](../../backend/app/media.py) are separate from product formats. A photo of a disc is evidence about a copy. A full backup already carries that photo.
 
-**Current gap** — The [inventory API](CATALOG_DATABASE.md#copy-inventory-api) can record a missing disc or replacement manual. Copy Editor and the shared Copies section still need controls and display. See the [format implementation checklist](#format-implementation-checklist).
+**Implemented** — Copy Editor records missing discs, replacement manuals and extras through the [inventory API](CATALOG_DATABASE.md#copy-inventory-api). Explorer and Layout preview show them under Copies. See the [format implementation checklist](#format-implementation-checklist).
 
 ## Wanted list and shopping
 
@@ -63,7 +63,7 @@ Record the source beside the value. A collector can transcribe a label, compare 
 
 ### Format implementation checklist
 
-**In progress at `bf990ef`** · [Shared fields](#shared-fields-and-copy-inventory) · [Books and journals](#book-and-journal-checklist) · [Film](#film-checklist) · [Tabletop and collectibles](#tabletop-and-collectibles-checklist) · [Games](#game-checklist) · [Hardware](#hardware-checklist)
+**In progress** · [Inventory walkthrough](../releases/alpha-0.2/INVENTORY.md) · [Shared fields](#shared-fields-and-copy-inventory) · [Books and journals](#book-and-journal-checklist) · [Film](#film-checklist) · [Tabletop and collectibles](#tabletop-and-collectibles-checklist) · [Games](#game-checklist) · [Hardware](#hardware-checklist)
 
 Checked lines cover only the behavior named. **API only** means the editor and Explorer work is still open. [Schema 3 storage](../releases/alpha-0.2/SCHEMA_THREE.md) can hold additional observations. The unchecked lines summarize proposed fields from the linked tables. Each field is optional for collectors.
 
@@ -74,8 +74,8 @@ For each format, check the edition line once the collector can save the details 
 - [x] Edit [edition name, series, volume, printing, variant, packaging, printed release and date precision](CATALOG_DATABASE.md#edition-and-component-api). Keep the exact release date on General.
 - [x] Add and reorder expected parts with a name, type, material or format, purpose, expected quantity and optional status. Preserve unknown quantities and protect parts referenced by copies.
 - [x] Show the saved edition and expected contents in Explorer Info and Layout preview.
-- [x] **API only** — Save [per-copy counts, notes and inventory states](CATALOG_DATABASE.md#copy-inventory-api) with photos. Distinguish unchecked, present, missing, partial, substituted and extra parts.
-- [ ] Edit that inventory in Copy Editor and compare copies in Explorer and Layout preview.
+- [x] Save [per-copy counts, notes and inventory states](CATALOG_DATABASE.md#copy-inventory-api) with photos. Distinguish unchecked, present, missing, partial, substituted and extra parts.
+- [x] Edit that inventory in Copy Editor and compare copies in Explorer and Layout preview.
 - [ ] Record market, manufacture country, rating and authority, product identifiers, dimensions and playback restrictions separately.
 - [ ] Record each part’s printed codes, variant, language and revision. Link related editions, bundles and separately cataloged parts.
 - [ ] Keep [sources and conflicting readings](CATALOG_DATABASE.md#schema-3--identifiers-evidence-and-observations) available alongside each value.
@@ -134,7 +134,7 @@ For each format, check the edition line once the collector can save the details 
 - [ ] **Optical Disc** — Disc family, catalog ID, region, intended build, required downloads and accessories for the ordered discs.
 - [ ] **Digital game** — Store, product and package IDs, base game or DLC, version, build, OS, architecture, size and access model.
 - [ ] **Copy evidence** — Reopen stamps, board and chip markings, battery service, disc pressing, installed builds, reader reports and test results.
-- [ ] Verify the [GBA example](#worked-example--game-boy-advance) with a loose copy, boxed copy and compatible handheld after restart and full restore.
+- [x] Verify the [GBA example](#worked-example--game-boy-advance) with a loose copy, boxed copy and compatible handheld after restart and full restore.
 - [ ] Verify all 90 named combinations, custom pairs and unset values. Preserve observations when the selection changes.
 
 #### Hardware checklist
