@@ -469,6 +469,30 @@ test("a short count requires Partial and unobserved parts stay unchecked across 
   assert.equal(lines[2].querySelector("strong").textContent, "Unchecked");
 });
 
+test("panel position saves and clears independently of the cartridge revision", async (t) => {
+  item.details = { type_name: "game", game_platform: { name: "Game Boy Advance" } };
+  item.components = [{ id: "cart", kind: "cartridge", label: "Cartridge" }, { id: "box", kind: "box", label: "Box" }];
+  const line = { id: "seen", component_id: "cart", state: "present", pcb_revisions: ["AGB-E05-01"] };
+  const saved = { ...first, inventory: [{ ...line, panel_positions: ["I-5"] }] };
+  const save = t.mock.method(itemService, "updateCopy", async () => ({ ...item, owned_copies: [saved] }));
+  await render([{ ...first, inventory: [line] }]);
+  await click("Edit copy");
+  await click("Inventory");
+  assert.doesNotMatch(inventoryGroups()[1].textContent, /Panel position/);
+  assert.equal(field("Panel position").value, "");
+  await change("Panel position", "I-5");
+  await click("Save copy");
+  assert.match(details().textContent, /PCB revision AGB-E05-01.*Panel position I-5/);
+  await click("Edit copy");
+  await click("Inventory");
+  assert.equal(field("Panel position").value, "I-5");
+  await change("Panel position", "");
+  await click("Save copy");
+  const writes = save.mock.calls.map((call) => call.arguments[2].inventory[0]);
+  assert.deepEqual(writes.map((part) => part.panel_position), ["I-5", null]);
+  for (const part of writes) assert.ok(!("pcb_revision" in part));
+});
+
 test("PCB revision is a cartridge observation and clears without rewriting the stamp or header", async (t) => {
   item.details = { type_name: "game", game_platform: { name: "Game Boy Advance" } };
   item.components = [{ id: "cart", kind: "cartridge", label: "Cartridge" }, { id: "box", kind: "box", label: "Box" }];

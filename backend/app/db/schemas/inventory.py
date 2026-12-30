@@ -56,9 +56,11 @@ class InventoryWrite(InventoryLine):
     gba_header: GbaHeader | None = None
     case_stamp: CartridgeMarking | None = None
     pcb_revision: CartridgeMarking | None = None
+    panel_position: CartridgeMarking | None = None
 
 
 class InventoryRead(InventoryLine, _Read):
+    panel_positions: list[str] = Field(default_factory=list)
     pcb_revisions: list[str] = Field(default_factory=list)
     case_stamps: list[str] = Field(default_factory=list)
     gba_headers: list[GbaHeader] = Field(default_factory=list)

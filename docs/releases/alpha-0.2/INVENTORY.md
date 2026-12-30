@@ -101,3 +101,11 @@ On 2026-12-31, working from `2d60575`, the [inventory regression](../../../backe
 In Chrome with a disposable collection and profile, opened contextual Help and tabbed from the stamp through PCB revision, game code and software revision at 1200 px. Saved `AGB-E05-01` on copy #2. At 390 px in modernDark, checked all four fields fit, reopened the values and cancelled a revision edit. Only #2 had a board revision. Explorer and Layout preview showed it alongside the stamp, game code and software revision zero.
 
 From backend, `python -m unittest discover -s tests` passed 145 tests with one Windows symlink skip. From frontend, `npm.cmd test` passed 194 tests. `npm.cmd run lint`, `npm.cmd run build`, `npm.cmd run generate:types` and `npm.cmd run check:types` passed with the existing build chunk warning.
+
+## GBA panel positions
+
+On 2026-12-31, working from `f89e6e5`, the [inventory tests](../../../backend/tests/test_inventory.py) saved a panel position and PCB revision together through JSON and multipart requests. They checked invalid input and targets, independent edits and clearing, simultaneous changes, retries, restart and full restore with a photo. The second cartridge retained I-5 and its source when its PCB revision changed. The first stayed blank. The [editor regression](../../../frontend/tests/owned-copies.test.mjs) checked saving, reopening and clearing a panel position without sending the PCB revision.
+
+Chrome used a disposable collection and profile. Opened contextual Help, tabbed through the stamp, PCB revision, panel position, game code and software revision at 1200 px and saved I-5 on copy #2. Reopened at 390 px in modernDark, checked field fit and cancelled a position edit. Only copy #2 had a panel position. Explorer and Layout preview showed I-5 alongside the other markings. All three runs passed. The first two logged Windows connection resets in the temporary server. With 800 ms between navigations, Chrome reported cancelled requests and no HTTP errors. The server logged no reset on that run.
+
+From backend, `python -m unittest discover -s tests` passed 146 tests with one Windows symlink skip. From frontend, `npm.cmd test` passed 195 tests. `npm.cmd run lint`, `npm.cmd run build`, `npm.cmd run generate:types` and `npm.cmd run check:types` passed with the existing build chunk warning.

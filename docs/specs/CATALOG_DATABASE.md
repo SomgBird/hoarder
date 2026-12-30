@@ -165,6 +165,8 @@ The subject column describes applicable media. Apply the [field ownership rules]
 
 **Implemented GBA PCB revisions** — On an observed cartridge, enter the physical board revision as `pcb_revision` (one line, up to 256 characters). Omit to preserve or send null to clear. Store an inspection source and an accepted `board_part` on the inventory line. Corrections supersede the previous revision while keeping any other facts accepted with their original source and timestamp. Reads return distinct accepted `pcb_revisions`. Conflicting readings remain visible and read-only.
 
+**Implemented GBA panel positions** — Enter the physical position marking as `panel_position` on an observed cartridge. Preserve letters, punctuation and leading zeros on one line up to 256 characters. Reads return distinct accepted `panel_positions`. Omission preserves the field and null clears it. Store new positions and PCB revisions submitted together in one `board_part` inspection. Editing one field preserves the other with its original source. Conflicting values block edits to the affected field only.
+
 **Concrete validation example** — For a GBA header report, allow an internal title of up to 12 bytes, an exact four-byte game code, a two-byte maker code and integer revision and complement values from 0 through 255. Omit unavailable values. Do not pad a transcription to make it pass. Preserve an unreadable or nonstandard marking in the source note. A failed reported check is a valid observation. A reader’s file size goes in `file_report`. The clock and save chips belong in separate `board_part` rows. The [byte map](ALPHA_0_2.md#worked-example--game-boy-advance) explains why.
 
 ### Example records

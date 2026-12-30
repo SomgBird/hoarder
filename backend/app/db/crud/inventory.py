@@ -5,10 +5,7 @@ from app.db.models.catalog import CatalogSource, Component, CopyComponent
 from app.db.schemas.inventory import InventoryWrite
 from app.errors import ConflictError, InvalidReferenceError
 
-from .cartridges import update_cartridge
-
-
-_CARTRIDGE_FIELDS = {"gba_header", "case_stamp", "pcb_revision"}
+from .cartridges import CARTRIDGE_FIELDS, update_cartridge
 
 
 def count_conflict(state: str, seen: int | None, expected: int | None) -> str | None:
@@ -67,14 +64,14 @@ def replace_inventory(session: Session, item_id: int, copy_id: int, drafts: list
     for line in drafts:
         row = existing.get(line.id)
         if row is None:
-            session.add(CopyComponent(item_id=item_id, copy_id=copy_id, **line.model_dump(exclude=_CARTRIDGE_FIELDS)))
+            session.add(CopyComponent(item_id=item_id, copy_id=copy_id, **line.model_dump(exclude=CARTRIDGE_FIELDS)))
         else:
             row.state = line.state
             row.quantity_seen = line.quantity_seen
             row.extra_label = line.extra_label
             row.sqlmodel_update(line.model_dump(include={"notes", "source_id"}, exclude_unset=True))
 
-    changes = [line for line in drafts if _CARTRIDGE_FIELDS & line.model_fields_set]
+    changes = [line for line in drafts if CARTRIDGE_FIELDS & line.model_fields_set]
     if changes:
         session.flush()
         for line in changes:

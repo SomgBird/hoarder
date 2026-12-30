@@ -37,10 +37,38 @@ class InventoryTests(unittest.TestCase):
         return client.post(COPIES + "/with-photos", data={"draft": json.dumps(draft)},
                            files={"files": ("front.png", self.photo, "image/png")})
 
+    def test_panel_position_changes_independently_or_together_with_board_revision(self):
+        line = observation(self.cart, "present")
+        draft = {"request_id": str(uuid4()), "inventory": [dict(line, panel_position="01-b", pcb_revision="A")]}
+        with open_collection(self.db) as client:
+            item(client, components=[self.cart, self.box],
+                 details={"type_name": "game", "game_platform_id": platform(client)})
+            saved = client.post(COPIES, json=draft).json()
+            copy, = saved["owned_copies"]
+            address = COPIES + "/" + str(copy["id"])
+            self.assertEqual(copy["inventory"][0]["panel_positions"], ["01-b"])
+            for invalid in [dict(line, panel_position=" "), dict(line, panel_position="x" * 257),
+                            dict(line, state="unknown", panel_position="I-5"),
+                            observation(self.box, "present", panel_position="I-5")]:
+                self.assertEqual(client.put(address, json={"inventory": [invalid]}).status_code, 422)
+            self.assertEqual(client.post(COPIES, json=draft).json(), saved)
+            for fields, positions, revisions in [
+                ({"panel_position": "I-5"}, ["I-5"], ["A"]),
+                ({"panel_position": None}, [], ["A"]),
+                ({"pcb_revision": "B", "panel_position": "J-3"}, ["J-3"], ["B"]),
+                ({"pcb_revision": None, "panel_position": "K-6"}, ["K-6"], []),
+            ]:
+                for _ in range(2):
+                    result = client.put(address, json={"inventory": [dict(line, **fields)]})
+                    result.raise_for_status()
+                    part, = result.json()["owned_copies"][0]["inventory"]
+                    self.assertEqual(part["panel_positions"], positions)
+                    self.assertEqual(part["pcb_revisions"], revisions)
+
     def test_board_revision_keeps_other_board_facts_and_survives_restore(self):
         line = observation(self.cart, "present")
         header = {"game_code": "AXVE", "revision": 0}
-        inspected = dict(line, pcb_revision="AGB-E05-01", case_stamp="12", gba_header=header)
+        inspected = dict(line, pcb_revision="AGB-E05-01", panel_position="I-5", case_stamp="12", gba_header=header)
         draft = {"request_id": str(uuid4()), "descriptions": ["Board"], "inventory": [inspected]}
         with open_collection(self.db) as client:
             item(client, components=[self.cart, self.box],
@@ -50,6 +78,8 @@ class InventoryTests(unittest.TestCase):
             self.submit(client, draft).raise_for_status()
             saved = self.submit(client, draft).json()
             other, boxed = sorted(saved["owned_copies"], key=lambda copy: copy["id"])
+            self.assertEqual(other["inventory"][0]["panel_positions"], [])
+            self.assertEqual(boxed["inventory"][0]["panel_positions"], ["I-5"])
             self.assertEqual(other["inventory"][0]["pcb_revisions"], [])
             self.assertEqual(boxed["inventory"][0]["pcb_revisions"], ["AGB-E05-01"])
             address = COPIES + "/" + str(boxed["id"])
@@ -60,12 +90,8 @@ class InventoryTests(unittest.TestCase):
             changed = dict(draft, inventory=[dict(inspected, pcb_revision="B")])
             self.assertEqual(self.submit(client, changed).status_code, 409)
 
-        # A reader may have supplied the board position and revision together.
         with closing(sqlite3.connect(self.db)) as db:
             source, = db.execute("SELECT source_id FROM detail_record WHERE kind='board_part'").fetchone()
-            db.execute("UPDATE detail_record SET data_json=? WHERE kind='board_part'",
-                       (json.dumps({"pcb_revision": "AGB-E05-01", "panel_position": "I-5"}),))
-            db.commit()
         with open_collection(self.db) as client:
             self.assertEqual(client.get("/items/1").json(), saved)
             backup = export(client, "full")
@@ -75,6 +101,7 @@ class InventoryTests(unittest.TestCase):
                 result.raise_for_status()
                 untouched, edited = sorted(result.json()["owned_copies"], key=lambda copy: copy["id"])
                 self.assertEqual(untouched, other)
+                self.assertEqual(edited["inventory"][0]["panel_positions"], ["I-5"])
                 self.assertEqual(edited["inventory"][0]["pcb_revisions"], expected)
                 self.assertEqual(edited["inventory"][0]["case_stamps"], ["12"])
                 self.assertEqual(edited["inventory"][0]["gba_headers"], [header])

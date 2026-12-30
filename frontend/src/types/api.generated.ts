@@ -1585,6 +1585,8 @@ export interface components {
             id: string;
             /** Notes */
             notes: string | null;
+            /** Panel Positions */
+            panel_positions: string[];
             /** Pcb Revisions */
             pcb_revisions: string[];
             /** Quantity Seen */
@@ -1613,6 +1615,8 @@ export interface components {
             id: string;
             /** Notes */
             notes?: string | null;
+            /** Panel Position */
+            panel_position?: string | null;
             /** Pcb Revision */
             pcb_revision?: string | null;
             /** Quantity Seen */

@@ -1,4 +1,4 @@
-"""GBA headers, board revisions and case stamps scoped to a cartridge in one copy."""
+"""GBA headers, board markings and case stamps scoped to a cartridge in one copy."""
 from datetime import datetime, timezone
 import json
 from uuid import UUID, uuid4
@@ -9,6 +9,10 @@ from app.db.models import VideoGame
 from app.db.models.catalog import CatalogIdentifier, CatalogSource, Component, DetailRecord
 from app.db.schemas.inventory import GbaHeader, InventoryRead, InventoryWrite
 from app.errors import ConflictError, InvalidReferenceError
+
+
+BOARD_FIELDS = {"pcb_revision": "PCB revisions", "panel_position": "panel positions"}
+CARTRIDGE_FIELDS = {"gba_header", "case_stamp", *BOARD_FIELDS}
 
 
 def _details(session: Session, item_id: int, kind: str, inventory_id: UUID | None = None):
@@ -41,10 +45,11 @@ def read_cartridges(session: Session, item_id: int, lines: dict[UUID, InventoryR
     if not lines:
         return
     for record, facts in _details(session, item_id, "board_part"):
-        revision = facts.get("pcb_revision")
-        revisions = lines[record.inventory_id].pcb_revisions
-        if revision is not None and revision not in revisions:
-            revisions.append(revision)
+        line = lines[record.inventory_id]
+        for field, values in (("pcb_revision", line.pcb_revisions), ("panel_position", line.panel_positions)):
+            value = facts.get(field)
+            if value is not None and value not in values:
+                values.append(value)
     for stamp in session.exec(_case_stamps(item_id)):
         lines[stamp.inventory_id].case_stamps.append(stamp.value)
     for record, _, header in _headers(session, item_id):
@@ -54,7 +59,8 @@ def read_cartridges(session: Session, item_id: int, lines: dict[UUID, InventoryR
 
 
 def update_cartridge(session: Session, item_id: int, copy_id: int, line: InventoryWrite) -> None:
-    if line.gba_header is not None or line.case_stamp is not None or line.pcb_revision is not None:
+    board = line.model_dump(include=set(BOARD_FIELDS), exclude_unset=True)
+    if line.gba_header is not None or line.case_stamp is not None or any(board.values()):
         game = session.get(VideoGame, item_id)
         platform = game.game_platform if game else None
         part = session.get(Component, line.component_id) if line.component_id else None
@@ -63,8 +69,8 @@ def update_cartridge(session: Session, item_id: int, copy_id: int, line: Invento
                 or line.state in {"unknown", "missing"}):
             raise InvalidReferenceError("inventory", str(line.id), "Select an observed GBA cartridge.")
 
-    if "pcb_revision" in line.model_fields_set:
-        _replace_board_revision(session, item_id, copy_id, line)
+    if board:
+        _replace_board_markings(session, item_id, copy_id, line.id, board)
     if "case_stamp" in line.model_fields_set:
         _replace_stamp(session, item_id, copy_id, line)
     if "gba_header" in line.model_fields_set:
@@ -104,19 +110,24 @@ def _replace_header(session: Session, item_id: int, copy_id: int, line: Inventor
                     {"family": "GBA", **header.model_dump(exclude_none=True)})
 
 
-def _replace_board_revision(session: Session, item_id: int, copy_id: int, line: InventoryWrite) -> None:
-    current = [(record, facts) for record, facts in _details(session, item_id, "board_part", line.id)
-               if facts.get("pcb_revision") is not None]
-    revisions = {facts["pcb_revision"] for _, facts in current}
-    if len(revisions) > 1:
-        raise ConflictError("Review conflicting PCB revisions before editing.")
-    if line.pcb_revision in revisions:
-        return
+def _replace_board_markings(session: Session, item_id: int, copy_id: int, inventory_id: UUID,
+                            requested: dict[str, str | None]) -> None:
+    current = list(_details(session, item_id, "board_part", inventory_id))
+    changes = {}
+    for field, value in requested.items():
+        readings = {facts[field] for _, facts in current if facts.get(field) is not None}
+        if len(readings) > 1:
+            raise ConflictError(f"Review conflicting {BOARD_FIELDS[field]} before editing.")
+        if value != next(iter(readings), None):
+            changes[field] = value
+
+    # A single inspection may contain both markings. Retire each affected record just once.
     for record, facts in current:
-        _supersede(session, record, facts, {"pcb_revision"})
-    if line.pcb_revision is not None:
-        _add_detail(session, item_id, copy_id, line.id, "board_part", "inspection",
-                    {"pcb_revision": line.pcb_revision})
+        if any(facts.get(field) is not None for field in changes):
+            _supersede(session, record, facts, set(changes))
+    additions = {field: value for field, value in changes.items() if value is not None}
+    if additions:
+        _add_detail(session, item_id, copy_id, inventory_id, "board_part", "inspection", additions)
 
 
 def _supersede(session: Session, record: DetailRecord, facts: dict, fields: set[str],

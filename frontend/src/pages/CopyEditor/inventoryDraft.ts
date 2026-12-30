@@ -1,5 +1,5 @@
 import { describePart, inventoryRows } from "@components/OwnedCopies/inventory";
-import type { ItemRead, OwnedCopyRead } from "@types";
+import type { CopyWithPhotosWrite, ItemRead, OwnedCopyRead } from "@types";
 
 type Observation = OwnedCopyRead["inventory"][number];
 
@@ -13,6 +13,8 @@ export interface DraftLine {
   recorded: boolean;
   boardRevisions?: string[];
   pcbRevision?: string;
+  panelPositions?: string[];
+  panelPosition?: string;
   stamps?: string[];
   caseStamp?: string;
   headers?: Observation["gba_headers"];
@@ -25,6 +27,8 @@ export function startInventory(parts: ItemRead["components"], observations: Obse
     part, id: line?.id ?? crypto.randomUUID(), state: line?.state ?? "unknown",
     label: line?.extra_label ?? "", count: String(line?.quantity_seen ?? ""),
     notes: line?.notes ?? "", recorded: !!line,
+    panelPositions: line?.panel_positions ?? [],
+    panelPosition: line?.panel_positions?.[0] ?? "",
     boardRevisions: line?.pcb_revisions ?? [],
     pcbRevision: line?.pcb_revisions?.[0] ?? "",
     stamps: line?.case_stamps ?? [],
@@ -40,21 +44,22 @@ export function inventoryChanged(rows: DraftLine[], initial: DraftLine[]) {
     const saved = initial[index];
     return row.id !== saved.id || row.recorded !== saved.recorded || row.state !== saved.state
       || row.count !== saved.count || row.label !== saved.label || row.notes !== saved.notes
-      || row.pcbRevision !== saved.pcbRevision
+      || row.pcbRevision !== saved.pcbRevision || row.panelPosition !== saved.panelPosition
       || row.caseStamp !== saved.caseStamp || row.gameCode !== saved.gameCode || row.revision !== saved.revision;
   });
 }
 
 export function isRecordedObservation(row: DraftLine) {
   return row.recorded || row.state !== "unknown" || row.notes !== ""
-    || !!row.caseStamp || !!row.pcbRevision || !!row.gameCode || !!row.revision;
+    || !!row.caseStamp || !!row.pcbRevision || !!row.panelPosition || !!row.gameCode || !!row.revision;
 }
 
 function markingChanges(row: DraftLine, name: string) {
-  const changes: { case_stamp?: string | null; pcb_revision?: string | null } = {};
+  const changes: Partial<NonNullable<CopyWithPhotosWrite["inventory"]>[number]> = {};
   const markings = [
     ["case_stamp", "case stamp", row.caseStamp, row.stamps],
     ["pcb_revision", "PCB revision", row.pcbRevision, row.boardRevisions],
+    ["panel_position", "panel position", row.panelPosition, row.panelPositions],
   ] as const;
   for (const [field, label, value, saved] of markings) {
     if ((value ?? "") === (saved?.[0] ?? "")) continue;
