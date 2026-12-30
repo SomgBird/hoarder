@@ -1069,6 +1069,7 @@ export interface components {
             copy_id?: number | null;
             /** Descriptions */
             descriptions?: (string | null)[];
+            firmware_resolution?: components["schemas"]["FirmwareResolution"] | null;
             /** Installed Firmware */
             installed_firmware?: string | null;
             /** Inventory */
@@ -1316,8 +1317,33 @@ export interface components {
              */
             type_name: "film";
         };
+        /** FirmwareEvidence */
+        FirmwareEvidence: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "accepted" | "disputed" | "superseded";
+            /** Value */
+            value: string;
+        };
         /** FirmwareObservation */
         FirmwareObservation: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
             /**
              * Source Id
              * Format: uuid
@@ -1325,6 +1351,13 @@ export interface components {
             source_id: string;
             /** Value */
             value: string;
+        };
+        /** FirmwareResolution */
+        FirmwareResolution: {
+            /** Chosen */
+            chosen: string;
+            /** Reviewed */
+            reviewed: components["schemas"]["FirmwareObservation"][];
         };
         /** FormatRead */
         FormatRead: {
@@ -2110,6 +2143,7 @@ export interface components {
             condition_notes?: string | null;
             /** Condition Type Id */
             condition_type_id?: number | null;
+            firmware_resolution?: components["schemas"]["FirmwareResolution"] | null;
             /** Installed Firmware */
             installed_firmware?: string | null;
             /** Inventory */
@@ -2135,6 +2169,8 @@ export interface components {
             condition: components["schemas"]["ConditionRead"] | null;
             /** Firmware Conflicts */
             firmware_conflicts: components["schemas"]["FirmwareObservation"][];
+            /** Firmware Evidence */
+            firmware_evidence: components["schemas"]["FirmwareEvidence"][];
             /** Id */
             id: number;
             /** Installed Firmware */
@@ -2160,6 +2196,7 @@ export interface components {
             condition_notes?: string | null;
             /** Condition Type Id */
             condition_type_id?: number | null;
+            firmware_resolution?: components["schemas"]["FirmwareResolution"] | null;
             /** Installed Firmware */
             installed_firmware?: string | null;
             /** Inventory */

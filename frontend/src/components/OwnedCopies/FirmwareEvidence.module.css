@@ -1,0 +1,4 @@
+.evidence { overflow-wrap: anywhere; min-width: 0; margin: 6px 0; }
+.evidence ul { margin: 4px 0; padding-left: 18px; }
+.evidence summary { cursor: pointer; }
+.evidence summary:focus-visible { outline: 1px dotted currentColor; }

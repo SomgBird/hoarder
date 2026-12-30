@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button, Fieldset, Frame, Input, TextArea } from "@react95/core";
 import { ITEM_TYPE } from "@types";
 import { SelectField } from "@components/SelectField/SelectField";
-import { FirmwareConflicts } from "@components/OwnedCopies/FirmwareConflicts";
+import { FirmwareEvidence } from "@components/OwnedCopies/FirmwareEvidence";
 import { completenessLabels } from "@components/OwnedCopies/completeness";
 import { Controls3000, FolderSettings, Props as PropertiesIcon, Wangimg130 } from "@react95/icons";
 import { PropertyPanel, PropertyTabs } from "@components/PropertyTabs/PropertyTabs";
@@ -35,6 +35,7 @@ function startDraft(item: ItemRead, copy?: OwnedCopyRead) {
   return {
     rows: startInventory(item.components ?? [], copy?.inventory ?? []),
     grade: String(copy?.condition?.condition_type?.id ?? ""),
+    firmwareChoice: "",
     firmware: copy?.installed_firmware ?? "",
     serial: copy?.unit_serial ?? "",
     completeness: copy?.completeness ?? null,
@@ -72,6 +73,7 @@ export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) 
     const sameInventory = !inventoryChanged(values.rows, initial.rows);
     return events.length === 0 && testDrafts.length === 0 && sameInventory && samePhotos && values.grade === initial.grade
       && values.completeness === initial.completeness
+      && values.firmwareChoice === initial.firmwareChoice
       && values.firmware === initial.firmware
       && values.serial === initial.serial
       && values.conditionNotes === initial.conditionNotes && values.notes === initial.notes
@@ -127,6 +129,9 @@ export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) 
       ...(appendedEvents && { service_events: appendedEvents }),
       ...(appendedTests && { test_events: appendedTests }),
       ...(completeness !== initial.completeness && { completeness }),
+      ...(draft.firmwareChoice && copy && {
+        firmware_resolution: { chosen: draft.firmwareChoice, reviewed: copy.firmware_conflicts },
+      }),
       ...(draft.firmware !== initial.firmware && { installed_firmware: draft.firmware.trim() || null }),
       ...(draft.serial !== initial.serial && { unit_serial: draft.serial || null }),
       condition_type_id: grade ? Number(grade) : null, condition_notes: conditionNotes || null, notes: notes || null,
@@ -198,7 +203,16 @@ export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) 
               <Input type="text" autoComplete="off" spellCheck={false} maxLength={256}
                 value={draft.serial} onChange={(event) => change("serial", event.target.value)} />
             </label>
-            {copy?.firmware_conflicts?.length ? <FirmwareConflicts copy={copy} /> :
+            {copy && <FirmwareEvidence copy={copy} />}
+            {copy?.firmware_conflicts?.length ?
+              <label>Version to keep
+                <SelectField value={draft.firmwareChoice} onChange={(event) => change("firmwareChoice", event.target.value)}>
+                  <option value="">Leave unresolved</option>
+                  {[...new Set(copy.firmware_conflicts.map((entry) => entry.value))].map((version) =>
+                    <option key={version} value={version}>{version}</option>)}
+                </SelectField>
+                <span>Saving keeps the other versions and their sources as disputed evidence.</span>
+              </label> :
               <label>Installed firmware
                 <TextArea rows={2} maxLength={4096} spellCheck={false} value={draft.firmware}
                   onChange={(event) => change("firmware", event.target.value)} />

@@ -64,7 +64,8 @@ Store shared facts once in Page Editor. Use Copy Editor for what the collector o
 - [ ] Support [game platforms and formats](docs/specs/ALPHA_0_2.md#game-platform-and-format-matrix), including custom and unknown values.
 - [x] Record console and accessory compatibility on the model and [private serials](docs/releases/alpha-0.2/INVENTORY.md#private-hardware-serials) and repairs on each unit.
 - [x] Record [installed firmware](docs/releases/alpha-0.2/INVENTORY.md#installed-firmware) on each unit separately from shared model specifications.
-- [ ] Keep conflicting observations and their sources available for review.
+- [x] Resolve conflicting installed versions through [firmware review](docs/releases/alpha-0.2/INVENTORY.md#firmware-review) and retain all sources.
+- [ ] Keep conflicting observations and their sources available for review across other catalog fields.
 
 ### Barcode display and printing
 

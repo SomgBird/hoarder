@@ -16,7 +16,7 @@ from app.db.schemas.parts import CopyWithPhotosWrite, OwnedCopyCreate, OwnedCopy
 from app.errors import ConflictError, InvalidReferenceError, NotFoundError
 
 from .copy_events import append_copy_events
-from .firmware import set_firmware
+from .firmware import resolve_firmware, set_firmware
 from .inventory import replace_inventory
 from .lookups import _require
 
@@ -47,6 +47,10 @@ def _set_serial(session: Session, copy: OwnedCopy, value: str | None) -> None:
 
 def _apply(session: Session, copy: OwnedCopy, payload: OwnedCopyWrite) -> None:
     grade_id = payload.condition_type_id
+    if payload.firmware_resolution is not None:
+        if "installed_firmware" in payload.model_fields_set:
+            raise ConflictError("Resolve firmware before entering another version.")
+        resolve_firmware(session, copy, payload.firmware_resolution)
     if "installed_firmware" in payload.model_fields_set:
         session.flush()
         set_firmware(session, copy, payload.installed_firmware)
@@ -82,6 +86,9 @@ def _apply(session: Session, copy: OwnedCopy, payload: OwnedCopyWrite) -> None:
 
 def submission_bytes(payload: OwnedCopyCreate) -> bytes:
     excluded = set() if isinstance(payload, CopyWithPhotosWrite) else {"request_id"}
+    if "firmware_resolution" in payload.model_fields_set:
+        return b"firmware-resolution-v1:" + payload.model_dump_json(exclude=excluded, exclude_unset=True).encode()
+    excluded.add("firmware_resolution")
     if "installed_firmware" in payload.model_fields_set:
         return b"installed-firmware-v1:" + payload.model_dump_json(exclude=excluded, exclude_unset=True).encode()
     excluded.add("installed_firmware")
@@ -152,7 +159,7 @@ def _get_copy(session: Session, item_id: int, copy_id: int) -> OwnedCopy:
 def update_copy(session: Session, item_id: int, copy_id: int, payload: OwnedCopyWrite) -> None:
     try:
         if ({"inventory", "completeness", "unit_serial", "installed_firmware"}.intersection(payload.model_fields_set)
-                or payload.service_events or payload.test_events):
+                or payload.firmware_resolution or payload.service_events or payload.test_events):
             session.execute(text("BEGIN IMMEDIATE"))
         copy = _get_copy(session, item_id, copy_id)
         _apply(session, copy, payload)

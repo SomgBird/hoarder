@@ -73,6 +73,40 @@ async function change(name, value, scope) {
   });
 }
 
+test("firmware review allows cancellation and retries the reviewed evidence before showing retained sources", async (t) => {
+  item.item_type = { name: "hardware" };
+  const entries = [
+    { id: "observation-a", value: "A", source_id: "source-a" },
+    { id: "observation-b", value: "B", source_id: "source-b" },
+  ];
+  const resolved = { ...first, installed_firmware: "B", firmware_conflicts: [], firmware_evidence: [
+    { ...entries[0], status: "disputed" }, { ...entries[1], status: "accepted" },
+  ] };
+  const update = t.mock.method(itemService, "updateCopy", async () => {
+    if (!update.mock.callCount()) throw new Error("Interrupted");
+    return { ...item, owned_copies: [resolved] };
+  });
+  await render([{ ...first, firmware_conflicts: entries }]);
+  await copyCommand(first.id, "Edit copy");
+  assert.equal(field("Version to keep").value, "");
+  await change("Version to keep", "A");
+  await click("Cancel");
+  assert.equal(update.mock.callCount(), 0);
+  await copyCommand(first.id, "Edit copy");
+  assert.equal(field("Version to keep").value, "");
+  await change("Version to keep", "B");
+  await click("Apply");
+  assert.equal(field("Version to keep").value, "B");
+  await click("Apply");
+  for (const call of update.mock.calls) {
+    assert.deepEqual(call.arguments[2].firmware_resolution, { chosen: "B", reviewed: entries });
+    assert.ok(!("installed_firmware" in call.arguments[2]));
+  }
+  assert.equal(field("Installed firmware").value, "B");
+  assert.match(container.textContent, /disputed, source source-a/);
+  assert.match(container.textContent, /accepted, source source-b/);
+});
+
 test("firmware edits survive a failed save and clearing affects only the selected unit", async (t) => {
   item.item_type = { name: "hardware" };
   const saved = { ...first, installed_firmware: "01.0" };

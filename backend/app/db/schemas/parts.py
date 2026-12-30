@@ -142,12 +142,23 @@ CopyCompleteness = Literal["complete", "incomplete"]
 UnitSerial = Annotated[str, PField(max_length=256, pattern=r"^[^\r\n\x00]*[^\s\x00][^\r\n\x00]*$")]
 
 
-class FirmwareObservation(_Read):
+class FirmwareObservation(_Strict):
+    id: UUID
     value: Text
     source_id: UUID
 
 
+class FirmwareResolution(_Strict):
+    chosen: Text
+    reviewed: list[FirmwareObservation] = PField(min_length=2)
+
+
+class FirmwareEvidence(FirmwareObservation):
+    status: Literal["accepted", "disputed", "superseded"]
+
+
 class OwnedCopyRead(_Read):
+    firmware_evidence: list[FirmwareEvidence] = PField(default_factory=list)
     firmware_conflicts: list[FirmwareObservation] = PField(default_factory=list)
     id: int
     unit_serial: UnitSerial | None = None
@@ -162,6 +173,7 @@ class OwnedCopyRead(_Read):
 
 
 class OwnedCopyWrite(_Strict):
+    firmware_resolution: FirmwareResolution | None = None
     unit_serial: UnitSerial | None = None
     installed_firmware: Text | None = None
     condition_type_id: int | None = PField(default=None, ge=1)

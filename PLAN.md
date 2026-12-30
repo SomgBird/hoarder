@@ -9,7 +9,7 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 - **Collector action** — Describe one [GBA edition](docs/specs/ALPHA_0_2.md#worked-example--game-boy-advance), compare loose and boxed copies with expected contents and record a compatible handheld.
 - **After reopening** — Explorer shows the edition, expected contents, distinct inventories and compatible model at their original addresses. Each copy keeps its physical grade, completeness, service history and dated tests. The edition’s wanted searches and check times survive restart and restore.
 - **Existing support** — [Item and copy routes](backend/app/routers/items.py), [Tracker](frontend/src/pages/Tracker/Tracker.tsx), [staged upgrades](backend/app/backup/upgrade.py) and [versioned archive validation](backend/app/backup/database.py). Existing games have a primary platform and format.
-- **First missing piece** — Conflicting installed firmware versions show their source IDs. Collectors still need to choose a version while retaining the other evidence.
+- **First missing piece** — The game header profile supports GBA codes and revisions. Collectors still need to record those observations on a specific cartridge in Copy Editor.
 - **Proposed scope** — Follow the [schema 3 model](docs/specs/CATALOG_DATABASE.md#relational-model) and [example records](docs/specs/CATALOG_DATABASE.md#example-records). Prove the GBA case before adding the [remaining media forms](docs/specs/ALPHA_0_2.md#format-implementation-checklist), Shopping List or printing.
 
 ## Implementation slices
@@ -26,6 +26,7 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 10. Implemented dated test results on a copy or inventory line alongside service history. See [verification](docs/releases/alpha-0.2/INVENTORY.md#dated-test-results).
 11. Implemented [private hardware serials](docs/releases/alpha-0.2/INVENTORY.md#private-hardware-serials) in Copy Editor and both copy write paths.
 12. Implemented [installed firmware](docs/releases/alpha-0.2/INVENTORY.md#installed-firmware) in Copy Editor, copy details, Explorer and Layout preview.
+13. Added [firmware review](docs/releases/alpha-0.2/INVENTORY.md#firmware-review) in Copy Editor and retained evidence in the read-only views.
 
 ## Acceptance checks
 
@@ -44,7 +45,8 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 - [x] Reopen the compatible model and its separate unit without changing game ownership after full restore.
 - [x] Record private serials on units and keep them out of lists, searches and browser print.
 - [x] Save different installed firmware versions on two units of one model and reopen both after restart and restore.
-- [ ] Review two conflicting firmware observations and reopen the chosen version with both sources preserved.
+- [x] Review two conflicting firmware observations and reopen the chosen version with both sources preserved.
+- [ ] Record a GBA header code and revision on one cartridge and reopen them after restart and restore without changing another copy.
 - [ ] Preserve old item and copy addresses, submissions, searches, links, layouts, media and unknowns across upgrade, interruption and all backup scopes.
 - [x] For inventory, exercise Save, Cancel, retry, keyboard, Help and both 1200 px and 390 px layouts. Record applicable automated checks.
 
@@ -60,9 +62,9 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 
 | Field | Checkpoint |
 | --- | --- |
-| Date, branch, revision | 2026-12-30 on `hoarder-alpha-0.2` at 42bacc4. Firmware API, UI, generated types, tests and docs are uncommitted. No push. |
-| Outcome | Edit installed firmware on General. Reopen each version independently after restart and restore. |
-| Checks | See [installed firmware](docs/releases/alpha-0.2/INVENTORY.md#installed-firmware) for 141 backend passes with one Windows symlink skip, 190 frontend passes, lint, build, generated types and Chrome at 1200 and 390 px. See [earlier demo evidence](docs/releases/alpha-0.2/INVENTORY.md#harbor-routes-demo). |
-| Decision | Use accepted whole-unit machine observations in schema 4. Conflicts block only firmware edits. Private serials remain confined to Edit copy in the UI. |
+| Date, branch, revision | 2026-12-31 on `hoarder-alpha-0.2`. This commit contains firmware review and follows installed firmware commit `ff04c69`. Local commit only. |
+| Outcome | Choose a version on General or leave the conflict open. Reopen Firmware evidence to see accepted and disputed versions with their sources. |
+| Checks | See [firmware review](docs/releases/alpha-0.2/INVENTORY.md#firmware-review) for 142 backend passes with one Windows symlink skip, 191 frontend passes, lint, build, generated types and Chrome at 1200 and 390 px. See [earlier demo evidence](docs/releases/alpha-0.2/INVENTORY.md#harbor-routes-demo). |
+| Decision | Retain every source matching the chosen version. Reject stale reviews. This workflow covers whole-unit firmware only. |
 | Open issues | Windows locked-file verification and alternate-theme review outside Tracker remain open for 0.2. Closing the restore tab can lose its pending token. See [navigation and manual create retry findings](docs/development/CODE_REVIEW.md#remaining-findings). |
-| Next action | Let the collector resolve conflicting firmware observations in Copy Editor and retain the alternatives and sources through restart and restore. |
+| Next action | Add observed header game code and revision to an individual GBA cartridge inventory line in Copy Editor and show them in Copies. |

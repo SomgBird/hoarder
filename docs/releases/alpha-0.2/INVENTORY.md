@@ -69,3 +69,11 @@ On 2026-12-30 in the working tree based on `42bacc4`, [hardware tests](../../../
 Chrome used a disposable collection and profile. The sandboxed run timed out in DevTools. The rerun passed. At 1200 px, opened Help, tabbed from the serial to Installed firmware, applied Build 01.00 and saved Build 02.03 on a second unit. Print hid the serial. At 390 px in modernDark, reopened the first version, checked its field fit and cancelled a change. Explorer and Layout preview showed both original versions and omitted the serial.
 
 From backend, the virtual environment ran `python -m unittest discover -s tests` with 141 passes and one Windows symlink skip. From frontend, `npm.cmd test` passed 190 tests. Lint, build, generate:types and check:types passed. The build retained the existing chunk-size warning.
+
+## Firmware review
+
+On 2026-12-30, working from `ff04c69`, [hardware tests](../../../backend/tests/test_hardware.py) combined three observations on a disposable unit. Choosing B kept both B sources accepted and A disputed. A CPU fact from the same record remained accepted. The tests rejected foreign, incomplete, changed and duplicate evidence, checked multipart and PUT retries, then compared the full item after restart, full restore and another restart. The [editor regression](../../../frontend/tests/owned-copies.test.mjs) checked Cancel, failed Apply, retry and retained source IDs.
+
+Chrome used an isolated database and profile with two accepted versions on one unit. Opened contextual Help and used the keyboard to select a version and cancel at 1200 px. At 390 px in modernDark, checked the picker fit and applied a choice. Expanded Firmware evidence in Explorer and Layout preview and verified both versions and the disputed status. The final run passed after correcting the temporary walkthrough script's DevTools serialization and encoding.
+
+From backend, `python -m unittest discover -s tests` in the virtual environment ran 143 tests with one Windows symlink skip. From frontend, `npm.cmd test` passed 191 tests. Lint, build, generate:types and check:types passed with the existing build chunk warning.

@@ -123,6 +123,58 @@ class HardwareTests(unittest.TestCase):
             self.assertEqual(response.status_code, 409)
             self.assertEqual(client.get("/items/1").json(), saved)
 
+    def test_firmware_review_preserves_sources_and_other_machine_facts_after_restore(self):
+        with open_collection(self.db) as client:
+            item(client, details=MODEL)
+            for version in ["A", "B", "B", "C"]:
+                client.post("/items/1/copies", json={
+                    "request_id": str(uuid4()), "installed_firmware": version,
+                }).raise_for_status()
+            with closing(sqlite3.connect(self.db)) as db:
+                db.execute("UPDATE detail_record SET data_json=? WHERE copy_id=1",
+                           (json.dumps({"installed_firmware": "A", "cpu": "ARM"}),))
+                db.execute("UPDATE detail_record SET copy_id=1 WHERE copy_id IN (2,3)")
+                db.commit()
+            path = "/items/1/copies/1"
+            saved = client.get("/items/1").json()
+            units = {unit["id"]: unit for unit in saved["owned_copies"]}
+            entries = units[1]["firmware_conflicts"]
+            self.assertEqual(len(entries), 3)
+            resolution = {"chosen": "B", "reviewed": entries}
+            payload = {"firmware_resolution": resolution, "notes": "Reviewed"}
+            for invalid in [
+                dict(resolution, chosen="C"), dict(resolution, reviewed=entries[:2]),
+                dict(resolution, reviewed=entries + entries[:1]),
+                dict(resolution, reviewed=[dict(entries[0], source_id=str(uuid4())), *entries[1:]]),
+                dict(resolution, reviewed=[dict(entries[0], value="Changed"), *entries[1:]]),
+            ]:
+                self.assertEqual(client.put(path, json=dict(payload, firmware_resolution=invalid)).status_code, 409)
+            self.assertEqual(client.put(path, json=dict(payload, installed_firmware=None)).status_code, 409)
+            self.assertEqual(client.put("/items/1/copies/4", json=payload).status_code, 409)
+            self.assertEqual(client.get("/items/1").json(), saved)
+            draft = dict(payload, request_id=str(uuid4()), copy_id=1)
+            for _ in range(2):
+                client.post("/items/1/copies/with-photos", data={"draft": json.dumps(draft)}).raise_for_status()
+            resolved = client.put(path, json=payload).json()
+            unit = next(copy for copy in resolved["owned_copies"] if copy["id"] == 1)
+            self.assertEqual(unit["installed_firmware"], "B")
+            self.assertEqual(unit["firmware_conflicts"], [])
+            self.assertEqual(unit["firmware_evidence"], [
+                dict(entry, status="accepted" if entry["value"] == "B" else "disputed") for entry in entries
+            ])
+            stale = dict(payload, firmware_resolution=dict(resolution, chosen="A"))
+            self.assertEqual(client.put(path, json=stale).status_code, 409)
+            with closing(sqlite3.connect(self.db)) as db:
+                facts = db.execute("SELECT data_json FROM detail_record WHERE copy_id=1 AND status='accepted'")
+                self.assertIn({"cpu": "ARM"}, [json.loads(row[0]) for row in facts])
+        with open_collection(self.db) as client:
+            self.assertEqual(client.get("/items/1").json(), resolved)
+            backup = export(client, "full")
+            client.delete("/items/1").raise_for_status()
+            apply(client, upload(client, backup).json()).raise_for_status()
+        with open_collection(self.db) as client:
+            self.assertEqual(client.get("/items/1").json(), resolved)
+
     def test_unit_serial_is_optional_private_and_independent_even_when_identical(self):
         with open_collection(self.db) as client:
             item(client, details=MODEL)
