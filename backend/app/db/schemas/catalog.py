@@ -1,7 +1,8 @@
 """Revision 1 detail vocabulary shared by staged validation and catalog writers."""
+from datetime import date
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, create_model
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, create_model
 
 
 Text = Annotated[str, StringConstraints(min_length=1, max_length=4096, pattern=r"\S")]
@@ -9,6 +10,15 @@ Count = Annotated[int, Field(ge=0, le=2**63 - 1)]
 Positive = Annotated[int, Field(gt=0, le=2**63 - 1)]
 Byte = Annotated[int, Field(ge=0, le=255)]
 Quantity = Annotated[float, Field(ge=0, le=1e18, allow_inf_nan=False)]
+
+
+def validate_event_date(value: str) -> str:
+    return date.fromisoformat(value).isoformat()
+
+
+CalendarDate = Annotated[str, StringConstraints(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"),
+                         AfterValidator(validate_event_date)]
+TestResult = Literal["pass", "fail", "intermittent", "untested"]
 
 
 class DetailFields(BaseModel):
@@ -27,6 +37,17 @@ class LegacyServiceEventFacts(DetailFields):
 class ServiceEventFacts(LegacyServiceEventFacts):
     pre_service_condition: Text | None = None
     results: Text | None = None
+    notes: Text | None = None
+
+
+class TestEventFacts(DetailFields):
+    event_date: Text | None = None
+    function: Text | None = None
+    setup: Text | None = None
+    model: Text | None = None
+    symptom: Text | None = None
+    next_check: Text | None = None
+    result: TestResult | None = None
     notes: Text | None = None
 
 
@@ -78,8 +99,7 @@ PROFILES = {
     "acquisition": profile("Acquisition", "date origin currency storage_location", amount_minor=Count,
                            currency_scale=Annotated[int, Field(ge=0, le=9)]),
     "entitlement": profile("Entitlement", "license redemption access_start expiry"),
-    "test": profile("TestEvent", "event_date function setup model symptom next_check",
-                    result=Literal["pass", "fail", "intermittent", "untested"]),
+    "test": TestEventFacts,
     "service": ServiceEventFacts,
     "file_report": profile("FileReport", "digest_scheme digest save_type signature checks",
                            scope=Literal["file", "track", "program", "chip"], measured_bytes=Count),

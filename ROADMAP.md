@@ -59,7 +59,7 @@ Store shared facts once in Page Editor. Use Copy Editor for what the collector o
 - [x] In **Copy Editor**, compare one copy with the expected parts. Record counts, substitutions, extras and part notes. Distinguish unchecked contents from confirmed missing parts.
 - [x] Record service in Copy Editor with date, part or whole copy, pre-service condition, work performed, results and notes. Show the [saved service history](docs/releases/alpha-0.2/INVENTORY.md#simplified-service-and-completeness) in Copies and preserve entries through retries, restart and full restore.
 - [x] Save [physical condition and completeness](docs/specs/CATALOG_DATABASE.md#copy-condition-and-completeness) independently. On upgrade to schema 4, carry the old Incomplete grade into completeness and preserve existing service records.
-- [ ] Record dated test results on copies and parts and show them in Copies.
+- [x] Record [dated test results](docs/releases/alpha-0.2/INVENTORY.md#dated-test-results) on copies and parts and show them in Copies.
 - [x] On the **read-only Explorer item page** and in **Page Editor preview**, show shared details and expected parts in **Info** and each copy’s inventory and notes in **Copies**. Preserve saved section order and themes.
 - [ ] Support [game platforms and formats](docs/specs/ALPHA_0_2.md#game-platform-and-format-matrix), including custom and unknown values.
 - [ ] Record console and accessory compatibility on the model and serials, installed firmware and repairs on each unit.

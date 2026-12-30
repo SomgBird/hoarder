@@ -4,6 +4,7 @@ import { copyPhotoUrl } from "@services";
 import type { CopyPhotoRead, ItemRead, OwnedCopyRead } from "@types";
 import { describePart, inventoryRows, stateLabels } from "./inventory";
 import { CopyServiceHistory } from "./CopyServiceHistory";
+import { CopyTestHistory } from "./CopyTestHistory";
 import { describeCompleteness } from "./completeness";
 import styles from "./OwnedCopies.module.css";
 
@@ -27,6 +28,7 @@ export function OwnedCopies({ item, actions }: Props) {
       {copy.notes && <p><strong>Copy notes</strong><br />{copy.notes}</p>}
       <CopyInventoryList item={item} copy={copy} />
       <CopyServiceHistory item={item} copy={copy} />
+      <CopyTestHistory item={item} copy={copy} />
       <CopyPhotoList copy={copy} onOpen={setOpen} />
       {actions?.(copy)}
     </article>)}

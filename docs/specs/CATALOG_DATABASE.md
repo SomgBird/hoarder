@@ -151,7 +151,7 @@ The following are proposed revision 1 field groups. Each row can repeat for dist
 | `inspection` | Copy or its component | Manufacture country as marked, assembly date, seal, appearance, inscriptions, markings, damage, missing/replaced parts, print/assembly/paint state, observed date and comments. Keep the original condition and notes. |
 | `acquisition` | Copy | Date, origin, amount, currency, scale, storage location. Allow a location even when purchase details are unknown. Exclude payment details. |
 | `entitlement` | Copy or its component | Acquired license, redemption status, access start and expiry. Attach a bundled digital offer to its inventory line. Exclude credentials and activation codes. |
-| `test` | Copy or its component | Event date, function, test setup/model, result (pass, fail, intermittent or untested), symptom and next check. Keep a history of repeated tests. |
+| `test` | Copy or its component | Event date, function, result (pass, fail, intermittent or untested) and notes. Keep a history of repeated tests. |
 | `service` | Copy or its component | Event date, pre-service condition, work, results and notes. Preserve the earlier symptom, replacement, history and next check fields in saved records and retries. |
 | `file_report` | Copy or its component | Scope (whole file, track, program or chip), measured bytes, digest scheme and value, reported save type, signature text and check outcomes. Preserve tool/version via source. |
 
@@ -211,6 +211,16 @@ These identifiers are shorthand for fixture IDs. The measurements illustrate the
 - Receipted submissions that include service events use the `service-events-v1:` fingerprint prefix when completeness is omitted. Earlier receipt formats remain valid.
 
 **Implemented in Copy Editor** — Open **Service** and add an event with its date, part, pre-service condition, work performed, results and notes. The target defaults to the whole copy. The part picker uses recorded inventory, including observations entered in the same draft. Save with the copy or cancel to discard the added events. Copy details, Explorer and Layout preview show earlier symptoms under Pre-service condition and preserve earlier replacement, history and next check details under Notes. See the [walkthrough](../releases/alpha-0.2/INVENTORY.md#dated-service-history-walkthrough).
+
+### Copy test history API
+
+**Implemented** — Copy creation, PUT and multipart saves append up to 100 new `test_events` per submission. The existing `test` profile and observation table store the records under schema 4. Item detail returns each copy’s accepted tests in recording order. See the [schemas](../../backend/app/db/schemas/test_events.py) and [API tests](../../backend/tests/test_copy_tests.py).
+
+- Supply a stable UUID, calendar date (`event_date`), nonblank `function` and `result` of `pass`, `fail`, `intermittent` or `untested`. Use optional `notes` for test context or follow-up. Earlier `setup`, `model`, `symptom` and `next_check` facts remain valid and display under Notes with their labels. The saved record includes a recording timestamp and a source with method `test`.
+- Omit `inventory_id` for the whole copy or use an inventory UUID belonging to that copy. A test can target a part added in the same submission. Removing a copy or inventory line also removes its tests and any unused sources.
+- Repeating a test uses a new UUID. Retrying a submission reuses its UUIDs and facts. Reusing an ID with different facts or a different owner or kind returns 409. Omission and an empty array append nothing. Receipted writes supplying `test_events` use the `test-events-v1:` prefix. Earlier receipt formats remain valid.
+
+In Copy Editor, choose **Service** and **Add test result**. Set the date, part and function, choose a result and add notes as needed. Saved tests appear in copy details, Explorer and Layout preview alongside service history. See the [walkthrough](../releases/alpha-0.2/INVENTORY.md#dated-test-results).
 
 ### Copy condition and completeness
 

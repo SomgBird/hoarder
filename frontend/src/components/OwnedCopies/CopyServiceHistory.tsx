@@ -14,19 +14,25 @@ export function CopyServiceHistory({ item, copy }: { item: ItemRead; copy: Owned
           {data.event_date && <><time>{data.event_date}</time>{" · "}</>}
           <strong>{inventory_id ? names.get(inventory_id) || "Inventory part" : "Whole copy"}</strong>
         </div>
-        {(data.pre_service_condition || data.symptom) && <div>
-          <strong>Pre-service condition</strong> · {[data.pre_service_condition, data.symptom].filter(Boolean).join("\n")}
-        </div>}
-        {data.work && <div><strong>Work performed</strong> · {data.work}</div>}
-        {data.results && <div><strong>Results</strong> · {data.results}</div>}
-        {(data.notes || data.history || data.replacement || data.next_check) && <div>
-          <strong>Notes</strong> · {[
-            data.notes, data.history,
-            data.replacement && `Replacement: ${data.replacement}`,
-            data.next_check && `Next check: ${data.next_check}`,
-          ].filter(Boolean).join("\n")}
-        </div>}
+        <ServiceDetails data={data} />
       </li>)}
     </ul>
   </section>;
+}
+
+export function ServiceDetails({ data }: { data: OwnedCopyRead["service_events"][number]["data"] }) {
+  return <>
+    {(data.pre_service_condition || data.symptom) && <div>
+      <strong>Pre-service condition</strong> · {[data.pre_service_condition, data.symptom].filter(Boolean).join("\n")}
+    </div>}
+    {data.work && <div><strong>Work performed</strong> · {data.work}</div>}
+    {data.results && <div><strong>Results</strong> · {data.results}</div>}
+    {(data.notes || data.history || data.replacement || data.next_check) && <div>
+      <strong>Notes</strong> · {[
+        data.notes, data.history,
+        data.replacement && `Replacement: ${data.replacement}`,
+        data.next_check && `Next check: ${data.next_check}`,
+      ].filter(Boolean).join("\n")}
+    </div>}
+  </>;
 }

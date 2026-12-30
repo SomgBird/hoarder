@@ -20,12 +20,13 @@ from app.db.models.catalog import Component, CopyComponent, Edition
 from app.db.schemas.inventory import InventoryRead
 from app.db.schemas.editions import ComponentRead, EditionRead
 from app.db.schemas import ItemListEntryRead, ItemRead, ItemSortDirection, ItemSortField, Page
+from app.db.schemas.service_events import ServiceEventRead
 from app.errors import NotFoundError
 from app.names import name_key
 
+from .copy_events import read_copy_events
 from .details import _SUBTYPES
 from .platforms import read_platform_support
-from .service_events import read_service_events
 
 
 _ITEM_RELATIONS = (
@@ -81,8 +82,12 @@ def _to_read(session: Session, item: Item) -> ItemRead:
         inventory = select(CopyComponent).where(CopyComponent.item_id == item.id).order_by(CopyComponent.id)
         for line in session.exec(inventory):
             copies[line.copy_id].inventory.append(InventoryRead.model_validate(line))
-        for copy_id, event in read_service_events(session, item.id):
-            copies[copy_id].service_events.append(event)
+        for copy_id, event in read_copy_events(session, item.id):
+            copy = copies[copy_id]
+            if isinstance(event, ServiceEventRead):
+                copy.service_events.append(event)
+            else:
+                copy.test_events.append(event)
     read.page_layout = read_layout(session, item.id)
     spec = _SUBTYPES.get(item.item_type.name)
     if spec is not None:

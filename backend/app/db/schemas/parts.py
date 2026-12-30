@@ -8,6 +8,7 @@ from pydantic import ConfigDict, Field as PField, model_validator
 from .base import NonBlank, _Read, _Strict
 from .inventory import InventoryRead, InventoryWrite
 from .service_events import ServiceEventRead, ServiceEventWrite
+from .test_events import TestEventRead, TestEventWrite
 from .reference import (
     AuthorRead,
     AuthorRoleRead,
@@ -147,6 +148,7 @@ class OwnedCopyRead(_Read):
     photos: List[CopyPhotoRead]
     inventory: list[InventoryRead] = PField(default_factory=list)
     service_events: list[ServiceEventRead] = PField(default_factory=list)
+    test_events: list[TestEventRead] = PField(default_factory=list)
 
 
 class OwnedCopyWrite(_Strict):
@@ -156,6 +158,7 @@ class OwnedCopyWrite(_Strict):
     notes: str | None = None
     inventory: list[InventoryWrite] = PField(default_factory=list)
     service_events: list[ServiceEventWrite] = PField(default_factory=list, max_length=100)
+    test_events: list[TestEventWrite] = PField(default_factory=list, max_length=100)
 
 
 class OwnedCopyCreate(OwnedCopyWrite):

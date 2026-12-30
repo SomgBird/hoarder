@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button, Fieldset, Frame, TextArea } from "@react95/core";
 import { SelectField } from "@components/SelectField/SelectField";
 import { completenessLabels } from "@components/OwnedCopies/completeness";
@@ -11,6 +11,7 @@ import { CopyInventory } from "./CopyInventory";
 import { CopyServiceEditor } from "./CopyServiceEditor";
 import { buildInventory, inventoryChanged, startInventory } from "./inventoryDraft";
 import { buildServiceEvents, type DraftServiceEvent } from "./serviceDraft";
+import { buildTestEvents, type DraftTestEvent } from "./testDraft";
 import styles from "./CopyEditor.module.css";
 
 const sections = [
@@ -23,39 +24,49 @@ export type CopyEditState = "ready" | "dirty" | "busy";
 interface Props {
   item: ItemRead;
   copy?: OwnedCopyRead;
-  onSaved: (item: ItemRead) => void;
+  onSaved: (item: ItemRead, keepEditing?: OwnedCopyRead) => void;
   onCancel: () => void;
   onEditState: (state: CopyEditState) => void;
 }
 
-export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) {
-  const [active, setActive] = useState<typeof sections[number]["title"]>("General");
-  const itemId = item.id;
-  const [initialRows] = useState(() => startInventory(item.components ?? [], copy?.inventory ?? []));
-  const initial = {
-    rows: initialRows,
+function startDraft(item: ItemRead, copy?: OwnedCopyRead) {
+  return {
+    rows: startInventory(item.components ?? [], copy?.inventory ?? []),
     grade: String(copy?.condition?.condition_type?.id ?? ""),
     completeness: copy?.completeness ?? null,
     conditionNotes: copy?.condition?.notes ?? "",
     notes: copy?.notes ?? "",
   };
+}
+
+function savedPhotos(copy?: OwnedCopyRead): DraftPhoto[] {
+  return (copy?.photos ?? []).map((saved) => ({
+    key: String(saved.id), saved, description: saved.description ?? "",
+  }));
+}
+
+export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) {
+  const [active, setActive] = useState<typeof sections[number]["title"]>("General");
+  const form = useRef<HTMLFormElement>(null);
+  const itemId = item.id;
+  const [initial, setInitial] = useState(() => startDraft(item, copy));
   const [draft, setDraft] = useState(initial);
   const [serviceEvents, setServiceEvents] = useState<DraftServiceEvent[]>([]);
-  const [photos, setPhotos] = useState<DraftPhoto[]>(() => (copy?.photos ?? []).map((saved) => ({
-    key: String(saved.id), saved, description: saved.description ?? "",
-  })));
-  const [requestId] = useState(() => crypto.randomUUID());
+  const [tests, setTests] = useState<DraftTestEvent[]>([]);
+  const [photos, setPhotos] = useState(() => savedPhotos(copy));
+  const [requestId, setRequestId] = useState(() => crypto.randomUUID());
   const [grades, setGrades] = useState<ConditionTypeRead[] | null>(null);
   const [loadError, setLoadError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [saveError, setSaveError] = useState("");
+  const [applied, setApplied] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  function draftState({ values = draft, images = photos, events = serviceEvents } = {}): CopyEditState {
+  function draftState({ values = draft, images = photos, events = serviceEvents, testDrafts = tests } = {}): CopyEditState {
     const samePhotos = images.length === (copy?.photos.length ?? 0)
       && images.every((photo) => photo.saved && photo.description === (photo.saved.description ?? ""));
-    const sameInventory = !inventoryChanged(values.rows, initialRows);
-    return events.length === 0 && sameInventory && samePhotos && values.grade === initial.grade
+    const sameInventory = !inventoryChanged(values.rows, initial.rows);
+    return events.length === 0 && testDrafts.length === 0 && sameInventory && samePhotos && values.grade === initial.grade
       && values.completeness === initial.completeness
       && values.conditionNotes === initial.conditionNotes && values.notes === initial.notes
       ? "ready" : "dirty";
@@ -77,23 +88,28 @@ export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) 
     return () => controller.abort();
   }, [attempt]);
 
-  async function save(event: FormEvent) {
-    event.preventDefault();
+  async function save(action: "apply" | "close") {
     if (busy || !grades) return;
+    if (action === "close" && applied && unchanged) {
+      onCancel();
+      return;
+    }
     let inventory: CopyWithPhotosWrite["inventory"];
     try {
-      if (inventoryChanged(draft.rows, initialRows)) inventory = buildInventory(draft.rows);
+      if (inventoryChanged(draft.rows, initial.rows)) inventory = buildInventory(draft.rows);
     } catch (error) {
       setActive("Inventory");
       setSaveError(error instanceof Error ? error.message : "Check the inventory.");
       return;
     }
     let appendedEvents: CopyWithPhotosWrite["service_events"];
+    let appendedTests: CopyWithPhotosWrite["test_events"];
     try {
       appendedEvents = buildServiceEvents(serviceEvents, draft.rows);
+      appendedTests = buildTestEvents(tests, draft.rows);
     } catch (error) {
       setActive("Service");
-      setSaveError(error instanceof Error ? error.message : "Check the service events.");
+      setSaveError(error instanceof Error ? error.message : "Check the service events and test results.");
       return;
     }
     setBusy(true);
@@ -103,6 +119,7 @@ export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) 
     const data = {
       ...(inventory && { inventory }),
       ...(appendedEvents && { service_events: appendedEvents }),
+      ...(appendedTests && { test_events: appendedTests }),
       ...(completeness !== initial.completeness && { completeness }),
       condition_type_id: grade ? Number(grade) : null, condition_notes: conditionNotes || null, notes: notes || null,
     };
@@ -117,18 +134,40 @@ export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) 
         }
       }
       const uploads = photos.filter((photo) => photo.file !== undefined);
-      let item: ItemRead;
+      let updated: ItemRead;
       if (changes.length || uploads.length) {
-        item = await itemService.saveCopyWithPhotos(itemId, {
+        updated = await itemService.saveCopyWithPhotos(itemId, {
           ...data, request_id: requestId, copy_id: copy?.id, changes,
           descriptions: uploads.map((photo) => photo.description || null),
         }, uploads.map((photo) => photo.file));
       } else if (copy) {
-        item = await itemService.updateCopy(itemId, copy.id, data);
+        updated = await itemService.updateCopy(itemId, copy.id, data);
       } else {
-        item = await itemService.addCopy(itemId, { ...data, request_id: requestId });
+        updated = await itemService.addCopy(itemId, { ...data, request_id: requestId });
       }
-      onSaved(item);
+      if (action === "close") {
+        onSaved(updated);
+        return;
+      }
+      const matches = updated.owned_copies.filter((entry) => copy
+        ? entry.id === copy.id
+        : !item.owned_copies.some((previous) => previous.id === entry.id));
+      if (matches.length !== 1) {
+        onSaved(updated);
+        return;
+      }
+      const saved = matches[0];
+      const next = startDraft(updated, saved);
+      setInitial(next);
+      setDraft(next);
+      setPhotos(savedPhotos(saved));
+      setServiceEvents([]);
+      setTests([]);
+      setRequestId(crypto.randomUUID());
+      setBusy(false);
+      setApplied(true);
+      onSaved(updated, saved);
+      form.current?.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]')?.focus();
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : "Could not save copy.");
       setBusy(false);
@@ -137,7 +176,11 @@ export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) 
   }
 
   const title = copy ? `Edit copy #${copy.id}` : "Add copy";
-  return <form onSubmit={save} className={styles.form} aria-label={title}>
+  const unchanged = draftState() === "ready";
+  return <form ref={form} onSubmit={(event) => {
+    event.preventDefault();
+    void save("close");
+  }} className={styles.form} aria-label={title}>
     <PropertyTabs prefix="copy" label={title} sections={sections} active={active} onSelect={setActive} focusOnMount />
     <Frame className={styles.sheet} bgColor="$material" boxShadow="$out">
       <PropertyPanel prefix="copy" title="General" active={active} className={styles.panel}>
@@ -171,14 +214,19 @@ export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) 
         </Fieldset>
       </PropertyPanel>
       <PropertyPanel prefix="copy" title="Inventory" active={active} className={styles.panel}>
-        <CopyInventory rows={draft.rows} serviceEvents={copy?.service_events ?? []} disabled={busy}
+        <CopyInventory rows={draft.rows} serviceEvents={copy?.service_events ?? []} testEvents={copy?.test_events ?? []} disabled={busy}
           onChange={(rows) => change("rows", rows)} />
       </PropertyPanel>
       <PropertyPanel prefix="copy" title="Service" active={active} className={styles.panel}>
-        <CopyServiceEditor item={item} copy={copy} rows={draft.rows} events={serviceEvents} disabled={busy}
+        <CopyServiceEditor item={item} copy={copy} rows={draft.rows} events={serviceEvents} tests={tests}
+          disabled={busy}
           onChange={(events) => {
             setServiceEvents(events);
             onEditState(draftState({ events }));
+          }}
+          onTestsChange={(testDrafts) => {
+            setTests(testDrafts);
+            onEditState(draftState({ testDrafts }));
           }} />
       </PropertyPanel>
       <PropertyPanel prefix="copy" title="Photos" active={active} className={styles.panel}>
@@ -193,7 +241,10 @@ export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) 
     }}>Retry grades</Button></div> : <p role="status" className={styles.error}>Loading condition grades…</p>)}
     {saveError && <p role="alert" className={styles.error}>{saveError}</p>}
     <div className={styles.actions}>
+      {applied && unchanged && <span role="status">Saved</span>}
       <Button className={styles.defaultAction} type="submit" disabled={busy || !grades}>{busy ? "Saving…" : "Save copy"}</Button>
+      <Button type="button" disabled={busy || !grades || (!!copy && unchanged)}
+        onClick={() => void save("apply")}>Apply</Button>
       <Button type="button" disabled={busy} onClick={onCancel}>Cancel</Button>
     </div>
   </form>;

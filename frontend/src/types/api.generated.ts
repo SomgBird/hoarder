@@ -1080,6 +1080,8 @@ export interface components {
             request_id: string;
             /** Service Events */
             service_events?: components["schemas"]["ServiceEventWrite"][];
+            /** Test Events */
+            test_events?: components["schemas"]["TestEventWrite"][];
         };
         /** CustomGalleryBlock */
         CustomGalleryBlock: {
@@ -1196,6 +1198,28 @@ export interface components {
             symptom?: string | null;
             /** Work */
             work: string;
+        };
+        /** DatedTestFacts */
+        DatedTestFacts: {
+            /** Event Date */
+            event_date: string;
+            /** Function */
+            function: string;
+            /** Model */
+            model?: string | null;
+            /** Next Check */
+            next_check?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /**
+             * Result
+             * @enum {string}
+             */
+            result: "pass" | "fail" | "intermittent" | "untested";
+            /** Setup */
+            setup?: string | null;
+            /** Symptom */
+            symptom?: string | null;
         };
         /** Download */
         Download: {
@@ -2083,6 +2107,8 @@ export interface components {
             request_id: string;
             /** Service Events */
             service_events?: components["schemas"]["ServiceEventWrite"][];
+            /** Test Events */
+            test_events?: components["schemas"]["TestEventWrite"][];
         };
         /** OwnedCopyRead */
         OwnedCopyRead: {
@@ -2099,6 +2125,8 @@ export interface components {
             photos: components["schemas"]["CopyPhotoRead"][];
             /** Service Events */
             service_events: components["schemas"]["ServiceEventRead"][];
+            /** Test Events */
+            test_events: components["schemas"]["TestEventRead"][];
         };
         /** OwnedCopyWrite */
         OwnedCopyWrite: {
@@ -2114,6 +2142,8 @@ export interface components {
             notes?: string | null;
             /** Service Events */
             service_events?: components["schemas"]["ServiceEventWrite"][];
+            /** Test Events */
+            test_events?: components["schemas"]["TestEventWrite"][];
         };
         /** Page[ItemListEntryRead] */
         Page_ItemListEntryRead_: {
@@ -2449,6 +2479,81 @@ export interface components {
             id: number;
             /** Name */
             name: string;
+        };
+        /** TestEventFacts */
+        TestEventFacts: {
+            /** Event Date */
+            event_date?: string | null;
+            /** Function */
+            function?: string | null;
+            /** Model */
+            model?: string | null;
+            /** Next Check */
+            next_check?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Result */
+            result?: ("pass" | "fail" | "intermittent" | "untested") | null;
+            /** Setup */
+            setup?: string | null;
+            /** Symptom */
+            symptom?: string | null;
+        };
+        /** TestEventRead */
+        TestEventRead: {
+            data: components["schemas"]["TestEventFacts"];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Inventory Id */
+            inventory_id: string | null;
+            /**
+             * Kind
+             * @default test
+             * @constant
+             */
+            kind: "test";
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+            /**
+             * Schema Rev
+             * @default 1
+             * @constant
+             */
+            schema_rev: 1;
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+        };
+        /** TestEventWrite */
+        TestEventWrite: {
+            data: components["schemas"]["DatedTestFacts"];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Inventory Id */
+            inventory_id?: string | null;
+            /**
+             * Kind
+             * @default test
+             * @constant
+             */
+            kind?: "test";
+            /**
+             * Schema Rev
+             * @default 1
+             * @constant
+             */
+            schema_rev?: 1;
         };
         /** TextBlockCreate */
         TextBlockCreate: {

@@ -1,20 +1,12 @@
 """Dated work recorded on a copy or one of its inventory lines."""
-from datetime import date, datetime
-from typing import Annotated, Literal
+from datetime import datetime
+from typing import Literal
 from uuid import UUID
 
-from pydantic import AfterValidator, StringConstraints, model_validator
+from pydantic import model_validator
 
 from .base import _Read, _Strict
-from .catalog import ServiceEventFacts, Text
-
-
-def validate_event_date(value: str) -> str:
-    return date.fromisoformat(value).isoformat()
-
-
-CalendarDate = Annotated[str, StringConstraints(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"),
-                         AfterValidator(validate_event_date)]
+from .catalog import CalendarDate, ServiceEventFacts, Text
 
 
 class DatedServiceFacts(ServiceEventFacts):

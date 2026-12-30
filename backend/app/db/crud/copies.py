@@ -14,9 +14,9 @@ from app.db.models.ownership import CopyPhotoEditSubmission, CopySubmission
 from app.db.schemas.parts import CopyWithPhotosWrite, OwnedCopyCreate, OwnedCopyWrite
 from app.errors import ConflictError, NotFoundError
 
+from .copy_events import append_copy_events
 from .inventory import replace_inventory
 from .lookups import _require
-from .service_events import append_service_events
 
 
 def _apply(session: Session, copy: OwnedCopy, payload: OwnedCopyWrite) -> None:
@@ -42,13 +42,17 @@ def _apply(session: Session, copy: OwnedCopy, payload: OwnedCopyWrite) -> None:
         replace_inventory(session, copy.item_id, copy.id, payload.inventory)
         session.flush()
         remove_unused_sources(session, copy.item_id)
-    if payload.service_events:
-        session.flush()
-        append_service_events(session, copy.item_id, copy.id, payload.service_events)
+    for events in (payload.service_events, payload.test_events):
+        if events:
+            session.flush()
+            append_copy_events(session, copy.item_id, copy.id, events)
 
 
 def submission_bytes(payload: OwnedCopyCreate) -> bytes:
     excluded = set() if isinstance(payload, CopyWithPhotosWrite) else {"request_id"}
+    if "test_events" in payload.model_fields_set:
+        return b"test-events-v1:" + payload.model_dump_json(exclude=excluded, exclude_unset=True).encode()
+    excluded.add("test_events")
     if "completeness" in payload.model_fields_set:
         return b"copy-completeness-v1:" + payload.model_dump_json(exclude=excluded, exclude_unset=True).encode()
     excluded.add("completeness")
@@ -109,7 +113,8 @@ def _get_copy(session: Session, item_id: int, copy_id: int) -> OwnedCopy:
 
 def update_copy(session: Session, item_id: int, copy_id: int, payload: OwnedCopyWrite) -> None:
     try:
-        if {"inventory", "completeness"}.intersection(payload.model_fields_set) or payload.service_events:
+        if ({"inventory", "completeness"}.intersection(payload.model_fields_set)
+                or payload.service_events or payload.test_events):
             session.execute(text("BEGIN IMMEDIATE"))
         copy = _get_copy(session, item_id, copy_id)
         _apply(session, copy, payload)

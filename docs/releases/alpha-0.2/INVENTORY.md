@@ -35,3 +35,17 @@ From `frontend/`, `npm test` passed 181 tests, `npm run lint` passed, `npm run b
 Explorer and Layout preview reopened the saved records after restarting the backend and applying a full backup through the API. The bookmarked item and both copy IDs matched. The [schema 3 regression fixture](../../../backend/tests/test_service_events.py) verified startup and database-only restore with a legacy Incomplete grade, condition notes and all previously supported service fields.
 
 From `backend/`, `python -m unittest discover -s tests` ran 135 tests with one Windows symlink skip. Frontend checks from `frontend/` passed 182 tests, lint, build and generated type verification. The build reported the existing chunk-size warning.
+
+## Dated test results
+
+2026-12-30 · Uncommitted changes on `hoarder-alpha-0.2` at `675632d`. Copy Editor records dated function results under **Service** for the whole copy or a recorded part. Repeated checks remain separate. The existing schema 4 observation table stores them alongside older service records.
+
+The [API regression tests](../../../backend/tests/test_copy_tests.py) cover JSON and multipart writes, a failing and passing cartridge test, an untested whole-copy entry, replay, restart and full restore. They also check cross-copy references, conflicting IDs and atomic rollback of a mixed service and test edit. The [frontend regression](../../../frontend/tests/owned-copies.test.mjs) checks required results, stable draft IDs on retry, Cancel and read-only Explorer output.
+
+In headless Chrome against disposable storage, used Right Arrow and Tab to reach **Add test result**, then Enter to open the draft and focus its date. The Help link opened the dated test instructions. Saved a failed and passing save-retention test on the boxed cartridge alongside an earlier battery replacement. After simulating a lost response, retry left both test IDs and source records intact. At 390 px in Modern Dark, the Service panel fit and Cancel discarded a third draft.
+
+Explorer and Layout preview showed both dates and results on the boxed copy at 1200 and 390 px. After restarting FastAPI on the same root, both views reopened the saved history. Exported a full backup through the API, deleted the boxed copy and restored the backup. The item response matched exactly, including the original item and copy IDs, and both views showed the same history again.
+
+Repeated the Chrome walkthrough after simplifying the form to date, part, function, result and optional Notes. The saved note appeared with the passing result after retry, restart and full restore. Regression tests cover rendering previously saved setup, model, symptom and next check under Notes and retaining their original values through restore.
+
+From `backend/`, `.venv/Scripts/python.exe -m unittest discover -s tests` ran 137 tests with one Windows symlink skip. From `frontend/`, `npm.cmd test` passed 183 tests, and lint, build and generated type verification passed. The build reported the existing chunk-size warning.

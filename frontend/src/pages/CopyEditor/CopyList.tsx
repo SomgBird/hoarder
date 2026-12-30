@@ -24,7 +24,9 @@ export function CopyList({ copies, selected, onSelect, onEdit, emptyMessage }: P
     if (next === undefined) return;
     event.preventDefault();
     onSelect(copies[next].id);
-    event.currentTarget.closest("tbody")?.rows[next].querySelector("button")?.focus();
+    const button = event.currentTarget.closest("tbody")?.rows[next].querySelector("button");
+    button?.focus();
+    button?.scrollIntoView?.({ block: "nearest" });
   }
 
   return <Frame bgColor="$inputBackground" boxShadow="$in" className={styles.list}>
@@ -37,7 +39,7 @@ export function CopyList({ copies, selected, onSelect, onEdit, emptyMessage }: P
           onKeyDown={(event) => navigate(event, index)}>
           <FileText variant="16x16_4" aria-hidden="true" />Copy #{copy.id}
         </button></td>
-        <td>{copy.condition?.condition_type?.name ?? "Ungraded"}</td>
+        <td title={copy.condition?.condition_type?.name}>{copy.condition?.condition_type?.name ?? "Ungraded"}</td>
         <td>{copy.photos.length}</td>
         <td title={copy.notes || undefined}>{copy.notes || "—"}</td>
       </tr>)}</tbody>

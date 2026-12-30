@@ -58,7 +58,7 @@ const button = (name, scope = container) => [...scope.querySelectorAll("button")
 const click = (name, scope) => act(async () => { const node = button(name, scope); assert.ok(node, name); node.click(); });
 const dialog = () => container.querySelector('[role="alertdialog"]');
 const copyRow = (id) => button(`Copy #${id}`)?.closest("tr") ?? null;
-const details = () => container.querySelector('fieldset:has(dl)');
+const details = () => container.querySelector('section[aria-label^="Copy #"][aria-label$=" details"]');
 async function copyCommand(id, name) {
   await click(`Copy #${id}`);
   await click(name);
@@ -215,6 +215,19 @@ test("arrow keys select the copy shown in details and Enter opens its properties
   assert.equal(document.activeElement, button("Copy #21"));
 });
 
+test("Home and End switch the details pane without losing the selected row or its saved records", async () => {
+  const copies = Array.from({ length: 40 }, (_, index) => ({ ...first, id: index + 1, notes: "Shelf " + (index + 1) }));
+  await render(copies);
+  for (const [key, id] of [["End", 40], ["Home", 1]]) {
+    const selected = container.querySelector('tbody button[aria-pressed="true"]');
+    await act(async () => selected.dispatchEvent(new window.KeyboardEvent("keydown", { key, bubbles: true })));
+    assert.equal(document.activeElement, button("Copy #" + id));
+    assert.equal(details().getAttribute("aria-label"), "Copy #" + id + " details");
+    assert.equal(details().querySelector("dd:last-child").textContent, "Good");
+    assert.equal(details().querySelector("dl > div:last-child dd").textContent, "Shelf " + id);
+  }
+});
+
 test("Collection submenu shows both panes and returns a saved copy to its read-only Explorer page", async (t) => {
   const save = t.mock.method(itemService, "addCopy", async (id) => {
     assert.equal(id, item.id);
@@ -363,7 +376,7 @@ test("a short count requires Partial and unobserved parts stay unchecked across 
   const [box, cards] = inventoryGroups();
   await change("Status", "missing", box);
   await change("Status", "present", cards);
-  await change("Count seen", "2", cards);
+  await change("Quantity", "2", cards);
   await click("General");
   await click("Save copy");
   assert.equal(save.mock.callCount(), 0);
@@ -374,8 +387,9 @@ test("a short count requires Partial and unobserved parts stay unchecked across 
   const { inventory } = save.mock.calls[0].arguments[1];
   assert.deepEqual(inventory.map(({ component_id, state, quantity_seen }) => [component_id, state, quantity_seen]),
     [["box", "missing", 0], ["cards", "partial", 2]]);
-  assert.match(details().textContent, /Box · expected 1 — Missing · seen 0/);
-  assert.match(details().textContent, /Manual — Unchecked/);
+  const lines = details().querySelectorAll("li");
+  assert.deepEqual([...lines[0].children].map((cell) => cell.textContent), ["Box", "Missing", "0 of 1"]);
+  assert.equal(lines[2].querySelector("strong").textContent, "Unchecked");
 });
 
 test("editing a substitution preserves its identity, supports cancellation and clears the last observation explicitly", async (t) => {
@@ -537,4 +551,175 @@ test("condition and completeness are independent and service sends the simplifie
   assert.match(container.querySelector('[aria-label="Copy #17"]').textContent, /Copy #17 · Good/);
   assert.match(container.querySelector('[aria-label="Copy #17"]').textContent, /Completeness · Incomplete/);
   assert.match(container.querySelector('[aria-label="Service history of copy #17"]').textContent, /Results · Moves freely/);
+});
+
+test("dated tests validate, keep their IDs on retry and reopen alongside service history", async (t) => {
+  item.components = parts;
+  const inventory = [{ id: "boxed", component_id: "box", state: "present", quantity_seen: 1 }];
+  const service_events = [{ id: "repair", data: { event_date: "2026-12-29", work: "Fixed hinge" } }];
+  const boxed = { ...second, inventory, service_events };
+  const save = t.mock.method(itemService, "updateCopy", async () => {
+    if (save.mock.callCount() === 0) throw new Error("Response interrupted");
+    item.owned_copies = [first, { ...boxed, test_events: [
+      { id: "before", inventory_id: "boxed", data: { event_date: "2026-12-29", function: "Hinge", result: "fail",
+        setup: "Cold test", model: "Revision B", symptom: "Catches", next_check: "After repair" } },
+      { id: "after", inventory_id: "boxed", data: { event_date: "2026-12-30", function: "Hinge", result: "pass",
+        notes: "Opens smoothly after repair." } },
+    ] }];
+    return structuredClone(item);
+  });
+  await render([first, boxed]);
+  await copyCommand(second.id, "Edit copy");
+  await click("Service");
+  await click("Add test result");
+  assert.equal(document.activeElement, field("Test date"));
+  assert.deepEqual([...serviceGroups()[0].querySelectorAll("label")].map((label) => label.firstChild.textContent),
+    ["Test date", "Tested part", "Function", "Result", "Notes"]);
+  await change("Test date", "2026-12-29");
+  await change("Function", "Hinge");
+  await change("Tested part", "boxed");
+  await click("General");
+  await click("Save copy");
+  assert.equal(save.mock.callCount(), 0);
+  assert.equal(button("Service").getAttribute("aria-selected"), "true");
+  assert.match(container.querySelector('[role="alert"]').textContent, /needs a result/);
+  await change("Result", "fail");
+  await click("Add test result");
+  const after = [...serviceGroups()].find((group) => group.querySelector("legend").textContent === "Test 2");
+  assert.ok(after);
+  await change("Test date", "2026-12-30", after);
+  await change("Function", "Hinge", after);
+  await change("Tested part", "boxed", after);
+  await change("Result", "pass", after);
+  await change("Notes", "Opens smoothly after repair.", after);
+  await click("Save copy");
+  assert.match(container.querySelector('[role="alert"]').textContent, /interrupted/i);
+  await click("Save copy");
+  const [, copyId, payload] = save.mock.calls[0].arguments;
+  assert.equal(copyId, second.id);
+  assert.equal("service_events" in payload, false);
+  assert.equal(new Set(payload.test_events.map((event) => event.id)).size, 2);
+  assert.deepEqual(payload.test_events.map(({ inventory_id, data }) => [inventory_id, data]), [
+    ["boxed", { event_date: "2026-12-29", function: "Hinge", result: "fail" }],
+    ["boxed", { event_date: "2026-12-30", function: "Hinge", result: "pass", notes: "Opens smoothly after repair." }],
+  ]);
+  assert.deepEqual(save.mock.calls[1].arguments, save.mock.calls[0].arguments);
+  await click("Edit copy");
+  await click("Inventory");
+  assert.match(inventoryGroups()[0].textContent, /also removes its test history/);
+  await click("Clear observation");
+  await click("Cancel");
+  assert.match(details().textContent, /Result · Pass.*Result · Fail/s);
+  await click("View in Explorer");
+  assert.equal(container.querySelector('[aria-label="Test history of copy #17"]'), null);
+  const history = container.querySelector('[aria-label="Test history of copy #21"]');
+  assert.match(history.textContent, /Box · expected 1Function · HingeResult · Fail.*Result · Pass/s);
+  assert.match(history.textContent, /Notes · Test setup: Cold test\nTest model: Revision B\nSymptom: Catches\nNext check: After repair/);
+  assert.match(history.textContent, /Notes · Opens smoothly after repair\./);
+  assert.equal(history.querySelector("button, input, select, textarea"), null);
+  assert.match(container.querySelector('[aria-label="Service history of copy #21"]').textContent, /Fixed hinge/);
+});
+
+test("inventory progress excludes extras and unchecked notes, and clearing a part restores focus", async () => {
+  item.components = parts;
+  await render([]);
+  await click("Add copy");
+  await click("Inventory");
+  const [box, cards] = inventoryGroups();
+  const progress = container.querySelector('#copy-panel-Inventory [aria-live="polite"]');
+  await change("Part notes", "Check later", cards);
+  await change("Status", "missing", box);
+  await click("Add extra");
+  assert.equal(document.activeElement, field("Extra name"));
+  assert.equal(progress.textContent, "1 of 3 parts checked · 1 extra");
+  await click("Remove extra");
+  assert.equal(document.activeElement, button("Add extra"));
+  await click("Clear observation", box);
+  assert.equal(document.activeElement, field("Status", box));
+  assert.equal(progress.textContent, "0 of 3 parts checked");
+});
+
+test("the editor interleaves saved repairs and tests by date and keeps new drafts outside the log", async () => {
+  item.components = parts;
+  await render([{ ...first,
+    inventory: [{ id: "seen", component_id: "box", state: "present" }],
+    service_events: [{ id: "repair", inventory_id: "seen", data: { event_date: "2026-12-02", work: "Fixed hinge" } }],
+    test_events: [
+      { id: "before", data: { event_date: "2026-12-01", function: "Latch", result: "fail" } },
+      { id: "after", data: { event_date: "2026-12-03", function: "Latch", result: "pass", setup: "Cold" } },
+    ],
+  }]);
+  await click("Edit copy");
+  await click("Service");
+  await click("Add test result");
+  const rows = [...container.querySelectorAll('[aria-label="Saved history"] details')];
+  assert.deepEqual(rows.map((row) => row.querySelector("time").textContent), ["2026-12-03", "2026-12-02", "2026-12-01"]);
+  assert.match(rows[0].querySelector("summary").textContent, /Whole copyLatch · Pass/);
+  assert.match(rows[1].querySelector("summary").textContent, /BoxFixed hinge/);
+  rows[0].querySelector("summary").click();
+  assert.ok(rows[0].open);
+  assert.match(rows[0].textContent, /Test setup: Cold/);
+  assert.equal(rows[0].querySelector("input"), null);
+});
+
+test("Apply keeps a new copy open and later edits use its saved ID without replaying inventory or history", async (t) => {
+  item.components = parts;
+  const saved = { ...second, notes: "Shelf", inventory: [
+    { id: "observed", component_id: "box", state: "present", quantity_seen: 1 },
+  ], service_events: [{ id: "repair", data: { event_date: "2026-12-30", work: "Cleaned" } }] };
+  const create = t.mock.method(itemService, "addCopy", async () => ({ ...item, owned_copies: [first, saved] }));
+  const update = t.mock.method(itemService, "updateCopy", async () => ({
+    ...item, owned_copies: [first, { ...saved, notes: "Cabinet" }],
+  }));
+  await render([first]);
+  await click("Add copy");
+  await change("Copy notes", "Shelf");
+  await click("Inventory");
+  await change("Status", "present");
+  await change("Quantity", "1");
+  await click("Service");
+  await click("Add service event");
+  await change("Service date", "2026-12-30");
+  await change("Work performed", "Cleaned");
+  await click("Apply");
+  assert.equal(button("Service").getAttribute("aria-selected"), "true");
+  assert.equal(document.activeElement, button("Service"));
+  assert.equal(serviceGroups().length, 0);
+  assert.match(container.querySelector("summary").textContent, /Cleaned/);
+  assert.equal(button("Apply").disabled, true);
+  await click("General");
+  await change("Copy notes", "Cabinet");
+  await click("Apply");
+  assert.equal(create.mock.callCount(), 1);
+  assert.deepEqual(update.mock.calls[0].arguments, [42, 21, {
+    condition_type_id: 2, notes: "Cabinet", condition_notes: null,
+  }]);
+  await change("Copy notes", "Discard");
+  await click("Cancel");
+  assert.match(details().textContent, /Cabinet/);
+  assert.doesNotMatch(details().textContent, /Discard/);
+});
+
+test("Apply retries the same photo upload and uses a fresh receipt for the next caption edit", async (t) => {
+  const photo = { id: 5, name: "cover.png", file_path: "/media/copies/cover.png" };
+  const save = t.mock.method(itemService, "saveCopyWithPhotos", async () => {
+    if (!save.mock.callCount()) throw new Error("Response interrupted");
+    return { ...item, owned_copies: [{ ...first, photos: [photo] }] };
+  });
+  await render([first]);
+  await click("Edit copy");
+  await click("Photos");
+  const picker = container.querySelector('input[aria-label="Add photos"]');
+  Object.defineProperty(picker, "files", { value: [new File(["front"], photo.name, { type: "image/png" })] });
+  await act(async () => picker.dispatchEvent(new Event("change", { bubbles: true })));
+  await click("Apply");
+  assert.match(container.querySelector('[role="alert"]').textContent, /interrupted/);
+  await click("Apply");
+  assert.deepEqual(save.mock.calls[0].arguments, save.mock.calls[1].arguments);
+  await change("Description", "Front");
+  await click("Save copy");
+  const [, data, files] = save.mock.calls[2].arguments;
+  assert.notEqual(data.request_id, save.mock.calls[1].arguments[1].request_id);
+  assert.deepEqual(files, []);
+  assert.deepEqual(data.changes, [{ id: 5, file_path: photo.file_path, remove: false, description: "Front" }]);
 });

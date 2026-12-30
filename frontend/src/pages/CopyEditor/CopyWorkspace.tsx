@@ -1,15 +1,12 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { Fieldset } from "@react95/core";
 import { Delete, Explorer100, FilePen, Files, New16, Warning } from "@react95/icons";
 import { ConfirmDialog } from "@components/ConfirmDialog/ConfirmDialog";
 import { ImageViewer } from "@components/ImageViewer/ImageViewer";
-import { CopyInventoryList, CopyPhotoList } from "@components/OwnedCopies/OwnedCopies";
-import { CopyServiceHistory } from "@components/OwnedCopies/CopyServiceHistory";
-import { describeCompleteness } from "@components/OwnedCopies/completeness";
 import { Toolbar } from "@components/Toolbar";
 import { copyPhotoUrl, itemService } from "@services";
 import { ITEM_TYPE_OPTIONS, type CopyPhotoRead, type ItemRead, type OwnedCopyRead } from "@types";
 import { CopyForm, type CopyEditState } from "./CopyForm";
+import { CopyDetails } from "./CopyDetails";
 import { CopyList } from "./CopyList";
 import styles from "./CopyEditor.module.css";
 
@@ -47,7 +44,14 @@ export function CopyWorkspace({ item, message, onChanged, onEditState, onViewIte
     onEditState("ready");
   }
 
-  function saved(updated: ItemRead) {
+  function saved(updated: ItemRead, keepEditing?: OwnedCopyRead) {
+    if (keepEditing) {
+      setSelectedId(keepEditing.id);
+      setEditing(keepEditing);
+      onEditState("ready");
+      onChanged(updated);
+      return;
+    }
     if (editing === "new") {
       const added = updated.owned_copies.find((entry) => !copies.some((copy) => copy.id === entry.id));
       if (added) setSelectedId(added.id);
@@ -92,18 +96,11 @@ export function CopyWorkspace({ item, message, onChanged, onEditState, onViewIte
         </div>
       </header>
       {editing && item ? <CopyForm item={item} copy={editing === "new" ? undefined : editing}
-        onEditState={onEditState} onSaved={saved} onCancel={closeForm} /> : <>
+        onEditState={onEditState} onSaved={saved} onCancel={closeForm} /> : <div className={styles.browser}>
         <CopyList copies={copies} selected={selected} onSelect={setSelectedId} onEdit={setEditing}
           emptyMessage={message ?? "No copies recorded. Choose Add copy to record the first one."} />
-        {selected && <Fieldset key={selected.id} legend={`Copy #${selected.id} details`} className={styles.details} tabIndex={0}>
-          <dl><dt>Completeness</dt><dd>{describeCompleteness(selected.completeness)}</dd>
-            <dt>Condition notes</dt><dd>{selected.condition?.notes || "—"}</dd>
-            <dt>Copy notes</dt><dd>{selected.notes || "—"}</dd></dl>
-          {item && <CopyInventoryList item={item} copy={selected} />}
-          {item && <CopyServiceHistory item={item} copy={selected} />}
-          <CopyPhotoList copy={selected} onOpen={setPhoto} />
-        </Fieldset>}
-      </>}
+        {item && selected && <CopyDetails key={selected.id} item={item} copy={selected} onOpenPhoto={setPhoto} />}
+      </div>}
       <div role="status" className={styles.status}>
         <span>{editing === "new" ? "New copy" : editing ? `Editing copy #${editing.id}` : item ? "Ready" : "No item open"}</span>
         {item && <span>{ownership}</span>}
@@ -115,6 +112,7 @@ export function CopyWorkspace({ item, message, onChanged, onEditState, onViewIte
       message={<>
         <p>Remove copy #{target.id} ({target.condition?.condition_type?.name ?? "Ungraded"}) from “{item.display_title}”?</p>
         {!!target.service_events?.length && <p>This also removes the copy’s service history.</p>}
+        {!!target.test_events?.length && <p>This also removes the copy’s test history.</p>}
         {error && <p role="alert">{error}</p>}
       </>}
       busy={removing} confirmLabel={removing ? "Removing…" : "Remove copy"} dismissLabel="Cancel"
