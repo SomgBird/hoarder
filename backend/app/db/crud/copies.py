@@ -1,5 +1,6 @@
 """Writes for the editable fields of an individual owned copy."""
 from hashlib import sha256
+from uuid import uuid4
 
 from sqlalchemy import delete, func, text
 from sqlalchemy.dialects.sqlite import insert
@@ -12,15 +13,42 @@ from app.db.models.catalog import (
 )
 from app.db.models.ownership import CopyPhotoEditSubmission, CopySubmission
 from app.db.schemas.parts import CopyWithPhotosWrite, OwnedCopyCreate, OwnedCopyWrite
-from app.errors import ConflictError, NotFoundError
+from app.errors import ConflictError, InvalidReferenceError, NotFoundError
 
 from .copy_events import append_copy_events
 from .inventory import replace_inventory
 from .lookups import _require
 
 
+def _set_serial(session: Session, copy: OwnedCopy, value: str | None) -> None:
+    if session.get(Hardware, copy.item_id) is None:
+        raise InvalidReferenceError("hardware", copy.item_id, "Only hardware units have unit serials.")
+    identifier = session.exec(select(CatalogIdentifier).where(
+        CatalogIdentifier.copy_id == copy.id, CatalogIdentifier.scheme == "unit_serial",
+        CatalogIdentifier.inventory_id.is_(None),
+    )).one_or_none()
+    if value is None:
+        if identifier is not None:
+            session.delete(identifier)
+            session.flush()
+            remove_unused_sources(session, copy.item_id)
+    elif identifier is not None:
+        identifier.value = value
+    else:
+        source = CatalogSource(id=uuid4(), item_id=copy.item_id, method="manual")
+        session.add(source)
+        session.flush()
+        session.add(CatalogIdentifier(
+            id=uuid4(), item_id=copy.item_id, copy_id=copy.id, source_id=source.id,
+            scheme="unit_serial", value=value,
+        ))
+
+
 def _apply(session: Session, copy: OwnedCopy, payload: OwnedCopyWrite) -> None:
     grade_id = payload.condition_type_id
+    if "unit_serial" in payload.model_fields_set:
+        session.flush()
+        _set_serial(session, copy, payload.unit_serial)
     if "completeness" in payload.model_fields_set:
         copy.completeness = payload.completeness
     if grade_id is not None:
@@ -50,6 +78,9 @@ def _apply(session: Session, copy: OwnedCopy, payload: OwnedCopyWrite) -> None:
 
 def submission_bytes(payload: OwnedCopyCreate) -> bytes:
     excluded = set() if isinstance(payload, CopyWithPhotosWrite) else {"request_id"}
+    if "unit_serial" in payload.model_fields_set:
+        return b"unit-serial-v1:" + payload.model_dump_json(exclude=excluded, exclude_unset=True).encode()
+    excluded.add("unit_serial")
     if "test_events" in payload.model_fields_set:
         return b"test-events-v1:" + payload.model_dump_json(exclude=excluded, exclude_unset=True).encode()
     excluded.add("test_events")
@@ -113,7 +144,7 @@ def _get_copy(session: Session, item_id: int, copy_id: int) -> OwnedCopy:
 
 def update_copy(session: Session, item_id: int, copy_id: int, payload: OwnedCopyWrite) -> None:
     try:
-        if ({"inventory", "completeness"}.intersection(payload.model_fields_set)
+        if ({"inventory", "completeness", "unit_serial"}.intersection(payload.model_fields_set)
                 or payload.service_events or payload.test_events):
             session.execute(text("BEGIN IMMEDIATE"))
         copy = _get_copy(session, item_id, copy_id)

@@ -62,7 +62,8 @@ Store shared facts once in Page Editor. Use Copy Editor for what the collector o
 - [x] Record [dated test results](docs/releases/alpha-0.2/INVENTORY.md#dated-test-results) on copies and parts and show them in Copies.
 - [x] On the **read-only Explorer item page** and in **Page Editor preview**, show shared details and expected parts in **Info** and each copy’s inventory and notes in **Copies**. Preserve saved section order and themes.
 - [ ] Support [game platforms and formats](docs/specs/ALPHA_0_2.md#game-platform-and-format-matrix), including custom and unknown values.
-- [ ] Record console and accessory compatibility on the model and serials, installed firmware and repairs on each unit.
+- [x] Record console and accessory compatibility on the model and [private serials](docs/releases/alpha-0.2/INVENTORY.md#private-hardware-serials) and repairs on each unit.
+- [ ] Record installed firmware on each unit separately from shared model specifications.
 - [ ] Keep conflicting observations and their sources available for review.
 
 ### Barcode display and printing

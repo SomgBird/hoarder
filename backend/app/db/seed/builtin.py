@@ -181,6 +181,13 @@ def _link_item_types(session: Session, types: dict[str, ItemType], scope: list[s
             session.add(link_model(**keys))
 
 
+def reference_id(session: Session, model: type[SQLModel], value: str, key: str = "name") -> int:
+    obj = session.exec(select(model).where(getattr(model, key) == value)).first()
+    if obj is None:
+        raise LookupError(f"{model.__name__} '{value}' missing: run the builtin seed first")
+    return obj.id
+
+
 def seed_languages(session: Session) -> None:
     existing = set(session.exec(select(Language.code)).all())
     session.add_all(

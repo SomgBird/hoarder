@@ -49,3 +49,11 @@ Explorer and Layout preview showed both dates and results on the boxed copy at 1
 Repeated the Chrome walkthrough after simplifying the form to date, part, function, result and optional Notes. The saved note appeared with the passing result after retry, restart and full restore. Regression tests cover rendering previously saved setup, model, symptom and next check under Notes and retaining their original values through restore.
 
 From `backend/`, `.venv/Scripts/python.exe -m unittest discover -s tests` ran 137 tests with one Windows symlink skip. From `frontend/`, `npm.cmd test` passed 183 tests, and lint, build and generated type verification passed. The build reported the existing chunk-size warning.
+
+## Private hardware serials
+
+On 2026-12-30, [hardware API tests](../../../backend/tests/test_hardware.py) verified serials on a fresh handheld and a collection upgraded from schema 2. They covered JSON and multipart retries, independent copies with identical transcriptions, omission, clearing, title search, restart, full and database restore and rejection of an archive with two serial rows on one unit.
+
+Chrome used a disposable collection and profile. The first sandboxed run timed out in DevTools. The rerun passed. At 1200 px, opened contextual Help, added a handheld copy, entered a mixed-case serial with leading zeros, tabbed away and chose Apply. Print media hid the serial field. At 390 px in modernDark, reopened the saved value in Edit copy, checked it fit, and cancelled. The copy list, Explorer and Layout preview omitted the value. Barcode printing is still pending.
+
+From backend, `.venv/Scripts/python.exe -m unittest discover -s tests` ran 139 tests with one Windows symlink skip. From frontend, `npm.cmd test` passed 189 tests. Lint, build, generate:types and check:types passed with the existing build chunk warning. Generated changes were confined to the copy read and write schemas.

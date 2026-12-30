@@ -800,6 +800,7 @@ class ItemApiTests(unittest.TestCase):
         self.assertTrue(unmanaged.is_file())
 
     def test_builtin_and_example_seeds_with_foreign_keys(self):
+        self.enterContext(patch("app.media.MEDIA_DIR", self.photos.parent))
         with Session(self.engine) as session, redirect_stdout(StringIO()):
             seed_builtin(session)
             format_links = select(ItemTypeFormatLink.item_type_id, ItemTypeFormatLink.format_id)
@@ -815,7 +816,7 @@ class ItemApiTests(unittest.TestCase):
             self.assertEqual(len(session.exec(select(Company).where(Company.name == "Nintendo")).all()), 1)
         listed = self.client.get("/items/itemlist").json()
         self.assertEqual({item["item_type"] for item in listed["items"]},
-                         {"book", "game", "film", "board_game", "journal_issue", "figurine", "miniature", "lego_set"})
+                         {"book", "game", "film", "board_game", "journal_issue", "figurine", "miniature", "lego_set", "hardware"})
         counts = {item["title"]: item["owned_copy_count"] for item in listed["items"]}
         self.assertEqual((counts["Catan"], counts["Blade Runner"], counts["Hollow Knight"]), (4, 3, 0))
         for entry in listed["items"]:

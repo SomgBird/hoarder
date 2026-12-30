@@ -1082,6 +1082,8 @@ export interface components {
             service_events?: components["schemas"]["ServiceEventWrite"][];
             /** Test Events */
             test_events?: components["schemas"]["TestEventWrite"][];
+            /** Unit Serial */
+            unit_serial?: string | null;
         };
         /** CustomGalleryBlock */
         CustomGalleryBlock: {
@@ -2109,6 +2111,8 @@ export interface components {
             service_events?: components["schemas"]["ServiceEventWrite"][];
             /** Test Events */
             test_events?: components["schemas"]["TestEventWrite"][];
+            /** Unit Serial */
+            unit_serial?: string | null;
         };
         /** OwnedCopyRead */
         OwnedCopyRead: {
@@ -2127,6 +2131,8 @@ export interface components {
             service_events: components["schemas"]["ServiceEventRead"][];
             /** Test Events */
             test_events: components["schemas"]["TestEventRead"][];
+            /** Unit Serial */
+            unit_serial: string | null;
         };
         /** OwnedCopyWrite */
         OwnedCopyWrite: {
@@ -2144,6 +2150,8 @@ export interface components {
             service_events?: components["schemas"]["ServiceEventWrite"][];
             /** Test Events */
             test_events?: components["schemas"]["TestEventWrite"][];
+            /** Unit Serial */
+            unit_serial?: string | null;
         };
         /** Page[ItemListEntryRead] */
         Page_ItemListEntryRead_: {

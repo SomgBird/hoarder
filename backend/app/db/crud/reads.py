@@ -16,7 +16,7 @@ from app.db.models import (
     OwnedCopy,
     Title,
 )
-from app.db.models.catalog import Component, CopyComponent, Edition
+from app.db.models.catalog import CatalogIdentifier, Component, CopyComponent, Edition
 from app.db.schemas.inventory import InventoryRead
 from app.db.schemas.editions import ComponentRead, EditionRead
 from app.db.schemas import ItemListEntryRead, ItemRead, ItemSortDirection, ItemSortField, Page
@@ -79,6 +79,12 @@ def _to_read(session: Session, item: Item) -> ItemRead:
     read.components = [ComponentRead.model_validate(row) for row in session.exec(contents)]
     copies = {copy.id: copy for copy in read.owned_copies}
     if copies:
+        serials = select(CatalogIdentifier.copy_id, CatalogIdentifier.value).where(
+            CatalogIdentifier.item_id == item.id, CatalogIdentifier.scheme == "unit_serial",
+            CatalogIdentifier.inventory_id.is_(None),
+        )
+        for copy_id, serial in session.exec(serials):
+            copies[copy_id].unit_serial = serial
         inventory = select(CopyComponent).where(CopyComponent.item_id == item.id).order_by(CopyComponent.id)
         for line in session.exec(inventory):
             copies[line.copy_id].inventory.append(InventoryRead.model_validate(line))

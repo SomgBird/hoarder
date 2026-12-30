@@ -2,8 +2,11 @@
 from datetime import datetime
 import json
 
+from pydantic import TypeAdapter
+
 from app.backup.archive import InvalidBackup, unique_object
 from app.db.schemas.catalog import validate_detail
+from app.db.schemas.parts import UnitSerial
 from app.names import name_key
 
 
@@ -33,6 +36,16 @@ def validate_catalog(connection, *, version: int):
         if not isinstance(scheme, str) or name_key(scheme) in {"serial", "unit_serial", "lot", "matrix", "stamp"}:
             raise InvalidBackup("A copy identifier has no copy.")
     try:
+        serial_type = TypeAdapter(UnitSerial)
+        units = set()
+        for unit, value, hardware, part in connection.execute("""
+            SELECT c.copy_id, c.value, h.id, c.inventory_id FROM catalog_identifier c
+            LEFT JOIN hardware h ON h.id=c.item_id WHERE c.scheme='unit_serial'
+        """):
+            if hardware is None or part is not None or unit in units:
+                raise InvalidBackup("A unit serial must belong to one distinct hardware copy.")
+            serial_type.validate_python(value, strict=True)
+            units.add(unit)
         for kind, data, recorded, copy, inventory, item_type in connection.execute("""
             SELECT d.kind, d.data_json, d.recorded_at, d.copy_id, d.inventory_id, t.name
             FROM detail_record d JOIN item i ON i.id=d.item_id JOIN item_type t ON t.id=i.item_type_id

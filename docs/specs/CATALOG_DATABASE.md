@@ -230,6 +230,10 @@ Schema 3 archives are checked against their frozen definitions and upgraded in s
 
 ### Hardware and platform support API
 
+**Private unit serials** — In Copy Editor → General, enter the serial as printed. Both copy write paths accept `unit_serial` as a single line of up to 256 characters. Omission preserves the current value and earlier retry encodings. Null clears it. A supplied field uses the `unit-serial-v1:` receipt format. Store one manual `catalog_identifier` with scheme `unit_serial` per hardware copy. Preserve case, spaces, punctuation and leading zeros. Different units can share a transcription. Staged restore rejects duplicate rows on one unit, invalid values and wrong owners.
+
+Item detail responses, database backups and full backups include the value. Treat these as private. The UI displays it only in the hardware copy form and hides it in print. See [verification](../releases/alpha-0.2/INVENTORY.md#private-hardware-serials).
+
 **Implemented** — Choose Hardware in Page Editor and enter the device type on General. Product family, model code, revision and color are optional. Add a unit through the existing copy workflow. A hardware record needs no format or owned unit. The [detail schemas](../../backend/app/db/schemas/details.py) require a nonblank kind on creation and allow partial edits. A serial belongs to a unit and is rejected in model details.
 
 - Games and hardware accept [platform_support](../../backend/app/db/schemas/platforms.py) on creation and PATCH. Omit the array to keep existing claims, send the full array to replace them or send `[]` to clear. Null is invalid. Preserve line UUIDs on edits and retries. Each line needs a platform ID, role and support level. A platform can have several distinct roles. The primary game platform stays in game details.

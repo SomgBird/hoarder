@@ -101,6 +101,10 @@
 .empty p { margin: 0 0 5px; }
 
 .group { min-width: 0; margin: 0; padding: 6px 10px 9px; }
+.privateUnit { composes: group; }
+@media print {
+  .privateUnit { display: none !important; }
+}
 .details {
   min-height: 0;
   min-width: 0;

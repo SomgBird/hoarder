@@ -73,6 +73,25 @@ async function change(name, value, scope) {
   });
 }
 
+test("a hardware serial stays in the edit form and clearing it sends null", async (t) => {
+  item.item_type = { name: "hardware" };
+  const saved = { ...first, unit_serial: "00-xY 09" };
+  const update = t.mock.method(itemService, "updateCopy", async () => ({ ...item, owned_copies: [first] }));
+  await render([saved]);
+  assert.ok(!container.textContent.includes(saved.unit_serial));
+  await copyCommand(first.id, "Edit copy");
+  assert.equal(field("Private serial number").value, saved.unit_serial);
+  await change("Private serial number", "Different");
+  assert.equal(button("Apply").disabled, false);
+  await click("Cancel");
+  assert.equal(update.mock.callCount(), 0);
+  await copyCommand(first.id, "Edit copy");
+  assert.equal(field("Private serial number").value, saved.unit_serial);
+  await change("Private serial number", "");
+  await click("Save copy");
+  assert.equal(update.mock.calls[0].arguments[2].unit_serial, null);
+});
+
 test("a draft previews multiple files, keeps extra IDs and captions on retry and opens the saved originals", async (t) => {
   const files = ["front.png", "back.jpg"].map((name, i) => new File(["image"], name, { type: i ? "image/jpeg" : "image/png" }));
   const photos = files.map((file, i) => ({ id: i + 1, name: file.name, file_path: "/media/copies/" + file.name,
@@ -83,6 +102,7 @@ test("a draft previews multiple files, keeps extra IDs and captions on retry and
   });
   await render([]);
   await click("Add copy");
+  assert.ok(!container.textContent.includes("Private serial number"));
   await click("Inventory");
   await click("Add extra");
   await change("Extra name", "Insert");

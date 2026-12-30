@@ -9,7 +9,12 @@ python -m unittest discover -s tests
 python export_openapi.py
 ```
 
-For a fresh demo collection, run `python -m app.db.seed --examples`. Open **Collection → Copy Editor** and choose **Catan** for four copies, including one awaiting a grade, or **Blade Runner** for three Blu-ray copies. The example seed skips collections that already contain items.
+For a fresh demo collection, run `python -m app.db.seed --examples` from this checkout. The command skips examples if any items exist. A fresh seed includes 13 items across all nine types and 18 copies. In Explorer, open **Authored pages → Harbor Routes collection tour**.
+
+- Compare the loose, boxed, partially complete and sealed copies of **Harbor Routes**. Check the boxed cartridge's repair history and its failed and passing save tests. Page Editor shows the edition, expected parts and custom layout.
+- In **Copy Editor**, choose **Game Boy Advance (Indigo)** and edit each unit to see its fictional private serial. The units share the same model and platform support.
+- Open **Tracker** for the owned game and the unowned field guide. The example searches use placeholder destinations on `example.com`. One has a recorded check time.
+- Open the repair article and the collection tour to see the same captioned box image. The seed uses the [bundled images](../docs/releases/0.10/fixtures/) for covers, an icon and a copy photo.
 
 ## Collection storage and backups
 
@@ -20,7 +25,7 @@ export HOARDER_DATA_DIR="$(mktemp -d)"
 uvicorn app.main:app
 ```
 
-Keep that path to reopen the same collection. Use a dedicated directory on one local filesystem. Run a single server process per root and stop it before using the seed command. The server and CLI hold an exclusive lock. Other programs must leave the DB and media alone. Reload open tabs after a server restart or restore. The example seed references sample photos that may be absent. Full backup requires all referenced files.
+Keep that path to reopen the same collection. Use a dedicated directory on one local filesystem. Run a single server process per root and stop it before using the seed command. The server and CLI hold an exclusive lock. Other programs must leave the DB and media alone. Reload open tabs after a server restart or restore. Full backup requires all referenced files.
 
 Use **Collection → Backup and restore** to download or preview a ZIP. Archives contain private, unencrypted files. Only restore trusted backups. The default limits are 1 GiB and 10,000 files. Configure `HOARDER_BACKUP_MAX_BYTES` and `HOARDER_BACKUP_MAX_FILES` before startup.
 

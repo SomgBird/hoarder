@@ -138,10 +138,12 @@ class CopyPhotoRead(_Read):
 
 
 CopyCompleteness = Literal["complete", "incomplete"]
+UnitSerial = Annotated[str, PField(max_length=256, pattern=r"^[^\r\n\x00]*[^\s\x00][^\r\n\x00]*$")]
 
 
 class OwnedCopyRead(_Read):
     id: int
+    unit_serial: UnitSerial | None = None
     notes: str | None = None
     condition: Optional[ConditionRead] = None
     completeness: CopyCompleteness | None = None
@@ -152,6 +154,7 @@ class OwnedCopyRead(_Read):
 
 
 class OwnedCopyWrite(_Strict):
+    unit_serial: UnitSerial | None = None
     condition_type_id: int | None = PField(default=None, ge=1)
     condition_notes: str | None = None
     completeness: CopyCompleteness | None = None

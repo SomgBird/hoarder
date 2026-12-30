@@ -5,14 +5,16 @@ Needs the builtin seed first. Not run at app startup: use the CLI
 Barcodes and page counts are sample values, not guaranteed accurate.
 """
 from datetime import date
+from uuid import uuid4
 
 from sqlmodel import Session, SQLModel, select
 
 from app.db import crud
+from app.db.crud.copies import create_copy
 from app.db.crud.lookups import get_or_create_named
 from app.db.models import (
-    BarcodeType, Condition, ConditionType, CopyPhoto, Format, Franchise, GamePlatform,
-    Genre, Item, ItemTag, Journal, OwnedCopy, Scale,
+    BarcodeType, ConditionType, Format, Franchise, GamePlatform,
+    Genre, Item, Journal, Scale,
 )
 from app.db.schemas import (
     AuthorCreditCreate, BarcodeCreate, BoardGameDetailsCreate, BookDetailsCreate,
@@ -20,6 +22,10 @@ from app.db.schemas import (
     ItemCreate, ItemLanguageCreate, JournalIssueDetailsCreate, LegoSetDetailsCreate,
     MiniatureDetailsCreate, TitleCreate,
 )
+from app.db.schemas.parts import OwnedCopyCreate
+
+from .builtin import reference_id as _id
+from .harbor import seed_harbor
 
 
 CATAN_COPIES = [
@@ -40,13 +46,6 @@ BLADE_RUNNER_COPIES = [
 ]
 
 
-def _id(session: Session, model: type[SQLModel], value: str, key: str = "name") -> int:
-    obj = session.exec(select(model).where(getattr(model, key) == value)).first()
-    if obj is None:
-        raise LookupError(f"{model.__name__} '{value}' missing: run the builtin seed first")
-    return obj.id
-
-
 def _ids(session, model, values: list[str]) -> list[int]:
     return [_id(session, model, v) for v in values]
 
@@ -57,20 +56,16 @@ def _named(session, model, name: str) -> int:
 
 
 def _add_copy(session: Session, item_id: int, condition: str | None, notes: str,
-              condition_notes: str | None = None, photos: tuple[str, ...] = ()) -> None:
-    copy = OwnedCopy(item_id=item_id, notes=notes)
-    if condition is not None or condition_notes is not None:
-        copy.condition = Condition(
-            condition_type_id=_id(session, ConditionType, condition) if condition else None,
-            notes=condition_notes,
-        )
-    copy.photos = [CopyPhoto(file_path=p, name=p.rsplit("/", 1)[-1]) for p in photos]
-    session.add(copy)
+              condition_notes: str | None = None) -> None:
+    create_copy(session, item_id, OwnedCopyCreate(
+        request_id=uuid4(), notes=notes, condition_notes=condition_notes,
+        condition_type_id=_id(session, ConditionType, condition) if condition else None,
+    ))
 
 
 def seed_examples(session: Session) -> None:
     if session.exec(select(Item.id).limit(1)).first() is not None:
-        print("items already exist, skipping examples (use --reset to start over)")
+        print("items already exist, skipping examples")
         return
 
     en = lambda *flags: ItemLanguageCreate(language_code="en", ui=True, text=True, voice=("voice" in flags) or None)
@@ -85,7 +80,6 @@ def seed_examples(session: Session) -> None:
         (ItemCreate(
             release_date=date(2005, 8, 2), is_owned=True,
             description="Sample: a book with two titles, a barcode, tags, credits and an owned copy.",
-            cover_image_path="samples/dune_cover.jpg",
             format_id=_id(session, Format, "Paperback"),
             titles=[TitleCreate(title_text="Dune", language_code="en"),
                     TitleCreate(title_text="Дюна", language_code="ru")],
@@ -99,8 +93,7 @@ def seed_examples(session: Session) -> None:
             author_credits=[AuthorCreditCreate(author_id=frank_herbert, role_name="Writer")],
             company_credits=[CompanyCreditCreate(company_name="Ace Books", role_name="Publisher")],
             details=BookDetailsCreate(type_name="book", page_count=544),
-        ), [dict(condition="Good", notes="Bought second-hand", condition_notes="Spine slightly creased",
-                 photos=("samples/dune_front.jpg", "samples/dune_spine.jpg"))]),
+        ), [dict(condition="Good", notes="Bought second-hand", condition_notes="Spine slightly creased")]),
         # Same author again, selected explicitly by id.
         (ItemCreate(
             release_date=date(2008, 5, 1), is_owned=False,
@@ -132,7 +125,7 @@ def seed_examples(session: Session) -> None:
             company_credits=[CompanyCreditCreate(company_id=nintendo, role_name="Developer"),
                              CompanyCreditCreate(company_id=nintendo, role_name="Publisher")],
             details=GameDetailsCreate(type_name="game", game_platform_id=_id(session, GamePlatform, "Nintendo Switch")),
-        ), [dict(condition="Like New", notes="Launch copy", photos=("samples/botw_box.jpg",))]),
+        ), [dict(condition="Like New", notes="Launch copy")]),
         (ItemCreate(
             release_date=date(2017, 2, 24), is_owned=True,
             description="Sample: digital game, no physical copy.",
@@ -221,6 +214,6 @@ def seed_examples(session: Session) -> None:
         created = crud.create_item(session, data)
         for copy in copies:
             _add_copy(session, created.id, **copy)
-        if copies:
-            session.commit()
         print(f"inserted #{created.id} [{created.item_type.name}] {created.titles[0].title_text}")
+
+    seed_harbor(session, nintendo=nintendo, franchise=_named(session, Franchise, "Harbor Routes"))
