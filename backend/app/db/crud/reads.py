@@ -26,6 +26,7 @@ from app.names import name_key
 
 from .copy_events import read_copy_events
 from .details import _SUBTYPES
+from .firmware import read_firmware
 from .platforms import read_platform_support
 
 
@@ -79,6 +80,7 @@ def _to_read(session: Session, item: Item) -> ItemRead:
     read.components = [ComponentRead.model_validate(row) for row in session.exec(contents)]
     copies = {copy.id: copy for copy in read.owned_copies}
     if copies:
+        read_firmware(session, item.id, copies)
         serials = select(CatalogIdentifier.copy_id, CatalogIdentifier.value).where(
             CatalogIdentifier.item_id == item.id, CatalogIdentifier.scheme == "unit_serial",
             CatalogIdentifier.inventory_id.is_(None),

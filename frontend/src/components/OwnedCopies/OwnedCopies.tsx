@@ -3,6 +3,7 @@ import { ImageViewer } from "@components/ImageViewer/ImageViewer";
 import { copyPhotoUrl } from "@services";
 import type { CopyPhotoRead, ItemRead, OwnedCopyRead } from "@types";
 import { describePart, inventoryRows, stateLabels } from "./inventory";
+import { FirmwareConflicts } from "./FirmwareConflicts";
 import { CopyServiceHistory } from "./CopyServiceHistory";
 import { CopyTestHistory } from "./CopyTestHistory";
 import { describeCompleteness } from "./completeness";
@@ -23,6 +24,8 @@ export function OwnedCopies({ item, actions }: Props) {
       : `${item.is_owned ? "Owned" : "Not owned"}. No copies recorded.`}</p>
     {copies.map((copy) => <article key={copy.id} className={styles.copy} aria-label={`Copy #${copy.id}`}>
       <h3>Copy #{copy.id} · {copy.condition?.condition_type?.name ?? "Ungraded"}</h3>
+      {copy.installed_firmware && <p><strong>Installed firmware</strong><br />{copy.installed_firmware}</p>}
+      {!!copy.firmware_conflicts?.length && <FirmwareConflicts copy={copy} />}
       {copy.completeness && <p><strong>Completeness</strong> · {describeCompleteness(copy.completeness)}</p>}
       {copy.condition?.notes && <p><strong>Condition notes</strong><br />{copy.condition.notes}</p>}
       {copy.notes && <p><strong>Copy notes</strong><br />{copy.notes}</p>}

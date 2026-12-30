@@ -9,7 +9,7 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 - **Collector action** — Describe one [GBA edition](docs/specs/ALPHA_0_2.md#worked-example--game-boy-advance), compare loose and boxed copies with expected contents and record a compatible handheld.
 - **After reopening** — Explorer shows the edition, expected contents, distinct inventories and compatible model at their original addresses. Each copy keeps its physical grade, completeness, service history and dated tests. The edition’s wanted searches and check times survive restart and restore.
 - **Existing support** — [Item and copy routes](backend/app/routers/items.py), [Tracker](frontend/src/pages/Tracker/Tracker.tsx), [staged upgrades](backend/app/backup/upgrade.py) and [versioned archive validation](backend/app/backup/database.py). Existing games have a primary platform and format.
-- **First missing piece** — Hardware copies now keep private serials. The machine detail schema supports installed firmware, but collectors still need a way to save and reopen it per unit.
+- **First missing piece** — Conflicting installed firmware versions show their source IDs. Collectors still need to choose a version while retaining the other evidence.
 - **Proposed scope** — Follow the [schema 3 model](docs/specs/CATALOG_DATABASE.md#relational-model) and [example records](docs/specs/CATALOG_DATABASE.md#example-records). Prove the GBA case before adding the [remaining media forms](docs/specs/ALPHA_0_2.md#format-implementation-checklist), Shopping List or printing.
 
 ## Implementation slices
@@ -25,6 +25,7 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 9. Simplified service facts and separated physical condition from completeness. [Schema 4](docs/specs/CATALOG_DATABASE.md#copy-condition-and-completeness) preserves previous grades and repairs.
 10. Implemented dated test results on a copy or inventory line alongside service history. See [verification](docs/releases/alpha-0.2/INVENTORY.md#dated-test-results).
 11. Implemented [private hardware serials](docs/releases/alpha-0.2/INVENTORY.md#private-hardware-serials) in Copy Editor and both copy write paths.
+12. Implemented [installed firmware](docs/releases/alpha-0.2/INVENTORY.md#installed-firmware) in Copy Editor, copy details, Explorer and Layout preview.
 
 ## Acceptance checks
 
@@ -42,7 +43,8 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 - [x] Save a failed and a passing cartridge test alongside a repair. Preserve both tests through retry, restart and full restore. Verify Explorer, Layout preview, Help, keyboard and 1200 px and 390 px layouts.
 - [x] Reopen the compatible model and its separate unit without changing game ownership after full restore.
 - [x] Record private serials on units and keep them out of lists, searches and browser print.
-- [ ] Save different installed firmware versions on two units of one model and reopen both after restart and restore.
+- [x] Save different installed firmware versions on two units of one model and reopen both after restart and restore.
+- [ ] Review two conflicting firmware observations and reopen the chosen version with both sources preserved.
 - [ ] Preserve old item and copy addresses, submissions, searches, links, layouts, media and unknowns across upgrade, interruption and all backup scopes.
 - [x] For inventory, exercise Save, Cancel, retry, keyboard, Help and both 1200 px and 390 px layouts. Record applicable automated checks.
 
@@ -58,10 +60,9 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 
 | Field | Checkpoint |
 | --- | --- |
-| Date, branch, revision | 2026-12-30 on `hoarder-alpha-0.2`. The commit following `b85b8da` includes the serial API, UI, generated types, [demo seed](backend/README.md#backend), tests and documentation. |
-| Outcome | Add, edit and clear a private serial in Copy Editor on General. Reopen Edit copy to see it after restart or restore. |
-| Checks | [Serial verification](docs/releases/alpha-0.2/INVENTORY.md#private-hardware-serials) covers 139 backend tests with one skip, 189 frontend passes, lint, build, generated types and Chrome at 1200 and 390 px. |
-| Demo | Replaced the default database at the owner's request through the running restore service. Verified separate backups of the previous database and available media because four previous image references were missing. The [seed regression](backend/tests/test_example_collection.py) covers repeat seeding, full restore, restart and media hashes. Backend rerun passed 139 of 140 tests with one Windows symlink skip. Chrome opened the tour, images, game history and hardware list. Frontend suites were unchanged and not rerun for the seed. |
-| Decision | Use schema 4 copy identifiers. Keep serials out of lists, searches and print. Item detail responses and database and full backups contain them. |
+| Date, branch, revision | 2026-12-30 on `hoarder-alpha-0.2` at 42bacc4. Firmware API, UI, generated types, tests and docs are uncommitted. No push. |
+| Outcome | Edit installed firmware on General. Reopen each version independently after restart and restore. |
+| Checks | See [installed firmware](docs/releases/alpha-0.2/INVENTORY.md#installed-firmware) for 141 backend passes with one Windows symlink skip, 190 frontend passes, lint, build, generated types and Chrome at 1200 and 390 px. See [earlier demo evidence](docs/releases/alpha-0.2/INVENTORY.md#harbor-routes-demo). |
+| Decision | Use accepted whole-unit machine observations in schema 4. Conflicts block only firmware edits. Private serials remain confined to Edit copy in the UI. |
 | Open issues | Windows locked-file verification and alternate-theme review outside Tracker remain open for 0.2. Closing the restore tab can lose its pending token. See [navigation and manual create retry findings](docs/development/CODE_REVIEW.md#remaining-findings). |
-| Next action | Record installed firmware per hardware unit in Copy Editor and verify two units independently through restart and restore. |
+| Next action | Let the collector resolve conflicting firmware observations in Copy Editor and retain the alternatives and sources through restart and restore. |

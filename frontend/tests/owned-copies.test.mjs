@@ -73,6 +73,28 @@ async function change(name, value, scope) {
   });
 }
 
+test("firmware edits survive a failed save and clearing affects only the selected unit", async (t) => {
+  item.item_type = { name: "hardware" };
+  const saved = { ...first, installed_firmware: "01.0" };
+  const update = t.mock.method(itemService, "updateCopy", async () => {
+    if (!update.mock.callCount()) throw new Error("Interrupted");
+    return { ...item, owned_copies: [{ ...first, installed_firmware: "02.1" }, second] };
+  });
+  await render([saved, second]);
+  await copyCommand(first.id, "Edit copy");
+  assert.equal(field("Installed firmware").value, "01.0");
+  await change("Installed firmware", "02.1");
+  await click("Save copy");
+  assert.equal(field("Installed firmware").value, "02.1");
+  await click("Save copy");
+  assert.equal(update.mock.calls[1].arguments[2].installed_firmware, "02.1");
+  assert.ok(!("unit_serial" in update.mock.calls[1].arguments[2]));
+  await copyCommand(first.id, "Edit copy");
+  await change("Installed firmware", "");
+  await click("Save copy");
+  assert.equal(update.mock.calls[2].arguments[2].installed_firmware, null);
+});
+
 test("a hardware serial stays in the edit form and clearing it sends null", async (t) => {
   item.item_type = { name: "hardware" };
   const saved = { ...first, unit_serial: "00-xY 09" };
@@ -103,6 +125,7 @@ test("a draft previews multiple files, keeps extra IDs and captions on retry and
   await render([]);
   await click("Add copy");
   assert.ok(!container.textContent.includes("Private serial number"));
+  assert.ok(!container.textContent.includes("Installed firmware"));
   await click("Inventory");
   await click("Add extra");
   await change("Extra name", "Insert");

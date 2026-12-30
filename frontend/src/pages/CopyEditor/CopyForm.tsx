@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button, Fieldset, Frame, Input, TextArea } from "@react95/core";
 import { ITEM_TYPE } from "@types";
 import { SelectField } from "@components/SelectField/SelectField";
+import { FirmwareConflicts } from "@components/OwnedCopies/FirmwareConflicts";
 import { completenessLabels } from "@components/OwnedCopies/completeness";
 import { Controls3000, FolderSettings, Props as PropertiesIcon, Wangimg130 } from "@react95/icons";
 import { PropertyPanel, PropertyTabs } from "@components/PropertyTabs/PropertyTabs";
@@ -34,6 +35,7 @@ function startDraft(item: ItemRead, copy?: OwnedCopyRead) {
   return {
     rows: startInventory(item.components ?? [], copy?.inventory ?? []),
     grade: String(copy?.condition?.condition_type?.id ?? ""),
+    firmware: copy?.installed_firmware ?? "",
     serial: copy?.unit_serial ?? "",
     completeness: copy?.completeness ?? null,
     conditionNotes: copy?.condition?.notes ?? "",
@@ -70,6 +72,7 @@ export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) 
     const sameInventory = !inventoryChanged(values.rows, initial.rows);
     return events.length === 0 && testDrafts.length === 0 && sameInventory && samePhotos && values.grade === initial.grade
       && values.completeness === initial.completeness
+      && values.firmware === initial.firmware
       && values.serial === initial.serial
       && values.conditionNotes === initial.conditionNotes && values.notes === initial.notes
       ? "ready" : "dirty";
@@ -124,6 +127,7 @@ export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) 
       ...(appendedEvents && { service_events: appendedEvents }),
       ...(appendedTests && { test_events: appendedTests }),
       ...(completeness !== initial.completeness && { completeness }),
+      ...(draft.firmware !== initial.firmware && { installed_firmware: draft.firmware.trim() || null }),
       ...(draft.serial !== initial.serial && { unit_serial: draft.serial || null }),
       condition_type_id: grade ? Number(grade) : null, condition_notes: conditionNotes || null, notes: notes || null,
     };
@@ -189,11 +193,16 @@ export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) 
     <Frame className={styles.sheet} bgColor="$material" boxShadow="$out">
       <PropertyPanel prefix="copy" title="General" active={active} className={styles.panel}>
         {item.item_type.name === ITEM_TYPE.hardware &&
-          <Fieldset legend="Hardware unit" className={styles.privateUnit} disabled={busy}>
-            <label>Private serial number
+          <Fieldset legend="Hardware unit" className={styles.group} disabled={busy}>
+            <label className={styles.privateUnit}>Private serial number
               <Input type="text" autoComplete="off" spellCheck={false} maxLength={256}
                 value={draft.serial} onChange={(event) => change("serial", event.target.value)} />
             </label>
+            {copy?.firmware_conflicts?.length ? <FirmwareConflicts copy={copy} /> :
+              <label>Installed firmware
+                <TextArea rows={2} maxLength={4096} spellCheck={false} value={draft.firmware}
+                  onChange={(event) => change("firmware", event.target.value)} />
+              </label>}
           </Fieldset>}
         <Fieldset legend="Condition" className={styles.group} disabled={busy}>
           <label>Condition grade

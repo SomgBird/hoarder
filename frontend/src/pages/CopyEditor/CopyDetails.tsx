@@ -1,4 +1,5 @@
 import { Controls3000, FileText, Wangimg130 } from "@react95/icons";
+import { FirmwareConflicts } from "@components/OwnedCopies/FirmwareConflicts";
 import { CopyPhotoList } from "@components/OwnedCopies/OwnedCopies";
 import { describeCompleteness } from "@components/OwnedCopies/completeness";
 import { inventoryRows, stateLabels } from "@components/OwnedCopies/inventory";
@@ -23,9 +24,11 @@ export function CopyDetails({ item, copy, onOpenPhoto }: Props) {
       <dl className={styles.facts}>
         <div><dt>Condition</dt><dd>{copy.condition?.condition_type?.name ?? "Ungraded"}</dd></div>
         <div><dt>Completeness</dt><dd>{describeCompleteness(copy.completeness)}</dd></div>
+        {copy.installed_firmware && <div><dt>Installed firmware</dt><dd>{copy.installed_firmware}</dd></div>}
         {copy.condition?.notes && <div><dt>Condition notes</dt><dd>{copy.condition.notes}</dd></div>}
         {copy.notes && <div><dt>Copy notes</dt><dd>{copy.notes}</dd></div>}
       </dl>
+      {!!copy.firmware_conflicts?.length && <FirmwareConflicts copy={copy} />}
       {!!rows.length && <section>
         <h3><Controls3000 variant="16x16_4" aria-hidden="true" />Inventory</h3>
         <ul className={styles.parts} aria-label={`Inventory of copy #${copy.id}`}>

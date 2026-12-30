@@ -1069,6 +1069,8 @@ export interface components {
             copy_id?: number | null;
             /** Descriptions */
             descriptions?: (string | null)[];
+            /** Installed Firmware */
+            installed_firmware?: string | null;
             /** Inventory */
             inventory?: components["schemas"]["InventoryWrite"][];
             /** Notes */
@@ -1313,6 +1315,16 @@ export interface components {
              * @enum {string}
              */
             type_name: "film";
+        };
+        /** FirmwareObservation */
+        FirmwareObservation: {
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+            /** Value */
+            value: string;
         };
         /** FormatRead */
         FormatRead: {
@@ -2098,6 +2110,8 @@ export interface components {
             condition_notes?: string | null;
             /** Condition Type Id */
             condition_type_id?: number | null;
+            /** Installed Firmware */
+            installed_firmware?: string | null;
             /** Inventory */
             inventory?: components["schemas"]["InventoryWrite"][];
             /** Notes */
@@ -2119,8 +2133,12 @@ export interface components {
             /** Completeness */
             completeness: ("complete" | "incomplete") | null;
             condition: components["schemas"]["ConditionRead"] | null;
+            /** Firmware Conflicts */
+            firmware_conflicts: components["schemas"]["FirmwareObservation"][];
             /** Id */
             id: number;
+            /** Installed Firmware */
+            installed_firmware: string | null;
             /** Inventory */
             inventory: components["schemas"]["InventoryRead"][];
             /** Notes */
@@ -2142,6 +2160,8 @@ export interface components {
             condition_notes?: string | null;
             /** Condition Type Id */
             condition_type_id?: number | null;
+            /** Installed Firmware */
+            installed_firmware?: string | null;
             /** Inventory */
             inventory?: components["schemas"]["InventoryWrite"][];
             /** Notes */

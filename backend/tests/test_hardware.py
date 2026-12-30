@@ -70,6 +70,59 @@ class HardwareTests(unittest.TestCase):
             self.assertEqual(client.get("/items/1").json(), game)
             self.assertEqual(client.get("/items/2").json(), saved)
 
+    def test_firmware_is_per_unit_and_survives_retries_restart_and_full_restore(self):
+        with open_collection(self.db) as client:
+            item(client, details=MODEL)
+            item(client, details={"type_name": "game"})
+            path = "/items/1/copies"
+            draft = {"request_id": str(uuid4()), "installed_firmware": "01.0-beta", "unit_serial": "A"}
+            for _ in range(2):
+                client.post(path, json=draft).raise_for_status()
+            changed = dict(draft, installed_firmware="02")
+            self.assertEqual(client.post(path, json=changed).status_code, 409)
+            self.assertEqual(client.post("/items/2/copies", json={
+                "request_id": str(uuid4()), "installed_firmware": "02",
+            }).status_code, 422)
+            for version in [" ", "X" * 4097]:
+                self.assertEqual(client.put(path + "/1", json={"installed_firmware": version}).status_code, 422)
+            client.post(path, json={"request_id": str(uuid4())}).raise_for_status()
+            edit = {"copy_id": 2, "request_id": str(uuid4()), "installed_firmware": "Custom 2"}
+            for _ in range(2):
+                client.post(path + "/with-photos", data={"draft": json.dumps(edit)}).raise_for_status()
+            saved = client.put(path + "/1", json={"notes": "Bench"}).json()
+            self.assertEqual({unit["id"]: unit["installed_firmware"] for unit in saved["owned_copies"]},
+                             {1: "01.0-beta", 2: "Custom 2"})
+            self.assertNotIn("installed_firmware", saved["details"])
+        with open_collection(self.db) as client:
+            self.assertEqual(client.get("/items/1").json(), saved)
+            backup = export(client, "full")
+            for version in ["Updated", None]:
+                units = client.put(path + "/1", json={"installed_firmware": version}).json()["owned_copies"]
+                self.assertEqual({unit["id"]: unit["installed_firmware"] for unit in units},
+                                 {1: version, 2: "Custom 2"})
+            apply(client, upload(client, backup).json()).raise_for_status()
+        with open_collection(self.db) as client:
+            self.assertEqual(client.get("/items/1").json(), saved)
+
+    def test_conflicting_accepted_firmware_preserves_both_sources_and_blocks_overwrite(self):
+        with open_collection(self.db) as client:
+            item(client, details=MODEL)
+            for version in ["A", "B"]:
+                client.post("/items/1/copies", json={
+                    "request_id": str(uuid4()), "installed_firmware": version,
+                }).raise_for_status()
+            with closing(sqlite3.connect(self.db)) as db:
+                db.execute("UPDATE detail_record SET copy_id=1 WHERE copy_id=2")
+                db.commit()
+            saved = client.get("/items/1").json()
+            unit = next(copy for copy in saved["owned_copies"] if copy["id"] == 1)
+            self.assertIsNone(unit["installed_firmware"])
+            self.assertEqual({entry["value"] for entry in unit["firmware_conflicts"]}, {"A", "B"})
+            self.assertEqual(len({entry["source_id"] for entry in unit["firmware_conflicts"]}), 2)
+            response = client.put("/items/1/copies/1", json={"installed_firmware": "C"})
+            self.assertEqual(response.status_code, 409)
+            self.assertEqual(client.get("/items/1").json(), saved)
+
     def test_unit_serial_is_optional_private_and_independent_even_when_identical(self):
         with open_collection(self.db) as client:
             item(client, details=MODEL)
@@ -93,7 +146,8 @@ class HardwareTests(unittest.TestCase):
         with open_collection(self.db) as client:
             model = item(client, details=MODEL)
             path = f"/items/{model['id']}"
-            saved = client.post(path + "/copies", json={"request_id": str(uuid4()), "unit_serial": "001"})
+            saved = client.post(path + "/copies", json={"request_id": str(uuid4()), "unit_serial": "001",
+                                                        "installed_firmware": "A"})
             saved.raise_for_status()
             backup = export(client, "database")
             apply(client, upload(client, backup).json()).raise_for_status()

@@ -6,6 +6,7 @@ from uuid import UUID
 from pydantic import ConfigDict, Field as PField, model_validator
 
 from .base import NonBlank, _Read, _Strict
+from .catalog import Text
 from .inventory import InventoryRead, InventoryWrite
 from .service_events import ServiceEventRead, ServiceEventWrite
 from .test_events import TestEventRead, TestEventWrite
@@ -141,9 +142,16 @@ CopyCompleteness = Literal["complete", "incomplete"]
 UnitSerial = Annotated[str, PField(max_length=256, pattern=r"^[^\r\n\x00]*[^\s\x00][^\r\n\x00]*$")]
 
 
+class FirmwareObservation(_Read):
+    value: Text
+    source_id: UUID
+
+
 class OwnedCopyRead(_Read):
+    firmware_conflicts: list[FirmwareObservation] = PField(default_factory=list)
     id: int
     unit_serial: UnitSerial | None = None
+    installed_firmware: Text | None = None
     notes: str | None = None
     condition: Optional[ConditionRead] = None
     completeness: CopyCompleteness | None = None
@@ -155,6 +163,7 @@ class OwnedCopyRead(_Read):
 
 class OwnedCopyWrite(_Strict):
     unit_serial: UnitSerial | None = None
+    installed_firmware: Text | None = None
     condition_type_id: int | None = PField(default=None, ge=1)
     condition_notes: str | None = None
     completeness: CopyCompleteness | None = None

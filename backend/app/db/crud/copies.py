@@ -16,6 +16,7 @@ from app.db.schemas.parts import CopyWithPhotosWrite, OwnedCopyCreate, OwnedCopy
 from app.errors import ConflictError, InvalidReferenceError, NotFoundError
 
 from .copy_events import append_copy_events
+from .firmware import set_firmware
 from .inventory import replace_inventory
 from .lookups import _require
 
@@ -46,6 +47,9 @@ def _set_serial(session: Session, copy: OwnedCopy, value: str | None) -> None:
 
 def _apply(session: Session, copy: OwnedCopy, payload: OwnedCopyWrite) -> None:
     grade_id = payload.condition_type_id
+    if "installed_firmware" in payload.model_fields_set:
+        session.flush()
+        set_firmware(session, copy, payload.installed_firmware)
     if "unit_serial" in payload.model_fields_set:
         session.flush()
         _set_serial(session, copy, payload.unit_serial)
@@ -78,6 +82,9 @@ def _apply(session: Session, copy: OwnedCopy, payload: OwnedCopyWrite) -> None:
 
 def submission_bytes(payload: OwnedCopyCreate) -> bytes:
     excluded = set() if isinstance(payload, CopyWithPhotosWrite) else {"request_id"}
+    if "installed_firmware" in payload.model_fields_set:
+        return b"installed-firmware-v1:" + payload.model_dump_json(exclude=excluded, exclude_unset=True).encode()
+    excluded.add("installed_firmware")
     if "unit_serial" in payload.model_fields_set:
         return b"unit-serial-v1:" + payload.model_dump_json(exclude=excluded, exclude_unset=True).encode()
     excluded.add("unit_serial")
@@ -144,7 +151,7 @@ def _get_copy(session: Session, item_id: int, copy_id: int) -> OwnedCopy:
 
 def update_copy(session: Session, item_id: int, copy_id: int, payload: OwnedCopyWrite) -> None:
     try:
-        if ({"inventory", "completeness", "unit_serial"}.intersection(payload.model_fields_set)
+        if ({"inventory", "completeness", "unit_serial", "installed_firmware"}.intersection(payload.model_fields_set)
                 or payload.service_events or payload.test_events):
             session.execute(text("BEGIN IMMEDIATE"))
         copy = _get_copy(session, item_id, copy_id)

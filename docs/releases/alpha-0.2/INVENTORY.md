@@ -57,3 +57,15 @@ On 2026-12-30, [hardware API tests](../../../backend/tests/test_hardware.py) ver
 Chrome used a disposable collection and profile. The first sandboxed run timed out in DevTools. The rerun passed. At 1200 px, opened contextual Help, added a handheld copy, entered a mixed-case serial with leading zeros, tabbed away and chose Apply. Print media hid the serial field. At 390 px in modernDark, reopened the saved value in Edit copy, checked it fit, and cancelled. The copy list, Explorer and Layout preview omitted the value. Barcode printing is still pending.
 
 From backend, `.venv/Scripts/python.exe -m unittest discover -s tests` ran 139 tests with one Windows symlink skip. From frontend, `npm.cmd test` passed 189 tests. Lint, build, generate:types and check:types passed with the existing build chunk warning. Generated changes were confined to the copy read and write schemas.
+
+## Harbor Routes demo
+
+At revision `42bacc4`, the previous handoff recorded the following checks. Replaced the default database at the owner's request through the running restore service. Verified separate backups of the previous database and available media because four previous image references were missing. The [seed regression](../../../backend/tests/test_example_collection.py) covers repeat seeding, full restore, restart and media hashes. Backend rerun passed 139 of 140 tests with one Windows symlink skip. Chrome opened the tour, images, game history and hardware list. Frontend suites were unchanged and not rerun for the seed.
+
+## Installed firmware
+
+On 2026-12-30 in the working tree based on `42bacc4`, [hardware tests](../../../backend/tests/test_hardware.py) saved 01.0-beta and Custom 2 on two copies of one handheld. JSON and multipart retries, omission, edits, clearing, restart, full restore and a second restart kept the units independent. A schema 2 fixture upgraded and reopened after database restore. Conflicting accepted values retained both source IDs and rejected an overwrite. The [editor test](../../../frontend/tests/owned-copies.test.mjs) retried a failed save and cleared the selected version.
+
+Chrome used a disposable collection and profile. The sandboxed run timed out in DevTools. The rerun passed. At 1200 px, opened Help, tabbed from the serial to Installed firmware, applied Build 01.00 and saved Build 02.03 on a second unit. Print hid the serial. At 390 px in modernDark, reopened the first version, checked its field fit and cancelled a change. Explorer and Layout preview showed both original versions and omitted the serial.
+
+From backend, the virtual environment ran `python -m unittest discover -s tests` with 141 passes and one Windows symlink skip. From frontend, `npm.cmd test` passed 190 tests. Lint, build, generate:types and check:types passed. The build retained the existing chunk-size warning.
