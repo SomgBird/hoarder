@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Button, Fieldset, Frame, TextArea } from "@react95/core";
 import { SelectField } from "@components/SelectField/SelectField";
 import { completenessLabels } from "@components/OwnedCopies/completeness";
-import { Camera, FilePen, FileText, Files } from "@react95/icons";
+import { Controls3000, FolderSettings, Props as PropertiesIcon, Wangimg130 } from "@react95/icons";
 import { PropertyPanel, PropertyTabs } from "@components/PropertyTabs/PropertyTabs";
 import { itemService, referenceService } from "@services";
 import type { ConditionTypeRead, CopyWithPhotosWrite, ItemRead, OwnedCopyRead } from "@types";
@@ -14,8 +14,8 @@ import { buildServiceEvents, type DraftServiceEvent } from "./serviceDraft";
 import styles from "./CopyEditor.module.css";
 
 const sections = [
-  { title: "General", icon: FileText }, { title: "Inventory", icon: Files },
-  { title: "Service", icon: FilePen }, { title: "Photos", icon: Camera },
+  { title: "General", icon: PropertiesIcon }, { title: "Inventory", icon: Controls3000 },
+  { title: "Service", icon: FolderSettings }, { title: "Photos", icon: Wangimg130 },
 ] as const;
 
 export type CopyEditState = "ready" | "dirty" | "busy";
