@@ -16,28 +16,45 @@ from app.errors import ConflictError, NotFoundError
 
 from .inventory import replace_inventory
 from .lookups import _require
+from .service_events import append_service_events
 
 
 def _apply(session: Session, copy: OwnedCopy, payload: OwnedCopyWrite) -> None:
-    if payload.condition_type_id is not None:
-        _require(session, ConditionType, payload.condition_type_id, "condition_type")
+    grade_id = payload.condition_type_id
+    if "completeness" in payload.model_fields_set:
+        copy.completeness = payload.completeness
+    if grade_id is not None:
+        grade = _require(session, ConditionType, grade_id, "condition_type")
+        if grade.name == "Incomplete":
+            grade_id = None
+            if "completeness" not in payload.model_fields_set:
+                copy.completeness = "incomplete"
     copy.notes = payload.notes
-    if payload.condition_type_id is None and payload.condition_notes is None:
+    if grade_id is None and payload.condition_notes is None:
         copy.condition = None
     else:
         if copy.condition is None:
             copy.condition = Condition()
-        copy.condition.condition_type_id = payload.condition_type_id
+        copy.condition.condition_type_id = grade_id
         copy.condition.notes = payload.condition_notes
     if "inventory" in payload.model_fields_set:
         session.flush()
         replace_inventory(session, copy.item_id, copy.id, payload.inventory)
         session.flush()
         remove_unused_sources(session, copy.item_id)
+    if payload.service_events:
+        session.flush()
+        append_service_events(session, copy.item_id, copy.id, payload.service_events)
 
 
 def submission_bytes(payload: OwnedCopyCreate) -> bytes:
     excluded = set() if isinstance(payload, CopyWithPhotosWrite) else {"request_id"}
+    if "completeness" in payload.model_fields_set:
+        return b"copy-completeness-v1:" + payload.model_dump_json(exclude=excluded, exclude_unset=True).encode()
+    excluded.add("completeness")
+    if "service_events" in payload.model_fields_set:
+        return b"service-events-v1:" + payload.model_dump_json(exclude=excluded, exclude_unset=True).encode()
+    excluded.add("service_events")
     if "inventory" not in payload.model_fields_set:
         # Preserve the original JSON and multipart receipt formats byte for byte.
         return payload.model_dump_json(exclude=excluded | {"inventory"}).encode()
@@ -92,7 +109,7 @@ def _get_copy(session: Session, item_id: int, copy_id: int) -> OwnedCopy:
 
 def update_copy(session: Session, item_id: int, copy_id: int, payload: OwnedCopyWrite) -> None:
     try:
-        if "inventory" in payload.model_fields_set:
+        if {"inventory", "completeness"}.intersection(payload.model_fields_set) or payload.service_events:
             session.execute(text("BEGIN IMMEDIATE"))
         copy = _get_copy(session, item_id, copy_id)
         _apply(session, copy, payload)

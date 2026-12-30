@@ -8,6 +8,7 @@ from uuid import uuid4
 
 from app.backup import archive, database, recovery
 from app.backup.archive import InvalidBackup
+from app.database import SCHEMA_VERSION
 from app.db.schemas.catalog import validate_detail
 from catalog_fixtures import build_collection
 from test_articles import open_collection
@@ -108,13 +109,13 @@ class CatalogUpgradeTests(unittest.TestCase):
                 with self.subTest(change=change), self.assertRaises(sqlite3.IntegrityError):
                     connection.execute(change)
 
-    def test_schema_three_round_trip_keeps_inventory_and_cascades_only_removed_copy(self):
+    def test_current_schema_round_trip_keeps_inventory_and_cascades_only_removed_copy(self):
         self.populate()
         with open_collection(self.db) as client:
             backup = export(client, "full")
             client.delete("/items/1/copies/2").raise_for_status()
             preview = upload(client, backup).json()
-            self.assertEqual((preview["source_schema"], preview["target_schema"]), (3, 3))
+            self.assertEqual((preview["source_schema"], preview["target_schema"]), (SCHEMA_VERSION, SCHEMA_VERSION))
             apply(client, preview).raise_for_status()
         with open_collection(self.db) as client, closing(sqlite3.connect(self.db)) as connection:
             self.assertEqual(connection.execute("SELECT copy_id,data_json FROM detail_record").fetchall(),

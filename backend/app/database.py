@@ -23,8 +23,8 @@ engine = create_engine(
 )
 
 
-SCHEMA_VERSION = 3
-SUPPORTED_SCHEMAS = (1, 2, SCHEMA_VERSION)
+SCHEMA_VERSION = 4
+SUPPORTED_SCHEMAS = (1, 2, 3, SCHEMA_VERSION)
 
 
 def create_db_and_tables(target: Engine | None = None) -> None:

@@ -151,7 +151,8 @@ The following are proposed revision 1 field groups. Each row can repeat for dist
 | `inspection` | Copy or its component | Manufacture country as marked, assembly date, seal, appearance, inscriptions, markings, damage, missing/replaced parts, print/assembly/paint state, observed date and comments. Keep the original condition and notes. |
 | `acquisition` | Copy | Date, origin, amount, currency, scale, storage location. Allow a location even when purchase details are unknown. Exclude payment details. |
 | `entitlement` | Copy or its component | Acquired license, redemption status, access start and expiry. Attach a bundled digital offer to its inventory line. Exclude credentials and activation codes. |
-| `test`, `service` | Copy or its component | Event date, function or work, test setup/model, result (pass, fail, intermittent or untested), symptom, replacement, history and next check. Keep a history of repeated tests. |
+| `test` | Copy or its component | Event date, function, test setup/model, result (pass, fail, intermittent or untested), symptom and next check. Keep a history of repeated tests. |
+| `service` | Copy or its component | Event date, pre-service condition, work, results and notes. Preserve the earlier symptom, replacement, history and next check fields in saved records and retries. |
 | `file_report` | Copy or its component | Scope (whole file, track, program or chip), measured bytes, digest scheme and value, reported save type, signature text and check outcomes. Preserve tool/version via source. |
 
 The subject column describes applicable media. Apply the [field ownership rules](#field-ownership) within each medium. For example, use `publication` on a copy for its printing key and `video` on a copy for its observed resolution. Keep `inspection`, `acquisition`, `entitlement`, `test`, `service` and `file_report` restricted to the owners listed above.
@@ -198,7 +199,24 @@ These identifiers are shorthand for fixture IDs. The measurements illustrate the
 - Omit `inventory` to preserve it. A supplied array replaces this copy’s inventory. Send `[]` to clear it. Null is invalid. Match expected contents by component UUID, independent of array order.
 - Give each line a stable UUID and state. Supply the expected component UUID or, for an extra, its label. A line cannot switch components or copies. Sources and expected components must belong to the same item. Omitted notes and source IDs survive edits to a retained line. Explicit null clears either.
 - Supply the observed count with the state. Missing requires zero, unknown requires a blank count, and partial requires a positive count below a known expectation. Present, substituted and extra allow a blank or positive count. A known short count cannot be present.
-- A submission without inventory retains the historical fingerprint. With inventory, `inventory-v1:` precedes the serialized supplied fields. Retry with the same fields, IDs, array order and files. Reusing a receipt with different contents returns 409. See [regression tests](../../backend/tests/test_inventory.py).
+- For submissions that omit service events, omitting inventory retains the historical fingerprint. With inventory, `inventory-v1:` precedes the serialized supplied fields. Retry with the same fields, IDs, array order and files. Reusing a receipt with different contents returns 409. See [regression tests](../../backend/tests/test_inventory.py).
+
+### Copy service history API
+
+**Implemented** — Copy creation, PUT and multipart saves accept up to 100 new `service_events` per submission. Item detail returns each copy's accepted service events in recording order. See the [schemas](../../backend/app/db/schemas/service_events.py) and [API tests](../../backend/tests/test_service_events.py).
+
+- Give each event a client UUID and `data` with a calendar date in `event_date` (`YYYY-MM-DD`) and nonblank `work`. Write `pre_service_condition`, `results` and `notes` when known. The defaults are kind `service` and revision 1. Saved events include their recording timestamp and manual source ID.
+- Omit `inventory_id` for work on the whole copy. To record work on a part, use the UUID of an inventory line on that copy. The line can be saved in the same request. The event and its source commit with the copy, inventory, photo changes and applicable retry receipt.
+- Reuse the UUID and facts when retrying. A matching event is already saved. Reusing an event ID with changed facts or on another copy returns 409. Use distinct UUIDs for repeated repairs. Omitting the array or sending `[]` appends nothing. Explicit removal of an inventory line or copy removes its dependent events and unused sources.
+- Receipted submissions that include service events use the `service-events-v1:` fingerprint prefix when completeness is omitted. Earlier receipt formats remain valid.
+
+**Implemented in Copy Editor** — Open **Service** and add an event with its date, part, pre-service condition, work performed, results and notes. The target defaults to the whole copy. The part picker uses recorded inventory, including observations entered in the same draft. Save with the copy or cancel to discard the added events. Copy details, Explorer and Layout preview show earlier symptoms under Pre-service condition and preserve earlier replacement, history and next check details under Notes. See the [walkthrough](../releases/alpha-0.2/INVENTORY.md#dated-service-history-walkthrough).
+
+### Copy condition and completeness
+
+**Implemented in schema 4** — Copy writes and item detail expose `completeness` as `complete`, `incomplete` or null for unknown. Copy Editor shows this beside the physical Condition grade. Both fields stay independent of the part counts in Inventory. Omit completeness to retain the saved value. Explicit null clears it. Receipted submissions with the field use the `copy-completeness-v1:` fingerprint prefix.
+
+Schema 3 archives are checked against their frozen definitions and upgraded in staging. A legacy Incomplete condition grade becomes Incomplete completeness with the physical grade unset, and any condition notes stay with the copy. Other grades retain their meaning and start with unknown completeness. The revised service fields are accepted starting in schema 4. Existing service records retain their IDs, facts and sources.
 
 ### Hardware and platform support API
 

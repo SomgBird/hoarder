@@ -44,20 +44,22 @@ The owner prioritized wanted tracking before scanning and a dedicated Notificati
 
 ### Catalog upgrade
 
-**Proposed schema 3 field ownership** — Store shared facts once in Page Editor. Use Copy Editor for what the collector owns, observes or does to one copy. [Field rules and examples](docs/specs/CATALOG_DATABASE.md#field-ownership) apply across formats.
+Store shared facts once in Page Editor. Use Copy Editor for what the collector owns, observes or does to one copy. [Field rules and examples](docs/specs/CATALOG_DATABASE.md#field-ownership) apply across formats.
 
 | Subject | What to save |
 | --- | --- |
 | Item (edition or model) | Edition, market, printing, packaging, run size, retail codes, platform support, advertised specifications and requirements |
 | Expected part of the item | Part code, role, medium, expected quantity, optional status and shipped revision of each volume, disc, cartridge or accessory |
-| Owned copy | Unit serial or numbered exemplar, acquisition date, source, price and currency, storage location, entitlement and expiry, condition and service history |
+| Owned copy | Unit serial or numbered exemplar, acquisition date, source, price and currency, storage location, entitlement and expiry, physical condition, completeness and service history |
 | Part in one copy | Count seen, missing or substituted parts, extras, markings, actual revision, measurements, damage, repairs and test results |
 
 - [x] Upgrade existing collections to schema 2 and restore Alpha 0.1 backups without changing item or copy numbers.
 - [x] Upgrade to [schema 3](docs/releases/alpha-0.2/SCHEMA_THREE.md) with new facts unknown. Keep existing item fields, copy histories and wanted searches intact.
 - [ ] In **Page Editor**, edit [format-specific edition details](docs/specs/ALPHA_0_2.md#format-implementation-checklist), model compatibility and the ordered list of expected parts without changing any copy’s inventory.
 - [x] In **Copy Editor**, compare one copy with the expected parts. Record counts, substitutions, extras and part notes. Distinguish unchecked contents from confirmed missing parts.
-- [ ] Record structured service and test history on copies and parts and show it in Copies.
+- [x] Record service in Copy Editor with date, part or whole copy, pre-service condition, work performed, results and notes. Show the [saved service history](docs/releases/alpha-0.2/INVENTORY.md#simplified-service-and-completeness) in Copies and preserve entries through retries, restart and full restore.
+- [x] Save [physical condition and completeness](docs/specs/CATALOG_DATABASE.md#copy-condition-and-completeness) independently. On upgrade to schema 4, carry the old Incomplete grade into completeness and preserve existing service records.
+- [ ] Record dated test results on copies and parts and show them in Copies.
 - [x] On the **read-only Explorer item page** and in **Page Editor preview**, show shared details and expected parts in **Info** and each copy’s inventory and notes in **Copies**. Preserve saved section order and themes.
 - [ ] Support [game platforms and formats](docs/specs/ALPHA_0_2.md#game-platform-and-format-matrix), including custom and unknown values.
 - [ ] Record console and accessory compatibility on the model and serials, installed firmware and repairs on each unit.

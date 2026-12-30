@@ -1,12 +1,13 @@
 """Titles, languages, credits, barcodes, and owned copy schemas."""
 from datetime import date
-from typing import Annotated, List, Optional
+from typing import Annotated, List, Literal, Optional
 from uuid import UUID
 
 from pydantic import ConfigDict, Field as PField, model_validator
 
 from .base import NonBlank, _Read, _Strict
 from .inventory import InventoryRead, InventoryWrite
+from .service_events import ServiceEventRead, ServiceEventWrite
 from .reference import (
     AuthorRead,
     AuthorRoleRead,
@@ -135,19 +136,26 @@ class CopyPhotoRead(_Read):
     description: str | None = None
 
 
+CopyCompleteness = Literal["complete", "incomplete"]
+
+
 class OwnedCopyRead(_Read):
     id: int
     notes: str | None = None
     condition: Optional[ConditionRead] = None
+    completeness: CopyCompleteness | None = None
     photos: List[CopyPhotoRead]
     inventory: list[InventoryRead] = PField(default_factory=list)
+    service_events: list[ServiceEventRead] = PField(default_factory=list)
 
 
 class OwnedCopyWrite(_Strict):
     condition_type_id: int | None = PField(default=None, ge=1)
     condition_notes: str | None = None
+    completeness: CopyCompleteness | None = None
     notes: str | None = None
     inventory: list[InventoryWrite] = PField(default_factory=list)
+    service_events: list[ServiceEventWrite] = PField(default_factory=list, max_length=100)
 
 
 class OwnedCopyCreate(OwnedCopyWrite):

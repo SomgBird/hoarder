@@ -3,6 +3,8 @@ import { ImageViewer } from "@components/ImageViewer/ImageViewer";
 import { copyPhotoUrl } from "@services";
 import type { CopyPhotoRead, ItemRead, OwnedCopyRead } from "@types";
 import { describePart, inventoryRows, stateLabels } from "./inventory";
+import { CopyServiceHistory } from "./CopyServiceHistory";
+import { describeCompleteness } from "./completeness";
 import styles from "./OwnedCopies.module.css";
 
 interface Props {
@@ -20,9 +22,11 @@ export function OwnedCopies({ item, actions }: Props) {
       : `${item.is_owned ? "Owned" : "Not owned"}. No copies recorded.`}</p>
     {copies.map((copy) => <article key={copy.id} className={styles.copy} aria-label={`Copy #${copy.id}`}>
       <h3>Copy #{copy.id} · {copy.condition?.condition_type?.name ?? "Ungraded"}</h3>
+      {copy.completeness && <p><strong>Completeness</strong> · {describeCompleteness(copy.completeness)}</p>}
       {copy.condition?.notes && <p><strong>Condition notes</strong><br />{copy.condition.notes}</p>}
       {copy.notes && <p><strong>Copy notes</strong><br />{copy.notes}</p>}
       <CopyInventoryList item={item} copy={copy} />
+      <CopyServiceHistory item={item} copy={copy} />
       <CopyPhotoList copy={copy} onOpen={setOpen} />
       {actions?.(copy)}
     </article>)}

@@ -2,7 +2,7 @@
 from typing import Optional
 from uuid import UUID
 
-from sqlalchemy import Index
+from sqlalchemy import CheckConstraint, Index
 from sqlmodel import Field, Relationship, SQLModel
 
 from .items import Item
@@ -19,11 +19,15 @@ class ConditionType(SQLModel, table=True):
 
 class OwnedCopy(SQLModel, table=True):
     __tablename__ = "owned_copy"
-    __table_args__ = (Index("uq_owned_copy_item_id", "item_id", "id", unique=True),)
+    __table_args__ = (
+        Index("uq_owned_copy_item_id", "item_id", "id", unique=True),
+        CheckConstraint("completeness IN ('complete','incomplete')"),
+    )
 
     id: int | None = Field(default=None, primary_key=True)
     item_id: int | None = Field(default=None, foreign_key="item.id", index=True)
     notes: str | None = None
+    completeness: str | None = None
 
     item: Optional[Item] = Relationship(back_populates="owned_copies")
     condition: Optional["Condition"] = Relationship(

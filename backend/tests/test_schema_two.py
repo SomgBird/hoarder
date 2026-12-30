@@ -91,6 +91,8 @@ class SchemaTwoTests(unittest.TestCase):
                         actual = database.execute(f'SELECT * FROM "{table}" ORDER BY rowid').fetchall()
                         if table == "item_type":
                             self.assertEqual(actual.pop(), (9, "hardware", "Hardware"))
+                        if table == "owned_copy":
+                            rows = [row + [None] for row in rows]
                         self.assertEqual([list(row) for row in actual], rows, table)
                     for table in ("catalog_identifier", "detail_record", "item_relation", "platform_support",
                                   "hardware", "copy_component", "component", "edition", "catalog_source"):

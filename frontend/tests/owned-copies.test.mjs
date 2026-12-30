@@ -423,3 +423,118 @@ test("Explorer matches observations by part ID in edition order and keeps extra 
     "Manual — Substituted", "Insert — ExtraSigned"]);
   assert.equal(container.querySelector('[aria-label="Owned copies"] input, [aria-label="Owned copies"] select'), null);
 });
+
+const serviceGroups = () => container.querySelectorAll("#copy-panel-Service fieldset");
+
+test("repeated repairs keep their draft IDs through save retry and appear only on the serviced copy", async (t) => {
+  item.components = parts;
+  const inventory = [{ id: "boxed", component_id: "box", state: "present", quantity_seen: 1 }];
+  const save = t.mock.method(itemService, "updateCopy", async () => {
+    if (save.mock.callCount() === 0) throw new Error("Response interrupted");
+    item.owned_copies = [first, { ...second, inventory, service_events: [
+      { id: "saved-first", inventory_id: "boxed", data: { event_date: "2026-03-10", work: "Fixed hinge" } },
+      { id: "saved-second", inventory_id: "boxed", data: { event_date: "2026-11-20", work: "Fixed hinge" } },
+    ] }];
+    return structuredClone(item);
+  });
+  await render([first, { ...second, inventory }]);
+  await copyCommand(second.id, "Edit copy");
+  await click("Service");
+  await click("Add service event");
+  assert.equal(document.activeElement, field("Service date", serviceGroups()[0]));
+  await click("General");
+  await click("Save copy");
+  assert.equal(save.mock.callCount(), 0);
+  assert.equal(button("Service").getAttribute("aria-selected"), "true");
+  assert.match(container.querySelector('[role="alert"]').textContent, /needs a date/);
+  await click("Add service event");
+  for (const [index, date] of ["2026-03-10", "2026-11-20"].entries()) {
+    const group = serviceGroups()[index];
+    await change("Service date", date, group);
+    await change("Serviced part", "boxed", group);
+    await change("Work performed", "Fixed hinge", group);
+  }
+  await click("Save copy");
+  assert.match(container.querySelector('[role="alert"]').textContent, /Response interrupted/);
+  await click("Save copy");
+  const [itemId, copyId, payload] = save.mock.calls[0].arguments;
+  assert.deepEqual([itemId, copyId], [42, second.id]);
+  assert.equal("inventory" in payload, false);
+  assert.equal(new Set(payload.service_events.map((event) => event.id)).size, 2);
+  assert.deepEqual(payload.service_events.map(({ inventory_id, data }) => [inventory_id, data]), [
+    ["boxed", { event_date: "2026-03-10", work: "Fixed hinge" }],
+    ["boxed", { event_date: "2026-11-20", work: "Fixed hinge" }],
+  ]);
+  assert.deepEqual(save.mock.calls[1].arguments, save.mock.calls[0].arguments);
+  await click("View in Explorer");
+  assert.equal(container.querySelector('[aria-label="Service history of copy #17"]'), null);
+  const history = container.querySelector('[aria-label="Service history of copy #21"]');
+  assert.deepEqual([...history.querySelectorAll("time")].map((date) => date.textContent), ["2026-03-10", "2026-11-20"]);
+  assert.match(history.textContent, /Box · expected 1Work performed · Fixed hinge/);
+  assert.equal(history.querySelector("button, input, select, textarea"), null);
+});
+
+test("a repair cannot target an observation cleared in the same draft and Cancel preserves saved history", async (t) => {
+  item.components = parts;
+  const saved = {
+    ...first, inventory: [{ id: "observed", component_id: "box", state: "present", quantity_seen: 1 }],
+    service_events: [{ id: "old", inventory_id: "observed", data: { event_date: "2026-01-01", work: "Original" } }],
+  };
+  const save = t.mock.method(itemService, "updateCopy");
+  await render([saved]);
+  await click("Edit copy");
+  await click("Service");
+  await click("Add service event");
+  await change("Service date", "2026-12-30");
+  await change("Serviced part", "observed");
+  await change("Work performed", "Draft repair");
+  await click("Inventory");
+  assert.match(inventoryGroups()[0].textContent, /also removes its service history/);
+  await click("Clear observation");
+  await click("Save copy");
+  assert.equal(save.mock.callCount(), 0);
+  assert.match(container.querySelector('[role="alert"]').textContent, /needs an inventory observation or Whole copy/);
+  assert.equal(field("Serviced part").selectedOptions[0].textContent, "Part no longer recorded");
+  await click("Cancel");
+  assert.match(details().textContent, /Original/);
+  assert.doesNotMatch(details().textContent, /Draft repair/);
+});
+
+test("condition and completeness are independent and service sends the simplified fields", async (t) => {
+  const legacyGrade = { id: 7, name: "Incomplete" };
+  referenceService.conditionTypes.mock.mockImplementation(async () => [good, likeNew, legacyGrade]);
+  const save = t.mock.method(itemService, "updateCopy", async () => {
+    item.owned_copies = [{ ...first, completeness: "incomplete", service_events: [{
+      id: "saved", inventory_id: null, data: {
+        event_date: "2026-12-30", work: "Replaced gasket", pre_service_condition: "Cracked",
+        results: "Moves freely", notes: "Spare part from donor",
+      },
+    }] }];
+    return structuredClone(item);
+  });
+  await render([first]);
+  await click("Edit copy");
+  assert.deepEqual([...field("Condition grade").options].map((option) => option.textContent), ["Ungraded", "Good", "Like New"]);
+  await change("Completeness", "incomplete");
+  await click("Service");
+  await click("Add service event");
+  const expectedLabels = ["Service date", "Serviced part", "Pre-service condition", "Work performed", "Results", "Notes"];
+  assert.deepEqual([...serviceGroups()[0].querySelectorAll("label")].map((label) => label.firstChild.textContent), expectedLabels);
+  await change("Service date", "2026-12-30");
+  await change("Pre-service condition", "Cracked");
+  await change("Work performed", "Replaced gasket");
+  await change("Results", "Moves freely");
+  await change("Notes", "Spare part from donor", serviceGroups()[0]);
+  await click("Save copy");
+  const [, , payload] = save.mock.calls[0].arguments;
+  assert.equal(payload.condition_type_id, good.id);
+  assert.equal(payload.completeness, "incomplete");
+  assert.deepEqual(payload.service_events[0].data, {
+    event_date: "2026-12-30", work: "Replaced gasket", pre_service_condition: "Cracked",
+    results: "Moves freely", notes: "Spare part from donor",
+  });
+  await click("View in Explorer");
+  assert.match(container.querySelector('[aria-label="Copy #17"]').textContent, /Copy #17 · Good/);
+  assert.match(container.querySelector('[aria-label="Copy #17"]').textContent, /Completeness · Incomplete/);
+  assert.match(container.querySelector('[aria-label="Service history of copy #17"]').textContent, /Results · Moves freely/);
+});

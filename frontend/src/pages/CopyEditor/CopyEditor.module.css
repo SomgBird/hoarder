@@ -112,6 +112,10 @@
   color: inherit;
 }
 .group textarea { resize: vertical; min-height: 42px; }
+.group input[type="date"] { max-width: 100%; width: fit-content; }
+.group input[type="date"]:focus-visible { outline: 1px dotted currentColor; outline-offset: 2px; }
+.servicedPart { width: min(100%, 320px); }
+.removeService { margin-top: 8px; }
 .grade { width: min(100%, 210px); }
 .photoTools, .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .noPhotos { margin: 10px 0 0; }

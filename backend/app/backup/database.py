@@ -30,7 +30,7 @@ def schema(connection):
 
 @lru_cache(maxsize=4)
 def expected_schema(version=SCHEMA_VERSION):
-    historical = {1: "schema_one.json", 2: "schema_two.json"}
+    historical = {1: "schema_one.json", 2: "schema_two.json", 3: "schema_three.json"}
     if version in historical:
         return [tuple(row) for row in json.loads(Path(__file__).with_name(historical[version]).read_text())]
     if version != SCHEMA_VERSION:
@@ -84,8 +84,8 @@ def hardware_type_exists(connection):
     return found
 
 
-def copy_table(saved, table: str):
-    columns = [row[1] for row in saved.execute(f'PRAGMA main.table_info("{table}")')]
+def copy_table(saved, table: str, *, added_column: str | None = None):
+    columns = [row[1] for row in saved.execute(f'PRAGMA main.table_info("{table}")') if row[1] != added_column]
     previous = {row[1] for row in saved.execute(f'PRAGMA legacy.table_info("{table}")')}
     if previous != set(columns):
         raise InvalidBackup("Unrecognized collection columns. Check the installation before exporting.")
@@ -96,6 +96,18 @@ def copy_table(saved, table: str):
     if (saved.execute(f'SELECT count(*) FROM "{table}"').fetchone() != count
             or saved.execute(differences).fetchone()):
         raise InvalidBackup()
+
+
+def migrate_copy_completeness(connection):
+    connection.execute("""
+        UPDATE owned_copy SET completeness='incomplete'
+        WHERE id IN (SELECT c.id FROM condition c JOIN condition_type t ON t.id=c.condition_type_id
+                     WHERE t.name='Incomplete')
+    """)
+    connection.execute("""
+        UPDATE condition SET condition_type_id=NULL
+        WHERE condition_type_id IN (SELECT id FROM condition_type WHERE name='Incomplete')
+    """)
 
 
 def normalize_upgrade(path: Path, *, source_version: int | None = None, target_version: int = SCHEMA_VERSION):
@@ -118,10 +130,14 @@ def normalize_upgrade(path: Path, *, source_version: int | None = None, target_v
         tables = {name for kind, name, *_ in original if kind == "table"}
         if names != tables:
             raise InvalidBackup("Unrecognized collection tables. Check the installation before exporting.")
+        migrating_completeness = source_version == 3 and target_version == 4
         for table in sorted(tables - {"sqlite_sequence"}):
-            copy_table(saved, table)
+            added_column = "completeness" if migrating_completeness and table == "owned_copy" else None
+            copy_table(saved, table, added_column=added_column)
         if source_version == 2 and target_version == 3 and not hardware_type_exists(saved):
             saved.execute("INSERT INTO item_type (name, description) VALUES (?, ?)", HARDWARE_TYPE)
+        if migrating_completeness:
+            migrate_copy_completeness(saved)
         saved.execute("DELETE FROM sqlite_sequence")
         copy_table(saved, "sqlite_sequence")
         if (saved.execute("PRAGMA main.foreign_key_check").fetchone()
@@ -159,10 +175,10 @@ def read_references(path: Path, *, validate: bool, version: int = SCHEMA_VERSION
                     or connection.execute("PRAGMA integrity_check(1)").fetchone() != ("ok",)
                     or connection.execute("PRAGMA foreign_key_check").fetchone() is not None):
                 raise InvalidBackup("The database is damaged or incompatible. Choose a different backup.")
-            if version == 3:
+            if version >= 3:
                 if not hardware_type_exists(connection):
                     raise InvalidBackup("The hardware item type is missing.")
-                validate_catalog(connection)
+                validate_catalog(connection, version=version)
             if version >= 2:
                 validate_tracker(connection)
         for (value,) in connection.execute("""

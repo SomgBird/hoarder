@@ -4,6 +4,8 @@ import { Delete, Explorer100, FilePen, Files, New16, Warning } from "@react95/ic
 import { ConfirmDialog } from "@components/ConfirmDialog/ConfirmDialog";
 import { ImageViewer } from "@components/ImageViewer/ImageViewer";
 import { CopyInventoryList, CopyPhotoList } from "@components/OwnedCopies/OwnedCopies";
+import { CopyServiceHistory } from "@components/OwnedCopies/CopyServiceHistory";
+import { describeCompleteness } from "@components/OwnedCopies/completeness";
 import { Toolbar } from "@components/Toolbar";
 import { copyPhotoUrl, itemService } from "@services";
 import { ITEM_TYPE_OPTIONS, type CopyPhotoRead, type ItemRead, type OwnedCopyRead } from "@types";
@@ -94,9 +96,11 @@ export function CopyWorkspace({ item, message, onChanged, onEditState, onViewIte
         <CopyList copies={copies} selected={selected} onSelect={setSelectedId} onEdit={setEditing}
           emptyMessage={message ?? "No copies recorded. Choose Add copy to record the first one."} />
         {selected && <Fieldset key={selected.id} legend={`Copy #${selected.id} details`} className={styles.details} tabIndex={0}>
-          <dl><dt>Condition notes</dt><dd>{selected.condition?.notes || "—"}</dd>
+          <dl><dt>Completeness</dt><dd>{describeCompleteness(selected.completeness)}</dd>
+            <dt>Condition notes</dt><dd>{selected.condition?.notes || "—"}</dd>
             <dt>Copy notes</dt><dd>{selected.notes || "—"}</dd></dl>
           {item && <CopyInventoryList item={item} copy={selected} />}
+          {item && <CopyServiceHistory item={item} copy={selected} />}
           <CopyPhotoList copy={selected} onOpen={setPhoto} />
         </Fieldset>}
       </>}
@@ -110,6 +114,7 @@ export function CopyWorkspace({ item, message, onChanged, onEditState, onViewIte
     {target && item && <ConfirmDialog title="Remove copy" helpTopic="copies" icon={<Warning variant="32x32_4" />}
       message={<>
         <p>Remove copy #{target.id} ({target.condition?.condition_type?.name ?? "Ungraded"}) from “{item.display_title}”?</p>
+        {!!target.service_events?.length && <p>This also removes the copy’s service history.</p>}
         {error && <p role="alert">{error}</p>}
       </>}
       busy={removing} confirmLabel={removing ? "Removing…" : "Remove copy"} dismissLabel="Cancel"

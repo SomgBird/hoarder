@@ -1,6 +1,7 @@
 import { Button, Fieldset, Input, TextArea } from "@react95/core";
 import { describePart, stateLabels } from "@components/OwnedCopies/inventory";
 import { SelectField } from "@components/SelectField/SelectField";
+import type { OwnedCopyRead } from "@types";
 import type { DraftLine } from "./inventoryDraft";
 import styles from "./CopyEditor.module.css";
 
@@ -8,11 +9,12 @@ const states = ["unknown", "present", "missing", "partial", "substituted"] as co
 
 interface Props {
   rows: DraftLine[];
+  serviceEvents: OwnedCopyRead["service_events"];
   disabled: boolean;
   onChange: (rows: DraftLine[]) => void;
 }
 
-export function CopyInventory({ rows, disabled, onChange }: Props) {
+export function CopyInventory({ rows, serviceEvents, disabled, onChange }: Props) {
   function edit(row: DraftLine, changes: Partial<DraftLine>) {
     onChange(rows.map((entry) => entry === row ? { ...row, ...changes } : entry));
   }
@@ -49,6 +51,8 @@ export function CopyInventory({ rows, disabled, onChange }: Props) {
             <TextArea rows={2} value={row.notes} onChange={(event) => edit(row, { notes: event.target.value })} />
           </label>
         </div>
+        {serviceEvents.some((event) => event.inventory_id === row.id) &&
+          <p>Removing this observation and saving also removes its service history.</p>}
         {!row.part && <Button type="button" onClick={() => onChange(rows.filter((entry) => entry !== row))}>Remove extra</Button>}
         {row.part && (row.recorded || row.state !== "unknown" || row.notes) &&
           <Button type="button" onClick={() => edit(row, { recorded: false, state: "unknown", count: "", notes: "" })}>

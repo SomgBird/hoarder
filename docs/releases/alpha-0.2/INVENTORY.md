@@ -15,4 +15,23 @@ Both comparisons passed. The item responses matched the saved records, including
 
 From `frontend/`, `npm test` passed 179 tests, `npm run lint` and `npm run build` passed with the existing build chunk warning. [Copy tests](../../../frontend/tests/owned-copies.test.mjs) cover failed photo submission and retry, stable IDs, validation, cancellation, clearing, omission and read-only inventory order. Backend and generated contracts were unchanged and their suites were not rerun.
 
-Service information here is free text in Part notes. Structured service events, private identifiers and verification of the remaining backup scopes are still open. The walkthrough did not compare photo bytes or exercise Tracker searches.
+This inventory walkthrough used free text in Part notes for service information. It did not compare photo bytes or exercise Tracker searches.
+
+## Dated service history walkthrough
+
+2026-12-30 · Uncommitted service API and UI on `hoarder-alpha-0.2` at `496f1ac`. Used a disposable data directory and a dedicated headless Chrome profile.
+
+1. Seed game #1 with a GBA cartridge, a loose copy and a boxed copy with the cartridge recorded. In **Copy Editor**, open the boxed copy and follow its Help link. At 1200 px, use Right Arrow to reach Service, then Tab and Enter to add the first repair and focus its date.
+2. Record a battery replacement on 2026-03-10 and inspection of the contacts on 2026-11-20 against the boxed cartridge. Select **Save copy**. Simulate a lost response after the server commits, then retry. The item API returns the same two records with the same IDs, sources and timestamps. The loose copy has no service events.
+3. At 390 px in Modern Dark, enter a third draft and cancel. The Service panel fits without horizontal scrolling and the saved item response stays identical. Compare the two repairs in read-only Explorer and Layout preview at 1200 and 390 px.
+4. Restart the backend on the same root and compare both views and the saved item response. Export a full backup through the API, delete the boxed copy, preview and restore the backup, then repeat the comparisons. The same two repairs reappear at the original item and copy addresses. Both views show service history only for the boxed copy.
+
+From `frontend/`, `npm test` passed 181 tests, `npm run lint` passed, `npm run build` passed with the existing chunk warning, and `npm run check:types` passed. New tests cover missing dates, repeated repairs, retry, read-only display and cancellation after clearing a targeted observation. The UI slice did not rerun the backend suite. Dated tests, private identifiers and verification of the remaining backup scopes are pending.
+
+## Simplified service and completeness
+
+2026-12-30 · Uncommitted changes on `hoarder-alpha-0.2` at `496f1ac`. Repeated the Chrome walkthrough with a fresh schema 4 collection. Saved **Good** condition and **Incomplete** completeness together on the boxed copy. Recorded two service events against the cartridge, including pre-service condition, results and notes for the battery replacement. A lost response followed by retry kept one record per event. Help and keyboard entry worked at 1200 px. The Service form fit at 390 px in Modern Dark, and Cancel kept the saved copy intact.
+
+Explorer and Layout preview reopened the saved records after restarting the backend and applying a full backup through the API. The bookmarked item and both copy IDs matched. The [schema 3 regression fixture](../../../backend/tests/test_service_events.py) verified startup and database-only restore with a legacy Incomplete grade, condition notes and all previously supported service fields.
+
+From `backend/`, `python -m unittest discover -s tests` ran 135 tests with one Windows symlink skip. Frontend checks from `frontend/` passed 182 tests, lint, build and generated type verification. The build reported the existing chunk-size warning.

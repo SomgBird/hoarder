@@ -13,7 +13,7 @@ def read_fixture(name):
 
 
 def frozen_schema(version):
-    filename = {1: "schema_one.json", 2: "schema_two.json"}[version]
+    filename = {1: "schema_one.json", 2: "schema_two.json", 3: "schema_three.json"}[version]
     template = Path(__file__).parents[1] / "app/backup" / filename
     return [tuple(row) for row in json.loads(template.read_text())]
 
@@ -24,6 +24,8 @@ def build_collection(root, *, version):
     if version == 1:
         # The Tracker release added only these tables. Keep the older shared rows intact.
         del rows["wanted_entry"], rows["saved_search"]
+    elif version == 3:
+        rows["item_type"].append([72, "hardware", "Hardware"])
     with closing(sqlite3.connect(root / "collection.db")) as database, database:
         for _, name, _, statement in sorted(objects, reverse=True):
             if not name.startswith("sqlite_"):

@@ -15,6 +15,21 @@ class DetailFields(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
 
+class LegacyServiceEventFacts(DetailFields):
+    event_date: Text | None = None
+    work: Text | None = None
+    symptom: Text | None = None
+    replacement: Text | None = None
+    history: Text | None = None
+    next_check: Text | None = None
+
+
+class ServiceEventFacts(LegacyServiceEventFacts):
+    pre_service_condition: Text | None = None
+    results: Text | None = None
+    notes: Text | None = None
+
+
 def profile(name: str, labels: str, **typed) -> type[DetailFields]:
     fields = {key: Text for key in labels.split()}
     fields.update(typed)
@@ -65,7 +80,7 @@ PROFILES = {
     "entitlement": profile("Entitlement", "license redemption access_start expiry"),
     "test": profile("TestEvent", "event_date function setup model symptom next_check",
                     result=Literal["pass", "fail", "intermittent", "untested"]),
-    "service": profile("ServiceEvent", "event_date work symptom replacement history next_check"),
+    "service": ServiceEventFacts,
     "file_report": profile("FileReport", "digest_scheme digest save_type signature checks",
                            scope=Literal["file", "track", "program", "chip"], measured_bytes=Count),
 }
@@ -78,12 +93,14 @@ MEDIA = {
 OBSERVED = {"installed_version", "installed_firmware", "panel_position", "marking", "lot", "date_code"}
 
 
-def validate_detail(kind: str, data: dict, *, item_type: str, on_copy: bool, inventory: bool):
+def validate_detail(kind: str, data: dict, *, item_type: str, on_copy: bool, inventory: bool,
+                    legacy_service: bool = False):
     if kind not in PROFILES or kind in MEDIA and item_type not in MEDIA[kind]:
         raise ValueError("Unsupported catalog profile.")
     if (kind in COPY_ONLY and not on_copy) or (kind == "acquisition" and inventory):
         raise ValueError("Invalid detail owner.")
-    facts = PROFILES[kind].model_validate(data).model_dump(exclude_none=True)
+    profile_type = LegacyServiceEventFacts if kind == "service" and legacy_service else PROFILES[kind]
+    facts = profile_type.model_validate(data).model_dump(exclude_none=True)
     if not facts or not on_copy and OBSERVED.intersection(facts):
         raise ValueError("Missing or misplaced fact.")
     for lower, upper in (("min_players", "max_players"), ("min_minutes", "max_minutes"), ("index", "count")):

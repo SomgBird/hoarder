@@ -13,8 +13,8 @@ from PIL import Image
 from sqlmodel import Session, create_engine
 from starlette.routing import Mount
 
-from catalog_fixtures import create_pre_alpha
-from app.db.models import ArticleGalleryEntry, Item, ItemType, OwnedCopy, Title
+from catalog_fixtures import create_pre_alpha, frozen_schema
+from app.db.models import ArticleGalleryEntry, Item, ItemType, Title
 from app.main import app
 
 
@@ -77,9 +77,11 @@ class ArticleTests(unittest.TestCase):
         engine = create_engine(f"sqlite:///{self.path}")
         create_pre_alpha(engine, missing_prefix="article")
         with Session(engine) as session:
-            item = Item(item_type=ItemType(name="book"), titles=[Title(title_text="Existing book")],
-                        owned_copies=[OwnedCopy(notes="Original copy")])
+            item = Item(item_type=ItemType(name="book"), titles=[Title(title_text="Existing book")])
             session.add(item)
+            session.flush()
+            session.connection().exec_driver_sql("INSERT INTO owned_copy (item_id,notes) VALUES (?,?)",
+                                                 (item.id, "Original copy"))
             session.commit()
             item_id = item.id
         engine.dispose()
@@ -258,13 +260,17 @@ class ArticleTests(unittest.TestCase):
             for original in originals:
                 self.assertEqual(original.status_code, 200)
 
-        # Reproduce the 0.6 schema, which has the same article and copy tables.
+        # Reproduce the older article schema and preserve the original copy addresses.
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("PRAGMA user_version=0")
             for table in ("catalog_identifier", "detail_record", "item_relation", "platform_support", "hardware",
                           "copy_component", "component", "edition", "catalog_source"):
                 db.execute(f'DROP TABLE "{table}"')
-            db.execute("DROP INDEX uq_owned_copy_item_id")
+            db.execute("CREATE TEMP TABLE original_copies AS SELECT id,item_id,notes FROM owned_copy")
+            db.execute("DROP TABLE owned_copy")
+            db.execute(next(statement for kind, name, _, statement in frozen_schema(1)
+                            if kind == "table" and name == "owned_copy"))
+            db.execute("INSERT INTO owned_copy (id,item_id,notes) SELECT id,item_id,notes FROM original_copies")
             db.execute("DELETE FROM item_type WHERE name='hardware'")
             db.execute("DROP TABLE saved_search")
             db.execute("DROP TABLE wanted_entry")

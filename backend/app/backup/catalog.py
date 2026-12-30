@@ -7,7 +7,7 @@ from app.db.schemas.catalog import validate_detail
 from app.names import name_key
 
 
-def validate_catalog(connection):
+def validate_catalog(connection, *, version: int):
     if connection.execute("""
         SELECT 1 FROM hardware h JOIN item i ON i.id=h.id JOIN item_type t ON t.id=i.item_type_id
         WHERE t.name <> 'hardware' LIMIT 1
@@ -41,6 +41,7 @@ def validate_catalog(connection):
                 raise InvalidBackup()
             datetime.fromisoformat(recorded)
             facts = json.loads(data, object_pairs_hook=unique_object)
-            validate_detail(kind, facts, item_type=item_type, on_copy=copy is not None, inventory=inventory is not None)
+            validate_detail(kind, facts, item_type=item_type, on_copy=copy is not None,
+                            inventory=inventory is not None, legacy_service=version == 3)
     except (ValueError, RecursionError) as error:
         raise InvalidBackup("A catalog observation is invalid.") from error

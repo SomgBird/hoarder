@@ -112,7 +112,7 @@ CONDITION_TYPES = [
     ("Like New", "Opened but no visible wear"),
     ("Very Good", "Minor wear"),
     ("Good", "Normal signs of use"),
-    ("Acceptable", "Heavy wear, complete and functional"),
+    ("Acceptable", "Heavy wear, still functional"),
     ("Poor", "Badly worn or damaged but still usable"),
     ("Incomplete", "Missing parts, manual, box or insert"),
     ("For Parts", "Not functional; kept for parts or completeness"),

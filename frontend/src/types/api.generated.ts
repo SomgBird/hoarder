@@ -1059,6 +1059,8 @@ export interface components {
         CopyWithPhotosWrite: {
             /** Changes */
             changes?: components["schemas"]["CopyPhotoChange"][];
+            /** Completeness */
+            completeness?: ("complete" | "incomplete") | null;
             /** Condition Notes */
             condition_notes?: string | null;
             /** Condition Type Id */
@@ -1076,6 +1078,8 @@ export interface components {
              * Format: uuid
              */
             request_id: string;
+            /** Service Events */
+            service_events?: components["schemas"]["ServiceEventWrite"][];
         };
         /** CustomGalleryBlock */
         CustomGalleryBlock: {
@@ -1171,6 +1175,27 @@ export interface components {
             kind: "text";
             /** Text */
             text: string;
+        };
+        /** DatedServiceFacts */
+        DatedServiceFacts: {
+            /** Event Date */
+            event_date: string;
+            /** History */
+            history?: string | null;
+            /** Next Check */
+            next_check?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Pre Service Condition */
+            pre_service_condition?: string | null;
+            /** Replacement */
+            replacement?: string | null;
+            /** Results */
+            results?: string | null;
+            /** Symptom */
+            symptom?: string | null;
+            /** Work */
+            work: string;
         };
         /** Download */
         Download: {
@@ -2041,6 +2066,8 @@ export interface components {
         };
         /** OwnedCopyCreate */
         OwnedCopyCreate: {
+            /** Completeness */
+            completeness?: ("complete" | "incomplete") | null;
             /** Condition Notes */
             condition_notes?: string | null;
             /** Condition Type Id */
@@ -2054,9 +2081,13 @@ export interface components {
              * Format: uuid
              */
             request_id: string;
+            /** Service Events */
+            service_events?: components["schemas"]["ServiceEventWrite"][];
         };
         /** OwnedCopyRead */
         OwnedCopyRead: {
+            /** Completeness */
+            completeness: ("complete" | "incomplete") | null;
             condition: components["schemas"]["ConditionRead"] | null;
             /** Id */
             id: number;
@@ -2066,9 +2097,13 @@ export interface components {
             notes: string | null;
             /** Photos */
             photos: components["schemas"]["CopyPhotoRead"][];
+            /** Service Events */
+            service_events: components["schemas"]["ServiceEventRead"][];
         };
         /** OwnedCopyWrite */
         OwnedCopyWrite: {
+            /** Completeness */
+            completeness?: ("complete" | "incomplete") | null;
             /** Condition Notes */
             condition_notes?: string | null;
             /** Condition Type Id */
@@ -2077,6 +2112,8 @@ export interface components {
             inventory?: components["schemas"]["InventoryWrite"][];
             /** Notes */
             notes?: string | null;
+            /** Service Events */
+            service_events?: components["schemas"]["ServiceEventWrite"][];
         };
         /** Page[ItemListEntryRead] */
         Page_ItemListEntryRead_: {
@@ -2326,6 +2363,83 @@ export interface components {
              * @enum {string}
              */
             section: "info" | "description" | "copies" | "cover" | "languages" | "barcodes";
+        };
+        /** ServiceEventFacts */
+        ServiceEventFacts: {
+            /** Event Date */
+            event_date?: string | null;
+            /** History */
+            history?: string | null;
+            /** Next Check */
+            next_check?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Pre Service Condition */
+            pre_service_condition?: string | null;
+            /** Replacement */
+            replacement?: string | null;
+            /** Results */
+            results?: string | null;
+            /** Symptom */
+            symptom?: string | null;
+            /** Work */
+            work?: string | null;
+        };
+        /** ServiceEventRead */
+        ServiceEventRead: {
+            data: components["schemas"]["ServiceEventFacts"];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Inventory Id */
+            inventory_id: string | null;
+            /**
+             * Kind
+             * @default service
+             * @constant
+             */
+            kind: "service";
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+            /**
+             * Schema Rev
+             * @default 1
+             * @constant
+             */
+            schema_rev: 1;
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+        };
+        /** ServiceEventWrite */
+        ServiceEventWrite: {
+            data: components["schemas"]["DatedServiceFacts"];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Inventory Id */
+            inventory_id?: string | null;
+            /**
+             * Kind
+             * @default service
+             * @constant
+             */
+            kind?: "service";
+            /**
+             * Schema Rev
+             * @default 1
+             * @constant
+             */
+            schema_rev?: 1;
         };
         /** TagRead */
         TagRead: {

@@ -1,16 +1,22 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Button, Fieldset, Frame, TextArea } from "@react95/core";
 import { SelectField } from "@components/SelectField/SelectField";
-import { Camera, FileText, Files } from "@react95/icons";
+import { completenessLabels } from "@components/OwnedCopies/completeness";
+import { Camera, FilePen, FileText, Files } from "@react95/icons";
 import { PropertyPanel, PropertyTabs } from "@components/PropertyTabs/PropertyTabs";
 import { itemService, referenceService } from "@services";
 import type { ConditionTypeRead, CopyWithPhotosWrite, ItemRead, OwnedCopyRead } from "@types";
 import { CopyPhotos, type DraftPhoto } from "./CopyPhotos";
 import { CopyInventory } from "./CopyInventory";
+import { CopyServiceEditor } from "./CopyServiceEditor";
 import { buildInventory, inventoryChanged, startInventory } from "./inventoryDraft";
+import { buildServiceEvents, type DraftServiceEvent } from "./serviceDraft";
 import styles from "./CopyEditor.module.css";
 
-const sections = [{ title: "General", icon: FileText }, { title: "Inventory", icon: Files }, { title: "Photos", icon: Camera }] as const;
+const sections = [
+  { title: "General", icon: FileText }, { title: "Inventory", icon: Files },
+  { title: "Service", icon: FilePen }, { title: "Photos", icon: Camera },
+] as const;
 
 export type CopyEditState = "ready" | "dirty" | "busy";
 
@@ -29,10 +35,12 @@ export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) 
   const initial = {
     rows: initialRows,
     grade: String(copy?.condition?.condition_type?.id ?? ""),
+    completeness: copy?.completeness ?? null,
     conditionNotes: copy?.condition?.notes ?? "",
     notes: copy?.notes ?? "",
   };
   const [draft, setDraft] = useState(initial);
+  const [serviceEvents, setServiceEvents] = useState<DraftServiceEvent[]>([]);
   const [photos, setPhotos] = useState<DraftPhoto[]>(() => (copy?.photos ?? []).map((saved) => ({
     key: String(saved.id), saved, description: saved.description ?? "",
   })));
@@ -43,11 +51,12 @@ export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) 
   const [saveError, setSaveError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  function draftState(values: typeof draft, images: DraftPhoto[] = photos): CopyEditState {
+  function draftState({ values = draft, images = photos, events = serviceEvents } = {}): CopyEditState {
     const samePhotos = images.length === (copy?.photos.length ?? 0)
       && images.every((photo) => photo.saved && photo.description === (photo.saved.description ?? ""));
     const sameInventory = !inventoryChanged(values.rows, initialRows);
-    return sameInventory && samePhotos && values.grade === initial.grade
+    return events.length === 0 && sameInventory && samePhotos && values.grade === initial.grade
+      && values.completeness === initial.completeness
       && values.conditionNotes === initial.conditionNotes && values.notes === initial.notes
       ? "ready" : "dirty";
   }
@@ -55,7 +64,7 @@ export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) 
   function change<Key extends keyof typeof draft>(field: Key, value: typeof draft[Key]) {
     const next = { ...draft, [field]: value };
     setDraft(next);
-    onEditState(draftState(next));
+    onEditState(draftState({ values: next }));
   }
 
   useEffect(() => {
@@ -79,12 +88,22 @@ export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) 
       setSaveError(error instanceof Error ? error.message : "Check the inventory.");
       return;
     }
+    let appendedEvents: CopyWithPhotosWrite["service_events"];
+    try {
+      appendedEvents = buildServiceEvents(serviceEvents, draft.rows);
+    } catch (error) {
+      setActive("Service");
+      setSaveError(error instanceof Error ? error.message : "Check the service events.");
+      return;
+    }
     setBusy(true);
     onEditState("busy");
     setSaveError("");
-    const { grade, conditionNotes, notes } = draft;
+    const { grade, completeness, conditionNotes, notes } = draft;
     const data = {
       ...(inventory && { inventory }),
+      ...(appendedEvents && { service_events: appendedEvents }),
+      ...(completeness !== initial.completeness && { completeness }),
       condition_type_id: grade ? Number(grade) : null, condition_notes: conditionNotes || null, notes: notes || null,
     };
     try {
@@ -113,7 +132,7 @@ export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) 
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : "Could not save copy.");
       setBusy(false);
-      onEditState(draftState(draft));
+      onEditState(draftState());
     }
   }
 
@@ -127,7 +146,18 @@ export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) 
             <SelectField className={styles.grade} value={draft.grade} disabled={!grades}
               onChange={(event) => change("grade", event.target.value)}>
               <option value="">Ungraded</option>
-              {grades?.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+              {grades?.filter((entry) => entry.name !== "Incomplete")
+                .map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+            </SelectField>
+          </label>
+          <label>Completeness
+            <SelectField className={styles.grade} value={draft.completeness ?? ""} onChange={(event) => {
+              const value = event.target.value;
+              change("completeness", value === "complete" || value === "incomplete" ? value : null);
+            }}>
+              <option value="">Unknown</option>
+              <option value="complete">{completenessLabels.complete}</option>
+              <option value="incomplete">{completenessLabels.incomplete}</option>
             </SelectField>
           </label>
           <label>Condition notes
@@ -141,12 +171,20 @@ export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) 
         </Fieldset>
       </PropertyPanel>
       <PropertyPanel prefix="copy" title="Inventory" active={active} className={styles.panel}>
-        <CopyInventory rows={draft.rows} disabled={busy} onChange={(rows) => change("rows", rows)} />
+        <CopyInventory rows={draft.rows} serviceEvents={copy?.service_events ?? []} disabled={busy}
+          onChange={(rows) => change("rows", rows)} />
+      </PropertyPanel>
+      <PropertyPanel prefix="copy" title="Service" active={active} className={styles.panel}>
+        <CopyServiceEditor item={item} copy={copy} rows={draft.rows} events={serviceEvents} disabled={busy}
+          onChange={(events) => {
+            setServiceEvents(events);
+            onEditState(draftState({ events }));
+          }} />
       </PropertyPanel>
       <PropertyPanel prefix="copy" title="Photos" active={active} className={styles.panel}>
         <CopyPhotos photos={photos} disabled={busy} onChange={(next) => {
           setPhotos(next);
-          onEditState(draftState(draft, next));
+          onEditState(draftState({ images: next }));
         }} />
       </PropertyPanel>
     </Frame>

@@ -29,8 +29,12 @@ export function inventoryChanged(rows: DraftLine[], initial: DraftLine[]) {
   });
 }
 
+export function isRecordedObservation(row: DraftLine) {
+  return row.recorded || row.state !== "unknown" || row.notes !== "";
+}
+
 export function buildInventory(rows: DraftLine[]) {
-  return rows.filter((row) => row.recorded || row.state !== "unknown" || row.notes).map((row) => {
+  return rows.filter(isRecordedObservation).map((row) => {
     const name = row.part ? describePart(row.part) : row.label.trim();
     if (!name) throw new Error("Give each extra a name or remove it.");
     const quantity = row.count === "" ? null : Number(row.count);

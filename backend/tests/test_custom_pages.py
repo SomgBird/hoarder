@@ -10,7 +10,7 @@ from PIL import Image
 from sqlmodel import Session, create_engine
 
 from catalog_fixtures import create_pre_alpha
-from app.db.models import Article, ArticleBlock, Franchise, FranchisePage, Item, ItemType, OwnedCopy, Title
+from app.db.models import Article, ArticleBlock, Franchise, FranchisePage, Item, ItemType, Title
 from test_articles import open_collection
 
 
@@ -68,11 +68,13 @@ class CustomPageTests(unittest.TestCase):
             with Session(engine) as session:
                 franchise = Franchise(name="Shared franchise")
                 item = Item(item_type=ItemType(name="book"), titles=[Title(title_text="Old book")],
-                            franchises=[franchise], is_owned=False, owned_copies=[OwnedCopy(notes="Old copy")])
+                            franchises=[franchise], is_owned=False)
                 article = Article(title="Old article", request_id=uuid4(),
                                   blocks=[ArticleBlock(position=0, kind="text", text="Original")])
                 session.add_all([item, article])
                 session.flush()
+                session.connection().exec_driver_sql("INSERT INTO owned_copy (item_id,notes) VALUES (?,?)",
+                                                     (item.id, "Old copy"))
                 session.add(FranchisePage(franchise_id=franchise.id, introduction="Old introduction"))
                 session.commit()
                 item_id, article_id, franchise_id = item.id, article.id, franchise.id
