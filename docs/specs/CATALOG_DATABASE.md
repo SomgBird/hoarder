@@ -163,6 +163,8 @@ The subject column describes applicable media. Apply the [field ownership rules]
 
 **Implemented GBA case stamps** — The same cartridge lines accept a separate `case_stamp` transcription of up to 256 characters on one line. Preserve leading zeros, case, punctuation and spaces. Omission preserves the value and null clears it. Use a `catalog_identifier` with scheme `stamp`, location `case` and an inspection source. Reads return `case_stamps`. Multiple existing stamps on one line remain read-only. Other locations, header observations and hardware serials are independent.
 
+**Implemented GBA PCB revisions** — On an observed cartridge, enter the physical board revision as `pcb_revision` (one line, up to 256 characters). Omit to preserve or send null to clear. Store an inspection source and an accepted `board_part` on the inventory line. Corrections supersede the previous revision while keeping any other facts accepted with their original source and timestamp. Reads return distinct accepted `pcb_revisions`. Conflicting readings remain visible and read-only.
+
 **Concrete validation example** — For a GBA header report, allow an internal title of up to 12 bytes, an exact four-byte game code, a two-byte maker code and integer revision and complement values from 0 through 255. Omit unavailable values. Do not pad a transcription to make it pass. Preserve an unreadable or nonstandard marking in the source note. A failed reported check is a valid observation. A reader’s file size goes in `file_report`. The clock and save chips belong in separate `board_part` rows. The [byte map](ALPHA_0_2.md#worked-example--game-boy-advance) explains why.
 
 ### Example records

@@ -37,6 +37,55 @@ class InventoryTests(unittest.TestCase):
         return client.post(COPIES + "/with-photos", data={"draft": json.dumps(draft)},
                            files={"files": ("front.png", self.photo, "image/png")})
 
+    def test_board_revision_keeps_other_board_facts_and_survives_restore(self):
+        line = observation(self.cart, "present")
+        header = {"game_code": "AXVE", "revision": 0}
+        inspected = dict(line, pcb_revision="AGB-E05-01", case_stamp="12", gba_header=header)
+        draft = {"request_id": str(uuid4()), "descriptions": ["Board"], "inventory": [inspected]}
+        with open_collection(self.db) as client:
+            item(client, components=[self.cart, self.box],
+                 details={"type_name": "game", "game_platform_id": platform(client)})
+            client.post(COPIES, json={"request_id": str(uuid4()), "inventory": [
+                observation(self.cart, "present")]}).raise_for_status()
+            self.submit(client, draft).raise_for_status()
+            saved = self.submit(client, draft).json()
+            other, boxed = sorted(saved["owned_copies"], key=lambda copy: copy["id"])
+            self.assertEqual(other["inventory"][0]["pcb_revisions"], [])
+            self.assertEqual(boxed["inventory"][0]["pcb_revisions"], ["AGB-E05-01"])
+            address = COPIES + "/" + str(boxed["id"])
+            for invalid in [dict(line, pcb_revision=" "), dict(line, pcb_revision="a" * 257),
+                            dict(line, state="unknown", pcb_revision="A"),
+                            observation(self.box, "present", pcb_revision="B")]:
+                self.assertEqual(client.put(address, json={"inventory": [invalid]}).status_code, 422)
+            changed = dict(draft, inventory=[dict(inspected, pcb_revision="B")])
+            self.assertEqual(self.submit(client, changed).status_code, 409)
+
+        # A reader may have supplied the board position and revision together.
+        with closing(sqlite3.connect(self.db)) as db:
+            source, = db.execute("SELECT source_id FROM detail_record WHERE kind='board_part'").fetchone()
+            db.execute("UPDATE detail_record SET data_json=? WHERE kind='board_part'",
+                       (json.dumps({"pcb_revision": "AGB-E05-01", "panel_position": "I-5"}),))
+            db.commit()
+        with open_collection(self.db) as client:
+            self.assertEqual(client.get("/items/1").json(), saved)
+            backup = export(client, "full")
+            for fields, expected in [({}, ["AGB-E05-01"]), ({"pcb_revision": "02-b"}, ["02-b"]),
+                                     ({"pcb_revision": "02-b"}, ["02-b"]), ({"pcb_revision": None}, [])]:
+                result = client.put(address, json={"inventory": [dict(line, **fields)]})
+                result.raise_for_status()
+                untouched, edited = sorted(result.json()["owned_copies"], key=lambda copy: copy["id"])
+                self.assertEqual(untouched, other)
+                self.assertEqual(edited["inventory"][0]["pcb_revisions"], expected)
+                self.assertEqual(edited["inventory"][0]["case_stamps"], ["12"])
+                self.assertEqual(edited["inventory"][0]["gba_headers"], [header])
+            with closing(sqlite3.connect(self.db)) as db:
+                rows = db.execute("SELECT source_id, data_json FROM detail_record "
+                                  "WHERE kind='board_part' AND status='accepted'").fetchall()
+                self.assertEqual([(key, json.loads(data)) for key, data in rows], [(source, {"panel_position": "I-5"})])
+            apply(client, upload(client, backup).json()).raise_for_status()
+        with open_collection(self.db) as client:
+            self.assertEqual(self.submit(client, draft).json(), saved)
+
     def test_case_stamp_is_independent_of_header_and_other_cartridges(self):
         header = {"game_code": "AXVE", "revision": 0}
         line = observation(self.cart, "present")

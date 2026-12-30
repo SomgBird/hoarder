@@ -469,6 +469,35 @@ test("a short count requires Partial and unobserved parts stay unchecked across 
   assert.equal(lines[2].querySelector("strong").textContent, "Unchecked");
 });
 
+test("PCB revision is a cartridge observation and clears without rewriting the stamp or header", async (t) => {
+  item.details = { type_name: "game", game_platform: { name: "Game Boy Advance" } };
+  item.components = [{ id: "cart", kind: "cartridge", label: "Cartridge" }, { id: "box", kind: "box", label: "Box" }];
+  const line = { id: "seen", component_id: "cart", state: "present", case_stamps: ["12"], gba_headers: [{ revision: 0 }] };
+  const saved = { ...first, inventory: [{ ...line, pcb_revisions: ["AGB-E05-01"] }] };
+  const save = t.mock.method(itemService, "updateCopy", async () => ({ ...item, owned_copies: [saved] }));
+  await render([{ ...first, inventory: [line] }]);
+  await click("Edit copy");
+  await click("Inventory");
+  assert.doesNotMatch(inventoryGroups()[1].textContent, /PCB revision/);
+  assert.equal(field("PCB revision").value, "");
+  await change("PCB revision", " ");
+  await click("Save copy");
+  assert.equal(save.mock.callCount(), 0);
+  await change("PCB revision", "AGB-E05-01");
+  await click("Save copy");
+  assert.match(details().textContent, /Case stamp 12.*PCB revision AGB-E05-01.*Software revision 0/);
+  await click("Edit copy");
+  await click("Inventory");
+  assert.equal(field("PCB revision").value, "AGB-E05-01");
+  await change("PCB revision", "");
+  await click("Save copy");
+  assert.deepEqual(save.mock.calls.map((call) => call.arguments[2].inventory[0].pcb_revision), ["AGB-E05-01", null]);
+  for (const call of save.mock.calls) {
+    const [part] = call.arguments[2].inventory;
+    assert.ok(!("case_stamp" in part || "gba_header" in part));
+  }
+});
+
 test("case stamps keep leading zeros, survive failed saves and clear independently of headers", async (t) => {
   item.details = { type_name: "game", game_platform: { name: "Game Boy Advance" } };
   item.components = [{ id: "cart", kind: "cartridge", label: "Cartridge" }, { id: "box", kind: "box", label: "Box" }];

@@ -1585,6 +1585,8 @@ export interface components {
             id: string;
             /** Notes */
             notes: string | null;
+            /** Pcb Revisions */
+            pcb_revisions: string[];
             /** Quantity Seen */
             quantity_seen: number | null;
             /** Source Id */
@@ -1611,6 +1613,8 @@ export interface components {
             id: string;
             /** Notes */
             notes?: string | null;
+            /** Pcb Revision */
+            pcb_revision?: string | null;
             /** Quantity Seen */
             quantity_seen?: number | null;
             /** Source Id */

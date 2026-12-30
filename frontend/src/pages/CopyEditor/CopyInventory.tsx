@@ -91,7 +91,7 @@ export function CopyInventory({ rows, gba, serviceEvents, testEvents, disabled, 
             }}>Remove extra</Button> : isRecordedObservation(row) && <Button type="button" onClick={(event: MouseEvent<HTMLButtonElement>) => {
               event.currentTarget.closest("fieldset")?.querySelector("select")?.focus();
               edit(row, {
-                recorded: false, state: "unknown", count: "", notes: "", caseStamp: "", gameCode: "", revision: "",
+                recorded: false, state: "unknown", count: "", notes: "", caseStamp: "", pcbRevision: "", gameCode: "", revision: "",
               });
             }}>Clear observation</Button>}
           </div>
@@ -101,6 +101,11 @@ export function CopyInventory({ rows, gba, serviceEvents, testEvents, disabled, 
                 <label>Case stamp
                   <Input type="text" maxLength={256} value={row.caseStamp}
                     onChange={(event) => edit(row, { caseStamp: event.target.value })} />
+                </label>}
+              {(row.boardRevisions?.length ?? 0) > 1 ? <p>Multiple PCB revisions recorded. See copy details.</p> :
+                <label>PCB revision
+                  <Input type="text" maxLength={256} value={row.pcbRevision}
+                    onChange={(event) => edit(row, { pcbRevision: event.target.value })} />
                 </label>}
               {(row.headers?.length ?? 0) > 1 ? <p>Multiple GBA headers recorded. See copy details for all readings.</p> :
                 <>
@@ -113,8 +118,8 @@ export function CopyInventory({ rows, gba, serviceEvents, testEvents, disabled, 
                   </label>
                 </>}
             </div>}
-          {!!row.stamps?.length && <p>Removing this observation also removes its case stamps.</p>}
-          {!!row.headers?.length && <p>Removing this observation also removes its GBA header history.</p>}
+          {(!!row.stamps?.length || !!row.boardRevisions?.length || !!row.headers?.length) &&
+            <p>Removing this observation also removes its cartridge markings and header history.</p>}
           {serviceEvents.some((event) => event.inventory_id === row.id) &&
             <p>Removing this observation and saving also removes its service history.</p>}
           {testEvents.some((event) => event.inventory_id === row.id) &&

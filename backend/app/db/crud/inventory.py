@@ -8,7 +8,7 @@ from app.errors import ConflictError, InvalidReferenceError
 from .cartridges import update_cartridge
 
 
-_CARTRIDGE_FIELDS = {"gba_header", "case_stamp"}
+_CARTRIDGE_FIELDS = {"gba_header", "case_stamp", "pcb_revision"}
 
 
 def count_conflict(state: str, seen: int | None, expected: int | None) -> str | None:

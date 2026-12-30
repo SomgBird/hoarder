@@ -93,3 +93,11 @@ On 2026-12-31, working from `bfecd22`, the [inventory regression](../../../backe
 In Chrome with a disposable collection and profile, opened Help, entered `012-a B`, tabbed through the game code and revision and saved copy #2 at 1200 px. Reopened at 390 px in modernDark, checked all three fields fit and cancelled a stamp edit. Only copy #2 had a stamp. Explorer and Layout preview showed the stamp, AXVE and revision 0.
 
 From backend, `python -m unittest discover -s tests` passed 144 tests with one Windows symlink skip. From frontend, `npm.cmd test` passed 193 tests. `npm.cmd run lint`, `npm.cmd run build`, `npm.cmd run generate:types` and `npm.cmd run check:types` passed with the existing build chunk warning.
+
+## GBA PCB revisions
+
+On 2026-12-31, working from `2d60575`, the [inventory regression](../../../backend/tests/test_inventory.py) saved a board revision, case stamp, header and photo on the second of two cartridges. It checked multipart retry, invalid input and targets, a changed retry, restart, JSON correction and clearing, full restore and replay. A combined board record retained its panel position and source after the revision was cleared. The [editor regression](../../../frontend/tests/owned-copies.test.mjs) checked blank and whitespace input, reopening and clearing while omitting the saved stamp and header.
+
+In Chrome with a disposable collection and profile, opened contextual Help and tabbed from the stamp through PCB revision, game code and software revision at 1200 px. Saved `AGB-E05-01` on copy #2. At 390 px in modernDark, checked all four fields fit, reopened the values and cancelled a revision edit. Only #2 had a board revision. Explorer and Layout preview showed it alongside the stamp, game code and software revision zero.
+
+From backend, `python -m unittest discover -s tests` passed 145 tests with one Windows symlink skip. From frontend, `npm.cmd test` passed 194 tests. `npm.cmd run lint`, `npm.cmd run build`, `npm.cmd run generate:types` and `npm.cmd run check:types` passed with the existing build chunk warning.
