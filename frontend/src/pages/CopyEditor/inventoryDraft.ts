@@ -11,6 +11,9 @@ export interface DraftLine {
   count: string;
   notes: string;
   recorded: boolean;
+  headers?: Observation["gba_headers"];
+  gameCode?: string;
+  revision?: string;
 }
 
 export function startInventory(parts: ItemRead["components"], observations: Observation[]): DraftLine[] {
@@ -18,6 +21,9 @@ export function startInventory(parts: ItemRead["components"], observations: Obse
     part, id: line?.id ?? crypto.randomUUID(), state: line?.state ?? "unknown",
     label: line?.extra_label ?? "", count: String(line?.quantity_seen ?? ""),
     notes: line?.notes ?? "", recorded: !!line,
+    headers: line?.gba_headers ?? [],
+    gameCode: line?.gba_headers?.[0]?.game_code ?? "",
+    revision: String(line?.gba_headers?.[0]?.revision ?? ""),
   }));
 }
 
@@ -25,12 +31,31 @@ export function inventoryChanged(rows: DraftLine[], initial: DraftLine[]) {
   return rows.length !== initial.length || rows.some((row, index) => {
     const saved = initial[index];
     return row.id !== saved.id || row.recorded !== saved.recorded || row.state !== saved.state
-      || row.count !== saved.count || row.label !== saved.label || row.notes !== saved.notes;
+      || row.count !== saved.count || row.label !== saved.label || row.notes !== saved.notes
+      || row.gameCode !== saved.gameCode || row.revision !== saved.revision;
   });
 }
 
 export function isRecordedObservation(row: DraftLine) {
-  return row.recorded || row.state !== "unknown" || row.notes !== "";
+  return row.recorded || !!row.gameCode || !!row.revision || row.state !== "unknown" || row.notes !== "";
+}
+
+function headerChange(row: DraftLine, name: string) {
+  const saved = row.headers?.[0];
+  const code = row.gameCode ?? "";
+  const revision = row.revision ?? "";
+  if (code === (saved?.game_code ?? "") && revision === String(saved?.revision ?? "")) return {};
+  if (!code && !revision) return { gba_header: null };
+  if (row.state === "missing" || row.state === "unknown") {
+    throw new Error(`${name} needs an observed cartridge status for a GBA header.`);
+  }
+  if (code && (!code.trim() || new TextEncoder().encode(code).length !== 4)) {
+    throw new Error(`${name} needs a four-byte GBA game code or a blank field.`);
+  }
+  if (revision && (!/^\d+$/.test(revision) || Number(revision) > 255)) {
+    throw new Error(`${name} needs a whole software revision from 0 to 255 or a blank field.`);
+  }
+  return { gba_header: { game_code: code || null, revision: revision ? Number(revision) : null } };
 }
 
 export function buildInventory(rows: DraftLine[]) {
@@ -50,6 +75,7 @@ export function buildInventory(rows: DraftLine[]) {
       throw new Error(`${name} — choose Partial for a short count.`);
     }
     return {
+      ...headerChange(row, name),
       id: row.id, component_id: row.part?.id ?? null, extra_label: row.part ? null : row.label,
       state: row.state, quantity_seen: quantity, notes: row.notes || null,
     };

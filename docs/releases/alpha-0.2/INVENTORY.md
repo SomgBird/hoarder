@@ -77,3 +77,11 @@ On 2026-12-30, working from `ff04c69`, [hardware tests](../../../backend/tests/t
 Chrome used an isolated database and profile with two accepted versions on one unit. Opened contextual Help and used the keyboard to select a version and cancel at 1200 px. At 390 px in modernDark, checked the picker fit and applied a choice. Expanded Firmware evidence in Explorer and Layout preview and verified both versions and the disputed status. The final run passed after correcting the temporary walkthrough script's DevTools serialization and encoding.
 
 From backend, `python -m unittest discover -s tests` in the virtual environment ran 143 tests with one Windows symlink skip. From frontend, `npm.cmd test` passed 191 tests. Lint, build, generate:types and check:types passed with the existing build chunk warning.
+
+## GBA cartridge headers
+
+On 2026-12-31, working from `1738d14`, the [inventory regression](../../../backend/tests/test_inventory.py) saved AXVE and revision 0 with a photo on the second of two cartridges. It compared both copies after a multipart retry, restart, full restore and another restart. JSON updates covered omitted readings, revision 255 alone and explicit clearing. Invalid codes, revisions, missing cartridges and box targets left the saved item unchanged. The [editor regression](../../../frontend/tests/owned-copies.test.mjs) checked validation, revision zero, omission on a notes edit and clearing both fields.
+
+In Chrome with a disposable collection and profile, opened contextual Help, tabbed from GBA game code to Software revision and saved the second copy at 1200 px. Reopened at 390 px in modernDark, checked both fields fit and cancelled an edit. The first copy still had no header. Explorer and Layout preview showed AXVE and revision 0.
+
+From backend, `python -m unittest discover -s tests` passed 143 tests with one Windows symlink skip. From frontend, `npm.cmd test` passed 192 tests. `npm.cmd run lint`, `npm.cmd run build`, `npm.cmd run generate:types` and `npm.cmd run check:types` passed. The existing build chunk warning remains.

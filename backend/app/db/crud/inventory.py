@@ -5,6 +5,8 @@ from app.db.models.catalog import CatalogSource, Component, CopyComponent
 from app.db.schemas.inventory import InventoryWrite
 from app.errors import ConflictError, InvalidReferenceError
 
+from .gba_headers import replace_header
+
 
 def count_conflict(state: str, seen: int | None, expected: int | None) -> str | None:
     if state == "partial" and (expected is None or seen is None or seen >= expected):
@@ -62,9 +64,15 @@ def replace_inventory(session: Session, item_id: int, copy_id: int, drafts: list
     for line in drafts:
         row = existing.get(line.id)
         if row is None:
-            session.add(CopyComponent(item_id=item_id, copy_id=copy_id, **line.model_dump()))
+            session.add(CopyComponent(item_id=item_id, copy_id=copy_id, **line.model_dump(exclude={"gba_header"})))
         else:
             row.state = line.state
             row.quantity_seen = line.quantity_seen
             row.extra_label = line.extra_label
             row.sqlmodel_update(line.model_dump(include={"notes", "source_id"}, exclude_unset=True))
+
+    changes = [line for line in drafts if "gba_header" in line.model_fields_set]
+    if changes:
+        session.flush()
+        for line in changes:
+            replace_header(session, item_id, copy_id, line)

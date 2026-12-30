@@ -245,7 +245,7 @@
 .group .eventFields input[type="date"] { width: 100%; box-sizing: border-box; }
 .wide { grid-column: 1 / -1; }
 .history { padding: 2px; }
-.history, .eventFields :is(input, textarea, select):enabled, .inventoryFields :is(input, textarea, select):enabled {
+.history, .headerFields input:enabled, .eventFields :is(input, textarea, select):enabled, .inventoryFields :is(input, textarea, select):enabled {
   color: contrast-color(var(--r95-color-inputBackground));
 }
 .emptyHistory { gap: 12px; padding: 22px 15px; line-height: 1.5; }
@@ -295,6 +295,9 @@
   color: inherit;
   resize: vertical;
 }
+.headerFields { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 8px 5px 0; }
+.headerFields label { display: grid; gap: 3px; width: 155px; max-width: 100%; }
+.headerFields input { width: 100%; box-sizing: border-box; min-width: 0; }
 .inventoryFields textarea { field-sizing: content; max-height: 110px; }
 .inventoryFields button { padding-inline: 4px; }
 .inventoryFields input:disabled { background: var(--r95-color-material); }

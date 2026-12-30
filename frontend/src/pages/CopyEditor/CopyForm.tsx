@@ -248,7 +248,11 @@ export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) 
         </Fieldset>
       </PropertyPanel>
       <PropertyPanel prefix="copy" title="Inventory" active={active} className={styles.panel}>
-        <CopyInventory rows={draft.rows} serviceEvents={copy?.service_events ?? []} testEvents={copy?.test_events ?? []} disabled={busy}
+        <CopyInventory rows={draft.rows}
+          gba={item.details?.type_name === "game" && ["gba", "game boy advance"].includes(
+            item.details.game_platform?.name.trim().toLowerCase() ?? "",
+          )}
+          serviceEvents={copy?.service_events ?? []} testEvents={copy?.test_events ?? []} disabled={busy}
           onChange={(rows) => change("rows", rows)} />
       </PropertyPanel>
       <PropertyPanel prefix="copy" title="Service" active={active} className={styles.panel}>

@@ -10,6 +10,7 @@ from uuid import uuid4
 
 from catalog_fixtures import build_collection, read_fixture
 from test_articles import open_collection
+from test_hardware import platform
 from test_backups import apply, export, item, upload
 
 
@@ -35,6 +36,42 @@ class InventoryTests(unittest.TestCase):
     def submit(self, client, draft):
         return client.post(COPIES + "/with-photos", data={"draft": json.dumps(draft)},
                            files={"files": ("front.png", self.photo, "image/png")})
+
+    def test_header_stays_on_one_cartridge_after_retry_restart_and_restore(self):
+        header = {"game_code": "AXVE", "revision": 0}
+        line = observation(self.cart, "present", gba_header=header)
+        draft = {"request_id": str(uuid4()), "descriptions": ["Front"], "inventory": [line]}
+        with open_collection(self.db) as client:
+            item(client, components=[self.cart, self.box],
+                 details={"type_name": "game", "game_platform_id": platform(client)})
+            client.post(COPIES, json={"request_id": str(uuid4()), "inventory": [observation(self.cart, "present")]}).raise_for_status()
+            self.submit(client, draft).raise_for_status()
+            saved = self.submit(client, draft).json()
+            loose, boxed = sorted(saved["owned_copies"], key=lambda copy: copy["id"])
+            self.assertEqual(loose["inventory"][0]["gba_headers"], [])
+            self.assertEqual(boxed["inventory"][0]["gba_headers"], [header])
+            address = COPIES + "/" + str(boxed["id"])
+            for invalid in [{"game_code": "ABC"}, {"game_code": "ABCDE"}, {"revision": True},
+                            {"revision": -1}, {"revision": 256}, {"revision": 1.5}, {}]:
+                response = client.put(address, json={"inventory": [dict(line, gba_header=invalid)]})
+                self.assertEqual(response.status_code, 422, response.text)
+            for invalid in [observation(self.box, "present", gba_header=header),
+                            dict(line, state="missing", quantity_seen=0)]:
+                self.assertEqual(client.put(address, json={"inventory": [invalid]}).status_code, 422)
+            self.assertEqual(client.get("/items/1").json(), saved)
+        with open_collection(self.db) as client:
+            self.assertEqual(client.get("/items/1").json(), saved)
+            backup = export(client, "full")
+            plain = {key: value for key, value in line.items() if key != "gba_header"}
+            for fields, expected in [({}, [header]), ({"gba_header": {"revision": 255}},
+                                     [{"game_code": None, "revision": 255}]), ({"gba_header": None}, [])]:
+                result = client.put(address, json={"inventory": [dict(plain, **fields)]})
+                result.raise_for_status()
+                copy = next(c for c in result.json()["owned_copies"] if c["id"] == boxed["id"])
+                self.assertEqual(copy["inventory"][0]["gba_headers"], expected)
+            apply(client, upload(client, backup).json()).raise_for_status()
+        with open_collection(self.db) as client:
+            self.assertEqual(self.submit(client, draft).json(), saved)
 
     def test_independent_copies_and_replays_after_restart_and_full_restore(self):
         loose = {"request_id": str(uuid4()), "inventory": [

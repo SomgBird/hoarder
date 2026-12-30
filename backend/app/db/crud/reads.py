@@ -27,6 +27,7 @@ from app.names import name_key
 from .copy_events import read_copy_events
 from .details import _SUBTYPES
 from .firmware import read_firmware
+from .gba_headers import read_headers
 from .platforms import read_platform_support
 
 
@@ -90,6 +91,7 @@ def _to_read(session: Session, item: Item) -> ItemRead:
         inventory = select(CopyComponent).where(CopyComponent.item_id == item.id).order_by(CopyComponent.id)
         for line in session.exec(inventory):
             copies[line.copy_id].inventory.append(InventoryRead.model_validate(line))
+        read_headers(session, item.id, {line.id: line for copy in copies.values() for line in copy.inventory})
         for copy_id, event in read_copy_events(session, item.id):
             copy = copies[copy_id]
             if isinstance(event, ServiceEventRead):

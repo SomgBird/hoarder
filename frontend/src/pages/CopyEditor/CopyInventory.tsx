@@ -11,13 +11,14 @@ const states = ["unknown", "present", "missing", "partial", "substituted"] as co
 
 interface Props {
   rows: DraftLine[];
+  gba: boolean;
   serviceEvents: OwnedCopyRead["service_events"];
   testEvents: OwnedCopyRead["test_events"];
   disabled: boolean;
   onChange: (rows: DraftLine[]) => void;
 }
 
-export function CopyInventory({ rows, serviceEvents, testEvents, disabled, onChange }: Props) {
+export function CopyInventory({ rows, gba, serviceEvents, testEvents, disabled, onChange }: Props) {
   const addButton = useRef<HTMLButtonElement>(null);
   const expected = rows.filter((row) => row.part);
   const checked = expected.filter((row) => row.state !== "unknown").length;
@@ -89,9 +90,23 @@ export function CopyInventory({ rows, serviceEvents, testEvents, disabled, onCha
               addButton.current?.focus();
             }}>Remove extra</Button> : isRecordedObservation(row) && <Button type="button" onClick={(event: MouseEvent<HTMLButtonElement>) => {
               event.currentTarget.closest("fieldset")?.querySelector("select")?.focus();
-              edit(row, { recorded: false, state: "unknown", count: "", notes: "" });
+              edit(row, {
+                recorded: false, state: "unknown", count: "", notes: "", gameCode: "", revision: "",
+              });
             }}>Clear observation</Button>}
           </div>
+          {gba && row.part && ["cartridge", "game"].includes(row.part.kind.trim().toLowerCase()) &&
+            ((row.headers?.length ?? 0) > 1 ? <p>Multiple GBA headers recorded. See copy details for all readings.</p> :
+              <div className={styles.headerFields}>
+                <label>GBA game code
+                  <Input type="text" value={row.gameCode} onChange={(event) => edit(row, { gameCode: event.target.value })} />
+                </label>
+                <label>Software revision
+                  <Input type="text" inputMode="numeric" value={row.revision}
+                    onChange={(event) => edit(row, { revision: event.target.value })} />
+                </label>
+              </div>)}
+          {!!row.headers?.length && <p>Removing this observation also removes its GBA header history.</p>}
           {serviceEvents.some((event) => event.inventory_id === row.id) &&
             <p>Removing this observation and saving also removes its service history.</p>}
           {testEvents.some((event) => event.inventory_id === row.id) &&

@@ -2,13 +2,26 @@
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import Strict, model_validator
+from pydantic import Field, Strict, model_validator
 
 from .base import _Read, _Strict
-from .catalog import Count, Text
+from .catalog import Byte, Count, Text, validate_detail
 
 
-class InventoryWrite(_Strict):
+class GbaHeader(_Strict):
+    game_code: Text | None = None
+    revision: Annotated[Byte, Strict()] | None = None
+
+    @model_validator(mode="after")
+    def validate_header(self):
+        if self.game_code is None and self.revision is None:
+            raise ValueError("Enter a game code or revision.")
+        validate_detail("game_header", {"family": "GBA", **self.model_dump(exclude_none=True)},
+                        item_type="game", on_copy=True, inventory=True)
+        return self
+
+
+class InventoryLine(_Strict):
     id: UUID
     component_id: UUID | None = None
     extra_label: Text | None = None
@@ -36,5 +49,9 @@ class InventoryWrite(_Strict):
         return self
 
 
-class InventoryRead(InventoryWrite, _Read):
-    pass
+class InventoryWrite(InventoryLine):
+    gba_header: GbaHeader | None = None
+
+
+class InventoryRead(InventoryLine, _Read):
+    gba_headers: list[GbaHeader] = Field(default_factory=list)

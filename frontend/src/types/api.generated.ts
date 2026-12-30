@@ -1485,6 +1485,13 @@ export interface components {
             /** Short Name */
             short_name: string | null;
         };
+        /** GbaHeader */
+        GbaHeader: {
+            /** Game Code */
+            game_code?: string | null;
+            /** Revision */
+            revision?: number | null;
+        };
         /** GenreRead */
         GenreRead: {
             /** Description */
@@ -1567,6 +1574,8 @@ export interface components {
             component_id: string | null;
             /** Extra Label */
             extra_label: string | null;
+            /** Gba Headers */
+            gba_headers: components["schemas"]["GbaHeader"][];
             /**
              * Id
              * Format: uuid
@@ -1590,6 +1599,7 @@ export interface components {
             component_id?: string | null;
             /** Extra Label */
             extra_label?: string | null;
+            gba_header?: components["schemas"]["GbaHeader"] | null;
             /**
              * Id
              * Format: uuid

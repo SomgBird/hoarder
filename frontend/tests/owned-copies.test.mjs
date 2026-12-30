@@ -469,6 +469,40 @@ test("a short count requires Partial and unobserved parts stay unchecked across 
   assert.equal(lines[2].querySelector("strong").textContent, "Unchecked");
 });
 
+test("GBA headers validate bytes, keep revision zero and omit unchanged readings", async (t) => {
+  item.details = { type_name: "game", game_platform: { name: "Game Boy Advance" } };
+  item.components = [{ id: "cart", kind: "cartridge", label: "Cartridge" }, { id: "box", kind: "packaging", label: "Box" }];
+  const line = { id: "seen", component_id: "cart", state: "present" };
+  const saved = { ...first, inventory: [{ ...line, gba_headers: [{ game_code: "AXVE", revision: 0 }] }] };
+  const save = t.mock.method(itemService, "updateCopy", async () => ({ ...item, owned_copies: [saved] }));
+  await render([{ ...first, inventory: [line] }]);
+  await click("Edit copy");
+  await click("Inventory");
+  await change("GBA game code", "ABC");
+  await click("Save copy");
+  assert.match(container.querySelector('[role="alert"]').textContent, /four-byte/);
+  await change("GBA game code", "AXVE");
+  await change("Software revision", "256");
+  await click("Save copy");
+  assert.equal(save.mock.callCount(), 0);
+  await change("Software revision", "0");
+  await click("Save copy");
+  assert.deepEqual(save.mock.calls[0].arguments[2].inventory[0].gba_header, { game_code: "AXVE", revision: 0 });
+  assert.match(details().textContent, /Game code AXVE.*Software revision 0/);
+  await click("Edit copy");
+  await click("Inventory");
+  assert.equal(field("Software revision").value, "0");
+  await change("Part notes", "Tested", inventoryGroups()[0]);
+  await click("Save copy");
+  assert.ok(!("gba_header" in save.mock.calls[1].arguments[2].inventory[0]));
+  await click("Edit copy");
+  await click("Inventory");
+  await change("GBA game code", "");
+  await change("Software revision", "");
+  await click("Save copy");
+  assert.equal(save.mock.calls[2].arguments[2].inventory[0].gba_header, null);
+});
+
 test("editing a substitution preserves its identity, supports cancellation and clears the last observation explicitly", async (t) => {
   item.components = parts;
   const saved = { ...first, inventory: [{ id: "replacement", component_id: "manual",
