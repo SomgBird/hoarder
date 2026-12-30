@@ -9,7 +9,7 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 - **Collector action** — Describe one [GBA edition](docs/specs/ALPHA_0_2.md#worked-example--game-boy-advance), compare loose and boxed copies with expected contents and record a compatible handheld.
 - **After reopening** — Explorer shows the edition, expected contents, distinct inventories and compatible model at their original addresses. Each copy keeps its physical grade, completeness, service history and dated tests. The edition’s wanted searches and check times survive restart and restore.
 - **Existing support** — [Item and copy routes](backend/app/routers/items.py), [Tracker](frontend/src/pages/Tracker/Tracker.tsx), [staged upgrades](backend/app/backup/upgrade.py) and [versioned archive validation](backend/app/backup/database.py). Existing games have a primary platform and format.
-- **First missing piece** — Copy Editor records GBA headers, stamps, PCB revisions and panel positions. Collectors still need separate observations for components on that board.
+- **First missing piece** — Copy Editor records GBA board details and separate ROM and flash markings. Collectors still need to record the real-time clock chip separately.
 - **Proposed scope** — Follow the [schema 3 model](docs/specs/CATALOG_DATABASE.md#relational-model) and [example records](docs/specs/CATALOG_DATABASE.md#example-records). Prove the GBA case before adding the [remaining media forms](docs/specs/ALPHA_0_2.md#format-implementation-checklist), Shopping List or printing.
 
 ## Implementation slices
@@ -31,6 +31,8 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 15. Added [physical case stamps](docs/releases/alpha-0.2/INVENTORY.md#gba-case-stamps) to GBA cartridge inventory lines and read-only views.
 16. Added [observed PCB revisions](docs/releases/alpha-0.2/INVENTORY.md#gba-pcb-revisions) to GBA cartridge inventory lines and read-only views.
 17. Added [board panel positions](docs/releases/alpha-0.2/INVENTORY.md#gba-panel-positions) to cartridge inventory and read-only views.
+18. Added [ROM and flash markings](docs/releases/alpha-0.2/INVENTORY.md#gba-chip-markings) to GBA cartridge inventory and read-only views.
+19. Expanded the [Harbor Routes demo](docs/releases/alpha-0.2/INVENTORY.md#expanded-demo-collection) with inspected cartridges and three Tideglass readers.
 
 ## Acceptance checks
 
@@ -54,7 +56,8 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 - [x] Reopen a physical case stamp on one cartridge separately from its software revision after restart and full restore.
 - [x] Record an observed PCB revision on one cartridge and reopen it alongside its stamp and header after restart and full restore.
 - [x] Record a panel position on one board and reopen it independently of the PCB revision after restart and full restore.
-- [ ] Reopen separate ROM and flash markings on one cartridge after restart and full restore. Keep the other cartridge unchanged.
+- [x] Reopen separate ROM and flash markings on one cartridge after restart and full restore. Keep the other cartridge unchanged.
+- [ ] Reopen a real-time clock chip marking on one cartridge independently of ROM and flash after restart and full restore.
 - [ ] Preserve old item and copy addresses, submissions, searches, links, layouts, media and unknowns across upgrade, interruption and all backup scopes.
 - [x] For inventory, exercise Save, Cancel, retry, keyboard, Help and both 1200 px and 390 px layouts. Record applicable automated checks.
 
@@ -70,9 +73,9 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 
 | Field | Checkpoint |
 | --- | --- |
-| Date, branch, revision | 2026-12-31 on `hoarder-alpha-0.2`. Local commit `f89e6e5` contains PCB revisions. Panel positions, generated types, tests and documentation are uncommitted. |
-| Outcome | Record the panel position on one cartridge and reopen it independently of the PCB revision. |
-| Checks | See [GBA panel positions](docs/releases/alpha-0.2/INVENTORY.md#gba-panel-positions) for 146 backend passes with one Windows symlink skip, 195 frontend passes, lint, build, generated types and Chrome at 1200 and 390 px. |
-| Decision | Store board markings entered together as one inspection. Retain the original source for unchanged fields. Keep conflicting values read-only. |
+| Date, branch, revision | 2026-12-31 on `hoarder-alpha-0.2`. Local commit `6a99311` contains panel positions. ROM and flash markings, generated types, expanded seed, tests and documentation are uncommitted. |
+| Outcome | Reseeded the running collection with 14 items and 21 copies after a verified full backup. Open the Harbor Routes collection tour for cartridge and firmware examples. |
+| Checks | See [demo verification](docs/releases/alpha-0.2/INVENTORY.md#expanded-demo-collection) for the latest backend and live checks. See [GBA chip markings](docs/releases/alpha-0.2/INVENTORY.md#gba-chip-markings) for 147 backend passes with one Windows symlink skip, 196 frontend passes, lint, build, generated types and Chrome at 1200 and 390 px. |
+| Decision | Use one `board_part` inspection per chip. Preserve unrelated board facts and keep conflicting readings for each chip read-only. |
 | Open issues | Windows locked-file verification and alternate-theme review outside Tracker remain open for 0.2. Closing the restore tab can lose its pending token. See [navigation and manual create retry findings](docs/development/CODE_REVIEW.md#remaining-findings). |
-| Next action | Add separate board component observations for ROM and flash markings in Copy Editor and Copies using the existing `board_part` profile. |
+| Next action | Record the real-time clock chip marking separately in Copy Editor and Copies. Leave clock power and battery purpose unknown unless observed. |

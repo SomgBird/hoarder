@@ -12,7 +12,8 @@ from app.errors import ConflictError, InvalidReferenceError
 
 
 BOARD_FIELDS = {"pcb_revision": "PCB revisions", "panel_position": "panel positions"}
-CARTRIDGE_FIELDS = {"gba_header", "case_stamp", *BOARD_FIELDS}
+CHIP_FIELDS = {"rom_marking": "ROM", "flash_marking": "flash"}
+CARTRIDGE_FIELDS = {"gba_header", "case_stamp", *BOARD_FIELDS, *CHIP_FIELDS}
 
 
 def _details(session: Session, item_id: int, kind: str, inventory_id: UUID | None = None):
@@ -41,15 +42,27 @@ def _case_stamps(item_id: int):
     ).order_by(CatalogIdentifier.id)
 
 
+def _board_values(facts: dict) -> dict[str, str]:
+    values = {field: facts[field] for field in BOARD_FIELDS if facts.get(field) is not None}
+    function = (facts.get("function") or "").strip().casefold()
+    for field, chip in CHIP_FIELDS.items():
+        if function == chip.casefold() and facts.get("marking") is not None:
+            values[field] = facts["marking"]
+    return values
+
+
 def read_cartridges(session: Session, item_id: int, lines: dict[UUID, InventoryRead]) -> None:
     if not lines:
         return
     for record, facts in _details(session, item_id, "board_part"):
         line = lines[record.inventory_id]
-        for field, values in (("pcb_revision", line.pcb_revisions), ("panel_position", line.panel_positions)):
-            value = facts.get(field)
-            if value is not None and value not in values:
-                values.append(value)
+        readings = {
+            "pcb_revision": line.pcb_revisions, "panel_position": line.panel_positions,
+            "rom_marking": line.rom_markings, "flash_marking": line.flash_markings,
+        }
+        for field, value in _board_values(facts).items():
+            if value not in readings[field]:
+                readings[field].append(value)
     for stamp in session.exec(_case_stamps(item_id)):
         lines[stamp.inventory_id].case_stamps.append(stamp.value)
     for record, _, header in _headers(session, item_id):
@@ -59,7 +72,7 @@ def read_cartridges(session: Session, item_id: int, lines: dict[UUID, InventoryR
 
 
 def update_cartridge(session: Session, item_id: int, copy_id: int, line: InventoryWrite) -> None:
-    board = line.model_dump(include=set(BOARD_FIELDS), exclude_unset=True)
+    board = line.model_dump(include=BOARD_FIELDS.keys() | CHIP_FIELDS.keys(), exclude_unset=True)
     if line.gba_header is not None or line.case_stamp is not None or any(board.values()):
         game = session.get(VideoGame, item_id)
         platform = game.game_platform if game else None
@@ -112,20 +125,32 @@ def _replace_header(session: Session, item_id: int, copy_id: int, line: Inventor
 
 def _replace_board_markings(session: Session, item_id: int, copy_id: int, inventory_id: UUID,
                             requested: dict[str, str | None]) -> None:
-    current = list(_details(session, item_id, "board_part", inventory_id))
+    current = [(record, facts, _board_values(facts))
+               for record, facts in _details(session, item_id, "board_part", inventory_id)]
     changes = {}
     for field, value in requested.items():
-        readings = {facts[field] for _, facts in current if facts.get(field) is not None}
+        readings = {values[field] for _, _, values in current if field in values}
         if len(readings) > 1:
-            raise ConflictError(f"Review conflicting {BOARD_FIELDS[field]} before editing.")
+            label = BOARD_FIELDS[field] if field in BOARD_FIELDS else f"{CHIP_FIELDS[field]} markings"
+            raise ConflictError(f"Review conflicting {label} before editing.")
         if value != next(iter(readings), None):
             changes[field] = value
 
-    # A single inspection may contain both markings. Retire each affected record just once.
-    for record, facts in current:
-        if any(facts.get(field) is not None for field in changes):
-            _supersede(session, record, facts, set(changes))
-    additions = {field: value for field, value in changes.items() if value is not None}
+    # A single inspection may contain board and chip facts. Retire each affected record just once.
+    for record, facts, values in current:
+        affected = values.keys() & changes.keys()
+        if not affected:
+            continue
+        fields = affected & BOARD_FIELDS.keys()
+        if affected & CHIP_FIELDS.keys():
+            fields.add("marking")
+        _supersede(session, record, facts, fields, context={"function"})
+
+    for field, chip in CHIP_FIELDS.items():
+        if changes.get(field) is not None:
+            _add_detail(session, item_id, copy_id, inventory_id, "board_part", "inspection",
+                        {"function": chip, "marking": changes[field]})
+    additions = {field: value for field, value in changes.items() if field in BOARD_FIELDS and value is not None}
     if additions:
         _add_detail(session, item_id, copy_id, inventory_id, "board_part", "inspection", additions)
 

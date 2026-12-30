@@ -31,7 +31,7 @@ export function CopyInventory({ rows, gba, serviceEvents, testEvents, disabled, 
 
   function addExtra() {
     newExtra.current = crypto.randomUUID();
-    onChange([...rows, { id: newExtra.current, state: "extra", label: "", count: "", notes: "", recorded: false }]);
+    onChange([...rows, { id: newExtra.current, state: "extra", label: "", count: "", notes: "", markings: [], recorded: false }]);
   }
 
   return <>
@@ -92,27 +92,19 @@ export function CopyInventory({ rows, gba, serviceEvents, testEvents, disabled, 
               event.currentTarget.closest("fieldset")?.querySelector("select")?.focus();
               edit(row, {
                 recorded: false, state: "unknown", count: "", notes: "",
-                caseStamp: "", pcbRevision: "", panelPosition: "", gameCode: "", revision: "",
+                markings: row.markings.map((mark) => ({ ...mark, value: "" })), gameCode: "", revision: "",
               });
             }}>Clear observation</Button>}
           </div>
           {gba && row.part && ["cartridge", "game"].includes(row.part.kind.trim().toLowerCase()) &&
             <div className={styles.headerFields}>
-              {(row.stamps?.length ?? 0) > 1 ? <p>Multiple case stamps recorded. See copy details.</p> :
-                <label>Case stamp
-                  <Input type="text" maxLength={256} value={row.caseStamp}
-                    onChange={(event) => edit(row, { caseStamp: event.target.value })} />
-                </label>}
-              {(row.boardRevisions?.length ?? 0) > 1 ? <p>Multiple PCB revisions recorded. See copy details.</p> :
-                <label>PCB revision
-                  <Input type="text" maxLength={256} value={row.pcbRevision}
-                    onChange={(event) => edit(row, { pcbRevision: event.target.value })} />
-                </label>}
-              {(row.panelPositions?.length ?? 0) > 1 ? <p>Multiple panel positions recorded. See copy details.</p> :
-                <label>Panel position
-                  <Input type="text" maxLength={256} value={row.panelPosition}
-                    onChange={(event) => edit(row, { panelPosition: event.target.value })} />
-                </label>}
+              {row.markings.map((mark) => mark.saved.length > 1
+                ? <p key={mark.field}>Multiple readings for {mark.label}. See copy details.</p>
+                : <label key={mark.field}>{mark.label}
+                  <Input type="text" maxLength={256} value={mark.value} onChange={(event) => edit(row, {
+                    markings: row.markings.map((entry) => entry === mark ? { ...entry, value: event.target.value } : entry),
+                  })} />
+                </label>)}
               {(row.headers?.length ?? 0) > 1 ? <p>Multiple GBA headers recorded. See copy details for all readings.</p> :
                 <>
                   <label>GBA game code
@@ -124,7 +116,7 @@ export function CopyInventory({ rows, gba, serviceEvents, testEvents, disabled, 
                   </label>
                 </>}
             </div>}
-          {(!!row.stamps?.length || !!row.boardRevisions?.length || !!row.panelPositions?.length || !!row.headers?.length) &&
+          {(row.markings.some((mark) => mark.saved.length > 0) || !!row.headers?.length) &&
             <p>Removing this observation also removes its cartridge markings and header history.</p>}
           {serviceEvents.some((event) => event.inventory_id === row.id) &&
             <p>Removing this observation and saving also removes its service history.</p>}

@@ -1,4 +1,6 @@
 """A fictional collection linking one edition, its handheld, a field guide and a repair log."""
+from datetime import datetime, timezone
+import json
 from pathlib import Path
 from uuid import uuid4
 
@@ -7,11 +9,13 @@ from sqlmodel import Session
 from app import media
 from app.db import crud
 from app.db.crud import articles, copies, custom_pages, franchise_pages, tracker
-from app.db.models import BarcodeType, ConditionType, CopyPhoto, Format, GamePlatform
+from app.db.crud.firmware import resolve_firmware, set_firmware
+from app.db.models import BarcodeType, ConditionType, CopyPhoto, Format, GamePlatform, OwnedCopy
+from app.db.models.catalog import CatalogSource, DetailRecord
 from app.db.schemas import ItemCreate, ItemUpdate
 from app.db.schemas.articles import ArticleCreate
 from app.db.schemas.custom_pages import CustomPageCreate
-from app.db.schemas.parts import OwnedCopyCreate
+from app.db.schemas.parts import FirmwareResolution, OwnedCopyCreate
 from app.db.schemas.tracker import SearchCheck, SearchWrite
 
 from .builtin import reference_id
@@ -38,17 +42,22 @@ def _event(day, part=None, **facts):
     return dict(id=uuid4(), inventory_id=part, data=dict(event_date=day, **facts))
 
 
-def _line(component, state, count, notes=None):
-    return dict(id=uuid4(), component_id=component, state=state, quantity_seen=count, notes=notes)
+def _line(component, state, count, notes=None, **observations):
+    return dict(id=uuid4(), component_id=component, state=state, quantity_seen=count, notes=notes, **observations)
 
 
 def _game_copies(session, game, good, sealed):
     cart, box, manual, charts, card = [part.id for part in game.components]
+    loose = _line(cart, "present", 1, "Later board with flash memory.", case_stamp="07-B",
+                  pcb_revision="HR-F02-02", panel_position="B-03", rom_marking="AGB-HRTE-1",
+                  flash_marking="HF29L010-15", gba_header={"game_code": "HRTE", "revision": 1})
     _copy(session, game.id, notes="Loose cartridge from the flea market.", condition_type_id=good,
           condition_notes="Label rubbed along the top.", completeness="incomplete",
-          inventory=[_line(cart, "present", 1), _line(box, "missing", 0), _line(manual, "missing", 0),
+          inventory=[loose, _line(box, "missing", 0), _line(manual, "missing", 0),
                      _line(charts, "missing", 0), _line(card, "unknown", None)])
-    chip = _line(cart, "present", 1, "Original label and board.")
+    chip = _line(cart, "present", 1, "Original board with battery-backed save memory.", case_stamp="12",
+                 pcb_revision="HR-S01-01", panel_position="I-5", rom_marking="AGB-HRTE-0",
+                 gba_header={"game_code": "HRTE", "revision": 0})
     part = chip["id"]
     _copy(session, game.id, notes="Boxed copy with both charts. Save battery replaced.",
           condition_type_id=good, condition_notes="Lower left corner of the box is creased.",
@@ -65,13 +74,50 @@ def _game_copies(session, game, good, sealed):
               _event("2025-04-02", part, function="Save retention", result="fail", notes="Lost after five minutes."),
               _event("2025-04-04", part, function="Save retention", result="pass", notes="Reopened the harbor overnight.")])
     _copy(session, game.id, notes="Trading copy. Still looking for the west chart.", completeness="incomplete",
-          inventory=[_line(cart, "present", 1), _line(box, "present", 1),
+          inventory=[_line(cart, "present", 1, "Shell inspected only. Board unchecked.", case_stamp="03-A"),
+                     _line(box, "present", 1),
                      _line(manual, "substituted", 1, "Photocopy"), _line(charts, "partial", 1, "East only"),
                      _line(card, "missing", 0)])
     _copy(session, game.id, notes="Unopened. Contents have not been checked.", condition_type_id=sealed)
 
 
-def _exhibit(session, game_id, guide_id, handheld_id, gallery):
+def _firmware_examples(session: Session, gba: int) -> int:
+    reader = crud.create_item(session, ItemCreate(
+        titles=[dict(title_text="Tideglass Cartridge Reader", language_code="en")],
+        details=dict(type_name="hardware", kind="Cartridge reader", family="Tideglass", model="TG-1",
+                     color="Sea green", revision="B"),
+        platform_support=[dict(id=uuid4(), platform_id=gba, role="reads", support="limited",
+                               restrictions="Reads cartridge headers only. Cannot run games.")],
+        description="A fictional workshop reader. Compare the updated, reviewed and unresolved units in Copies.",
+        tags=["demo", "workshop"],
+    ))
+    _copy(session, reader.id, unit_serial="TG-001", installed_firmware="1.0",
+          notes="Bench reader. Updated from 1.0 to 1.2 after a failed header read.")
+    _copy(session, reader.id, unit_serial="TG-002", installed_firmware="1.1",
+          notes="Travel reader. The settings screen confirmed 1.1 after a conflicting report.")
+    _copy(session, reader.id, unit_serial="TG-003", installed_firmware="1.2",
+          notes="Loan reader. Compare both readings in Copy Editor before choosing a version.")
+    units = {unit.unit_serial: unit.id for unit in crud.get_item(session, reader.id).owned_copies}
+    set_firmware(session, session.get(OwnedCopy, units["TG-001"]), "1.2")
+
+    # A normal edit supersedes the old value. These independent reports must coexist for review.
+    for serial, version in [("TG-002", "1.0"), ("TG-003", "1.3")]:
+        source = CatalogSource(id=uuid4(), item_id=reader.id, method="report", locator="Workshop diagnostic log")
+        session.add(source)
+        session.add(DetailRecord(
+            id=uuid4(), item_id=reader.id, copy_id=units[serial], source_id=source.id,
+            kind="machine", schema_rev=1, status="accepted", recorded_at=datetime.now(timezone.utc),
+            data_json=json.dumps({"installed_firmware": version}),
+        ))
+    session.flush()
+    travel = next(unit for unit in crud.get_item(session, reader.id).owned_copies if unit.id == units["TG-002"])
+    resolve_firmware(session, session.get(OwnedCopy, travel.id),
+                     FirmwareResolution(chosen="1.1", reviewed=travel.firmware_conflicts))
+    session.commit()
+    return reader.id
+
+
+def _exhibit(session, game_id, guide_id, handheld_id, reader_id, gallery):
     session.commit()
     article = articles.create_article(session, ArticleCreate(title="The disappearing save", blocks=[
         dict(kind="text", text="The boxed cartridge lost its save after five minutes without power. "
@@ -80,12 +126,18 @@ def _exhibit(session, game_id, guide_id, handheld_id, gallery):
     ]))
     session.commit()
     page = custom_pages.create_page(session, CustomPageCreate(title="Harbor Routes collection tour", blocks=[
-        dict(id=uuid4(), kind="text", text="Compare four copies of one game, then follow the repair log. "
-             "The handheld has two separate units. Tracker has searches for a missing chart and the field guide."),
+        dict(id=uuid4(), kind="text", text="Compare the loose cartridge with the boxed copy in Copies. "
+             "Both report HRTE. The loose cartridge has software revision 1 and flash memory. The boxed copy has software revision 0 "
+             "and a battery repair. Only the stamp was checked on the trading copy. The fourth copy is sealed."),
         dict(id=uuid4(), kind="link", target_kind="item", target_id=game_id),
         dict(id=uuid4(), kind="gallery", entries=gallery),
         dict(id=uuid4(), kind="link", target_kind="article", target_id=article.id),
         dict(id=uuid4(), kind="link", target_kind="item", target_id=handheld_id),
+        dict(id=uuid4(), kind="text", text="Open Firmware evidence on the Tideglass readers. "
+             "The bench unit has an update and the travel unit has a disputed reading. "
+             "Open the loan unit in Copy Editor to review its two versions."),
+        dict(id=uuid4(), kind="link", target_kind="item", target_id=reader_id),
+        dict(id=uuid4(), kind="text", text="Open Tracker for the missing west chart and the wanted field guide."),
         dict(id=uuid4(), kind="link", target_kind="item", target_id=guide_id),
     ]))
     print(f"Open collection://custom/{page.id} for the Harbor Routes collection tour.")
@@ -163,4 +215,5 @@ def seed_harbor(session: Session, *, nintendo: int, franchise: int) -> None:
                               ("Original manual", "harbor+routes+manual", None)])
     franchise_pages.save_franchise_page(session, franchise, "A cartridge game and its companion guide. "
                                         "The game is on the shelf. The guide is still on the wanted list.")
-    _exhibit(session, game.id, guide.id, handheld.id, gallery)
+    reader_id = _firmware_examples(session, gba)
+    _exhibit(session, game.id, guide.id, handheld.id, reader_id, gallery)

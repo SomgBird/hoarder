@@ -9,9 +9,11 @@ python -m unittest discover -s tests
 python export_openapi.py
 ```
 
-For a fresh demo collection, run `python -m app.db.seed --examples` from this checkout. The command skips examples if any items exist. A fresh seed includes 13 items across all nine types and 18 copies. In Explorer, open **Authored pages → Harbor Routes collection tour**.
+For a fresh demo collection, run `python -m app.db.seed --examples` from this checkout. The command skips examples if any items exist. A fresh seed includes 14 items across all nine types and 21 copies. In Explorer, open **Authored pages → Harbor Routes collection tour**.
 
 - Compare the loose, boxed, partially complete and sealed copies of **Harbor Routes**. Check the boxed cartridge's repair history and its failed and passing save tests. Page Editor shows the edition, expected parts and custom layout.
+- Compare the header code, software revision, case stamp, PCB revision, panel position and chip markings in **Copies**. The loose cartridge has flash memory. Only the shell was inspected on the trading copy.
+- Open **Tideglass Cartridge Reader** to compare three fictional units. Expand **Firmware evidence** on the bench and travel readers to see superseded and disputed versions. Edit the loan reader in **Copy Editor** to review an unresolved conflict.
 - In **Copy Editor**, choose **Game Boy Advance (Indigo)** and edit each unit to see its fictional private serial. The units share the same model and platform support.
 - Open **Tracker** for the owned game and the unowned field guide. The example searches use placeholder destinations on `example.com`. One has a recorded check time.
 - Open the repair article and the collection tour to see the same captioned box image. The seed uses the [bundled images](../docs/releases/0.10/fixtures/) for covers, an icon and a copy photo.

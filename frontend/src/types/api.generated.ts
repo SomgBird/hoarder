@@ -1576,6 +1576,8 @@ export interface components {
             component_id: string | null;
             /** Extra Label */
             extra_label: string | null;
+            /** Flash Markings */
+            flash_markings: string[];
             /** Gba Headers */
             gba_headers: components["schemas"]["GbaHeader"][];
             /**
@@ -1591,6 +1593,8 @@ export interface components {
             pcb_revisions: string[];
             /** Quantity Seen */
             quantity_seen: number | null;
+            /** Rom Markings */
+            rom_markings: string[];
             /** Source Id */
             source_id: string | null;
             /**
@@ -1607,6 +1611,8 @@ export interface components {
             component_id?: string | null;
             /** Extra Label */
             extra_label?: string | null;
+            /** Flash Marking */
+            flash_marking?: string | null;
             gba_header?: components["schemas"]["GbaHeader"] | null;
             /**
              * Id
@@ -1621,6 +1627,8 @@ export interface components {
             pcb_revision?: string | null;
             /** Quantity Seen */
             quantity_seen?: number | null;
+            /** Rom Marking */
+            rom_marking?: string | null;
             /** Source Id */
             source_id?: string | null;
             /**

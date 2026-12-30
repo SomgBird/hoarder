@@ -3,6 +3,21 @@ import type { CopyWithPhotosWrite, ItemRead, OwnedCopyRead } from "@types";
 
 type Observation = OwnedCopyRead["inventory"][number];
 
+const markingFields = [
+  ["case_stamp", "case_stamps", "Case stamp"],
+  ["pcb_revision", "pcb_revisions", "PCB revision"],
+  ["panel_position", "panel_positions", "Panel position"],
+  ["rom_marking", "rom_markings", "ROM marking"],
+  ["flash_marking", "flash_markings", "Flash marking"],
+] as const;
+
+function startMarkings(line?: Observation) {
+  return markingFields.map(([field, readings, label]) => {
+    const saved = line?.[readings] ?? [];
+    return { field, label, saved, value: saved[0] ?? "" };
+  });
+}
+
 export interface DraftLine {
   part?: ItemRead["components"][number];
   id: string;
@@ -11,12 +26,7 @@ export interface DraftLine {
   count: string;
   notes: string;
   recorded: boolean;
-  boardRevisions?: string[];
-  pcbRevision?: string;
-  panelPositions?: string[];
-  panelPosition?: string;
-  stamps?: string[];
-  caseStamp?: string;
+  markings: ReturnType<typeof startMarkings>;
   headers?: Observation["gba_headers"];
   gameCode?: string;
   revision?: string;
@@ -27,12 +37,7 @@ export function startInventory(parts: ItemRead["components"], observations: Obse
     part, id: line?.id ?? crypto.randomUUID(), state: line?.state ?? "unknown",
     label: line?.extra_label ?? "", count: String(line?.quantity_seen ?? ""),
     notes: line?.notes ?? "", recorded: !!line,
-    panelPositions: line?.panel_positions ?? [],
-    panelPosition: line?.panel_positions?.[0] ?? "",
-    boardRevisions: line?.pcb_revisions ?? [],
-    pcbRevision: line?.pcb_revisions?.[0] ?? "",
-    stamps: line?.case_stamps ?? [],
-    caseStamp: line?.case_stamps?.[0] ?? "",
+    markings: part ? startMarkings(line) : [],
     headers: line?.gba_headers ?? [],
     gameCode: line?.gba_headers?.[0]?.game_code ?? "",
     revision: String(line?.gba_headers?.[0]?.revision ?? ""),
@@ -44,29 +49,24 @@ export function inventoryChanged(rows: DraftLine[], initial: DraftLine[]) {
     const saved = initial[index];
     return row.id !== saved.id || row.recorded !== saved.recorded || row.state !== saved.state
       || row.count !== saved.count || row.label !== saved.label || row.notes !== saved.notes
-      || row.pcbRevision !== saved.pcbRevision || row.panelPosition !== saved.panelPosition
-      || row.caseStamp !== saved.caseStamp || row.gameCode !== saved.gameCode || row.revision !== saved.revision;
+      || row.markings.some((mark, i) => mark.value !== saved.markings[i]?.value)
+      || row.gameCode !== saved.gameCode || row.revision !== saved.revision;
   });
 }
 
 export function isRecordedObservation(row: DraftLine) {
   return row.recorded || row.state !== "unknown" || row.notes !== ""
-    || !!row.caseStamp || !!row.pcbRevision || !!row.panelPosition || !!row.gameCode || !!row.revision;
+    || row.markings.some((mark) => !!mark.value) || !!row.gameCode || !!row.revision;
 }
 
 function markingChanges(row: DraftLine, name: string) {
   const changes: Partial<NonNullable<CopyWithPhotosWrite["inventory"]>[number]> = {};
-  const markings = [
-    ["case_stamp", "case stamp", row.caseStamp, row.stamps],
-    ["pcb_revision", "PCB revision", row.pcbRevision, row.boardRevisions],
-    ["panel_position", "panel position", row.panelPosition, row.panelPositions],
-  ] as const;
-  for (const [field, label, value, saved] of markings) {
-    if ((value ?? "") === (saved?.[0] ?? "")) continue;
+  for (const { field, label, value, saved } of row.markings) {
+    if (value === (saved[0] ?? "")) continue;
     if (value && (row.state === "missing" || row.state === "unknown")) {
-      throw new Error(`${name} needs an observed cartridge status for a ${label}.`);
+      throw new Error(`${name} needs an observed cartridge status before saving ${label}.`);
     }
-    if (value && !value.trim()) throw new Error(`${name} needs a ${label} or a blank field.`);
+    if (value && !value.trim()) throw new Error(`Enter a value for ${label} on ${name} or leave it blank.`);
     changes[field] = value || null;
   }
   return changes;
