@@ -85,3 +85,11 @@ On 2026-12-31, working from `1738d14`, the [inventory regression](../../../backe
 In Chrome with a disposable collection and profile, opened contextual Help, tabbed from GBA game code to Software revision and saved the second copy at 1200 px. Reopened at 390 px in modernDark, checked both fields fit and cancelled an edit. The first copy still had no header. Explorer and Layout preview showed AXVE and revision 0.
 
 From backend, `python -m unittest discover -s tests` passed 143 tests with one Windows symlink skip. From frontend, `npm.cmd test` passed 192 tests. `npm.cmd run lint`, `npm.cmd run build`, `npm.cmd run generate:types` and `npm.cmd run check:types` passed. The existing build chunk warning remains.
+
+## GBA case stamps
+
+On 2026-12-31, working from `bfecd22`, the [inventory regression](../../../backend/tests/test_inventory.py) saved two stamps through JSON and multipart requests. One cartridge also had a header with software revision zero. The other had a photo. The test rejected a stamp on the box, invalid transcriptions and a changed retry. It verified omission, correction, clearing, restart, full restore and replay of both requests. The [editor regression](../../../frontend/tests/owned-copies.test.mjs) checked a failed save, retry and independent clearing.
+
+In Chrome with a disposable collection and profile, opened Help, entered `012-a B`, tabbed through the game code and revision and saved copy #2 at 1200 px. Reopened at 390 px in modernDark, checked all three fields fit and cancelled a stamp edit. Only copy #2 had a stamp. Explorer and Layout preview showed the stamp, AXVE and revision 0.
+
+From backend, `python -m unittest discover -s tests` passed 144 tests with one Windows symlink skip. From frontend, `npm.cmd test` passed 193 tests. `npm.cmd run lint`, `npm.cmd run build`, `npm.cmd run generate:types` and `npm.cmd run check:types` passed with the existing build chunk warning.

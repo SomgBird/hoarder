@@ -91,21 +91,29 @@ export function CopyInventory({ rows, gba, serviceEvents, testEvents, disabled, 
             }}>Remove extra</Button> : isRecordedObservation(row) && <Button type="button" onClick={(event: MouseEvent<HTMLButtonElement>) => {
               event.currentTarget.closest("fieldset")?.querySelector("select")?.focus();
               edit(row, {
-                recorded: false, state: "unknown", count: "", notes: "", gameCode: "", revision: "",
+                recorded: false, state: "unknown", count: "", notes: "", caseStamp: "", gameCode: "", revision: "",
               });
             }}>Clear observation</Button>}
           </div>
           {gba && row.part && ["cartridge", "game"].includes(row.part.kind.trim().toLowerCase()) &&
-            ((row.headers?.length ?? 0) > 1 ? <p>Multiple GBA headers recorded. See copy details for all readings.</p> :
-              <div className={styles.headerFields}>
-                <label>GBA game code
-                  <Input type="text" value={row.gameCode} onChange={(event) => edit(row, { gameCode: event.target.value })} />
-                </label>
-                <label>Software revision
-                  <Input type="text" inputMode="numeric" value={row.revision}
-                    onChange={(event) => edit(row, { revision: event.target.value })} />
-                </label>
-              </div>)}
+            <div className={styles.headerFields}>
+              {(row.stamps?.length ?? 0) > 1 ? <p>Multiple case stamps recorded. See copy details.</p> :
+                <label>Case stamp
+                  <Input type="text" maxLength={256} value={row.caseStamp}
+                    onChange={(event) => edit(row, { caseStamp: event.target.value })} />
+                </label>}
+              {(row.headers?.length ?? 0) > 1 ? <p>Multiple GBA headers recorded. See copy details for all readings.</p> :
+                <>
+                  <label>GBA game code
+                    <Input type="text" value={row.gameCode} onChange={(event) => edit(row, { gameCode: event.target.value })} />
+                  </label>
+                  <label>Software revision
+                    <Input type="text" inputMode="numeric" value={row.revision}
+                      onChange={(event) => edit(row, { revision: event.target.value })} />
+                  </label>
+                </>}
+            </div>}
+          {!!row.stamps?.length && <p>Removing this observation also removes its case stamps.</p>}
           {!!row.headers?.length && <p>Removing this observation also removes its GBA header history.</p>}
           {serviceEvents.some((event) => event.inventory_id === row.id) &&
             <p>Removing this observation and saving also removes its service history.</p>}

@@ -9,7 +9,7 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 - **Collector action** — Describe one [GBA edition](docs/specs/ALPHA_0_2.md#worked-example--game-boy-advance), compare loose and boxed copies with expected contents and record a compatible handheld.
 - **After reopening** — Explorer shows the edition, expected contents, distinct inventories and compatible model at their original addresses. Each copy keeps its physical grade, completeness, service history and dated tests. The edition’s wanted searches and check times survive restart and restore.
 - **Existing support** — [Item and copy routes](backend/app/routers/items.py), [Tracker](frontend/src/pages/Tracker/Tracker.tsx), [staged upgrades](backend/app/backup/upgrade.py) and [versioned archive validation](backend/app/backup/database.py). Existing games have a primary platform and format.
-- **First missing piece** — Copy Editor records GBA header codes and software revisions. Collectors still need a separate field for a physical case stamp on that cartridge.
+- **First missing piece** — Copy Editor records GBA headers and physical case stamps. Collectors still need to transcribe the PCB revision of an inspected cartridge.
 - **Proposed scope** — Follow the [schema 3 model](docs/specs/CATALOG_DATABASE.md#relational-model) and [example records](docs/specs/CATALOG_DATABASE.md#example-records). Prove the GBA case before adding the [remaining media forms](docs/specs/ALPHA_0_2.md#format-implementation-checklist), Shopping List or printing.
 
 ## Implementation slices
@@ -28,6 +28,7 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 12. Implemented [installed firmware](docs/releases/alpha-0.2/INVENTORY.md#installed-firmware) in Copy Editor, copy details, Explorer and Layout preview.
 13. Added [firmware review](docs/releases/alpha-0.2/INVENTORY.md#firmware-review) in Copy Editor and retained evidence in the read-only views.
 14. Implemented [GBA cartridge headers](docs/releases/alpha-0.2/INVENTORY.md#gba-cartridge-headers) in Copy Editor, copy details, Explorer and Layout preview.
+15. Added [physical case stamps](docs/releases/alpha-0.2/INVENTORY.md#gba-case-stamps) to GBA cartridge inventory lines and read-only views.
 
 ## Acceptance checks
 
@@ -48,7 +49,8 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 - [x] Save different installed firmware versions on two units of one model and reopen both after restart and restore.
 - [x] Review two conflicting firmware observations and reopen the chosen version with both sources preserved.
 - [x] Record a GBA header code and revision on one cartridge and reopen them after restart and restore without changing another copy.
-- [ ] Reopen a physical case stamp on one cartridge separately from its software revision after restart and full restore.
+- [x] Reopen a physical case stamp on one cartridge separately from its software revision after restart and full restore.
+- [ ] Record an observed PCB revision on one cartridge and reopen it alongside its stamp and header after restart and full restore.
 - [ ] Preserve old item and copy addresses, submissions, searches, links, layouts, media and unknowns across upgrade, interruption and all backup scopes.
 - [x] For inventory, exercise Save, Cancel, retry, keyboard, Help and both 1200 px and 390 px layouts. Record applicable automated checks.
 
@@ -64,9 +66,9 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 
 | Field | Checkpoint |
 | --- | --- |
-| Date, branch, revision | 2026-12-31 on `hoarder-alpha-0.2` at `1738d14`. GBA header code, generated types, tests and documentation are uncommitted. |
-| Outcome | Save a GBA game code and revision on one inventory line. Reopen both values after restart and full restore. |
-| Checks | See [GBA cartridge headers](docs/releases/alpha-0.2/INVENTORY.md#gba-cartridge-headers) for 143 backend passes with one Windows symlink skip, 192 frontend passes, lint, build, generated types and Chrome at 1200 and 390 px. |
-| Decision | Use the existing game_header profile on observed GBA parts of kind `cartridge` or `game`. Preserve distinct conflicting readings as read-only. |
+| Date, branch, revision | 2026-12-31 on `hoarder-alpha-0.2`. Local commit `bfecd22` contains the GBA header work. Case stamps, generated types, tests and documentation are uncommitted. |
+| Outcome | Record the case stamp on a GBA cartridge. Preserve the stamp independently of the header, serials and other copies. |
+| Checks | See [GBA case stamps](docs/releases/alpha-0.2/INVENTORY.md#gba-case-stamps) for 144 backend passes with one Windows symlink skip, 193 frontend passes, lint, build, generated types and Chrome at 1200 and 390 px. |
+| Decision | Store the stamp as text with scheme `stamp` and location `case`. Keep multiple existing readings visible and read-only. |
 | Open issues | Windows locked-file verification and alternate-theme review outside Tracker remain open for 0.2. Closing the restore tab can lose its pending token. See [navigation and manual create retry findings](docs/development/CODE_REVIEW.md#remaining-findings). |
-| Next action | Add a physical case stamp to the individual GBA cartridge in Copy Editor and Copies. Keep stamps separate from software revisions and serials. |
+| Next action | Add an observed PCB revision to the individual GBA cartridge using the `board_part` profile. Keep the expected board and software revision separate. |

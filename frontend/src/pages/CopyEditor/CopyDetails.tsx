@@ -1,6 +1,6 @@
 import { Controls3000, FileText, Wangimg130 } from "@react95/icons";
 import { FirmwareEvidence } from "@components/OwnedCopies/FirmwareEvidence";
-import { CopyPhotoList, GbaHeaders } from "@components/OwnedCopies/OwnedCopies";
+import { CopyPhotoList, CartridgeDetails } from "@components/OwnedCopies/OwnedCopies";
 import { describeCompleteness } from "@components/OwnedCopies/completeness";
 import { inventoryRows, stateLabels } from "@components/OwnedCopies/inventory";
 import type { CopyPhotoRead, ItemRead, OwnedCopyRead } from "@types";
@@ -36,7 +36,7 @@ export function CopyDetails({ item, copy, onOpenPhoto }: Props) {
             <span>{part?.label ?? line?.extra_label}{part?.optional && " · optional"}</span>
             <strong>{stateLabels[line?.state ?? "unknown"]}</strong>
             <span>{line?.quantity_seen ?? "—"}{part?.quantity != null && ` of ${part.quantity}`}</span>
-            <GbaHeaders line={line} />
+            <CartridgeDetails line={line} />
             {line?.notes && <div>{line.notes}</div>}
           </li>)}
         </ul>

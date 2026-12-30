@@ -53,11 +53,14 @@ export function CopyPhotoList({ copy, onOpen }: { copy: OwnedCopyRead; onOpen: (
   </ul>;
 }
 
-export function GbaHeaders({ line }: { line?: OwnedCopyRead["inventory"][number] }) {
-  return line?.gba_headers?.map(({ game_code, revision }) =>
-    <div key={JSON.stringify([game_code, revision])}>
-      GBA header{game_code != null && ` · Game code ${game_code}`}{revision != null && ` · Software revision ${revision}`}
-    </div>);
+export function CartridgeDetails({ line }: { line?: OwnedCopyRead["inventory"][number] }) {
+  return <>
+    {line?.case_stamps?.map((stamp, index) => <div key={index}>Case stamp {stamp}</div>)}
+    {line?.gba_headers?.map(({ game_code, revision }) =>
+      <div key={JSON.stringify([game_code, revision])}>
+        GBA header{game_code != null && ` · Game code ${game_code}`}{revision != null && ` · Software revision ${revision}`}
+      </div>)}
+  </>;
 }
 
 export function CopyInventoryList({ item, copy }: { item: ItemRead; copy: OwnedCopyRead }) {
@@ -68,7 +71,7 @@ export function CopyInventoryList({ item, copy }: { item: ItemRead; copy: OwnedC
       <strong>{part ? describePart(part) : line?.extra_label}</strong>
       {" — "}{stateLabels[line?.state ?? "unknown"]}
       {line?.quantity_seen != null && ` · seen ${line.quantity_seen}`}
-      <GbaHeaders line={line} />
+      <CartridgeDetails line={line} />
       {line?.notes && <div>{line.notes}</div>}
     </li>)}
   </ul>;

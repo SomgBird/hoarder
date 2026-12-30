@@ -37,6 +37,46 @@ class InventoryTests(unittest.TestCase):
         return client.post(COPIES + "/with-photos", data={"draft": json.dumps(draft)},
                            files={"files": ("front.png", self.photo, "image/png")})
 
+    def test_case_stamp_is_independent_of_header_and_other_cartridges(self):
+        header = {"game_code": "AXVE", "revision": 0}
+        line = observation(self.cart, "present")
+        draft = {"request_id": str(uuid4()), "inventory": [dict(line, case_stamp="012-a B", gba_header=header)]}
+        other = {"request_id": str(uuid4()), "descriptions": ["Front"],
+                 "inventory": [observation(self.cart, "present", case_stamp="12")]}
+        with open_collection(self.db) as client:
+            item(client, components=[self.cart, self.box],
+                 details={"type_name": "game", "game_platform_id": platform(client)})
+            client.post(COPIES, json=draft).raise_for_status()
+            saved = self.submit(client, other).json()
+            first, second = sorted(saved["owned_copies"], key=lambda copy: copy["id"])
+            self.assertEqual(first["inventory"][0]["case_stamps"], ["012-a B"])
+            self.assertEqual(first["inventory"][0]["gba_headers"], [header])
+            self.assertEqual(second["inventory"][0]["case_stamps"], ["12"])
+            self.assertEqual(second["inventory"][0]["gba_headers"], [])
+            address = COPIES + "/" + str(first["id"])
+            for value in [" ", "A\nB", "a" * 257, 12]:
+                invalid = dict(line, case_stamp=value)
+                self.assertEqual(client.put(address, json={"inventory": [invalid]}).status_code, 422)
+            box = observation(self.box, "present", case_stamp="99")
+            self.assertEqual(client.put(address, json={"inventory": [line, box]}).status_code, 422)
+            changed = dict(draft, inventory=[dict(line, case_stamp="99", gba_header=header)])
+            self.assertEqual(client.post(COPIES, json=changed).status_code, 409)
+        with open_collection(self.db) as client:
+            self.assertEqual(client.get("/items/1").json(), saved)
+            backup = export(client, "full")
+            for fields, expected in [({"notes": "Seen"}, ["012-a B"]), ({"case_stamp": "12"}, ["12"]),
+                                     ({"case_stamp": None}, [])]:
+                result = client.put(address, json={"inventory": [dict(line, **fields)]})
+                result.raise_for_status()
+                updated, untouched = sorted(result.json()["owned_copies"], key=lambda copy: copy["id"])
+                self.assertEqual(updated["inventory"][0]["case_stamps"], expected)
+                self.assertEqual(updated["inventory"][0]["gba_headers"], [header])
+                self.assertEqual(untouched, second)
+            apply(client, upload(client, backup).json()).raise_for_status()
+        with open_collection(self.db) as client:
+            self.assertEqual(client.post(COPIES, json=draft).json(), saved)
+            self.assertEqual(self.submit(client, other).json(), saved)
+
     def test_header_stays_on_one_cartridge_after_retry_restart_and_restore(self):
         header = {"game_code": "AXVE", "revision": 0}
         line = observation(self.cart, "present", gba_header=header)

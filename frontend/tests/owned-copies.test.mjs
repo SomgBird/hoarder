@@ -469,6 +469,34 @@ test("a short count requires Partial and unobserved parts stay unchecked across 
   assert.equal(lines[2].querySelector("strong").textContent, "Unchecked");
 });
 
+test("case stamps keep leading zeros, survive failed saves and clear independently of headers", async (t) => {
+  item.details = { type_name: "game", game_platform: { name: "Game Boy Advance" } };
+  item.components = [{ id: "cart", kind: "cartridge", label: "Cartridge" }, { id: "box", kind: "box", label: "Box" }];
+  const line = { id: "seen", component_id: "cart", state: "present", gba_headers: [{ revision: 0 }] };
+  const saved = { ...first, inventory: [{ ...line, case_stamps: ["012-a B"] }] };
+  const save = t.mock.method(itemService, "updateCopy", async () => ({ ...item, owned_copies: [saved] }));
+  save.mock.mockImplementationOnce(async () => { throw new Error("Save failed"); });
+  await render([{ ...first, inventory: [line] }]);
+  await click("Edit copy");
+  await click("Inventory");
+  assert.doesNotMatch(inventoryGroups()[1].textContent, /Case stamp/);
+  await change("Case stamp", "012-a B");
+  await click("Save copy");
+  assert.equal(field("Case stamp").value, "012-a B");
+  await click("Save copy");
+  for (const call of save.mock.calls) {
+    const [part] = call.arguments[2].inventory;
+    assert.equal(part.case_stamp, "012-a B");
+    assert.ok(!("gba_header" in part));
+  }
+  assert.match(details().textContent, /Case stamp 012-a B.*Software revision 0/);
+  await click("Edit copy");
+  await click("Inventory");
+  await change("Case stamp", "");
+  await click("Save copy");
+  assert.equal(save.mock.calls[2].arguments[2].inventory[0].case_stamp, null);
+});
+
 test("GBA headers validate bytes, keep revision zero and omit unchanged readings", async (t) => {
   item.details = { type_name: "game", game_platform: { name: "Game Boy Advance" } };
   item.components = [{ id: "cart", kind: "cartridge", label: "Cartridge" }, { id: "box", kind: "packaging", label: "Box" }];

@@ -11,6 +11,8 @@ export interface DraftLine {
   count: string;
   notes: string;
   recorded: boolean;
+  stamps?: string[];
+  caseStamp?: string;
   headers?: Observation["gba_headers"];
   gameCode?: string;
   revision?: string;
@@ -21,6 +23,8 @@ export function startInventory(parts: ItemRead["components"], observations: Obse
     part, id: line?.id ?? crypto.randomUUID(), state: line?.state ?? "unknown",
     label: line?.extra_label ?? "", count: String(line?.quantity_seen ?? ""),
     notes: line?.notes ?? "", recorded: !!line,
+    stamps: line?.case_stamps ?? [],
+    caseStamp: line?.case_stamps?.[0] ?? "",
     headers: line?.gba_headers ?? [],
     gameCode: line?.gba_headers?.[0]?.game_code ?? "",
     revision: String(line?.gba_headers?.[0]?.revision ?? ""),
@@ -32,12 +36,22 @@ export function inventoryChanged(rows: DraftLine[], initial: DraftLine[]) {
     const saved = initial[index];
     return row.id !== saved.id || row.recorded !== saved.recorded || row.state !== saved.state
       || row.count !== saved.count || row.label !== saved.label || row.notes !== saved.notes
-      || row.gameCode !== saved.gameCode || row.revision !== saved.revision;
+      || row.caseStamp !== saved.caseStamp || row.gameCode !== saved.gameCode || row.revision !== saved.revision;
   });
 }
 
 export function isRecordedObservation(row: DraftLine) {
-  return row.recorded || !!row.gameCode || !!row.revision || row.state !== "unknown" || row.notes !== "";
+  return row.recorded || !!row.caseStamp || !!row.gameCode || !!row.revision || row.state !== "unknown" || row.notes !== "";
+}
+
+function stampChange(row: DraftLine, name: string) {
+  const stamp = row.caseStamp ?? "";
+  if (stamp === (row.stamps?.[0] ?? "")) return {};
+  if (stamp && (row.state === "missing" || row.state === "unknown")) {
+    throw new Error(`${name} needs an observed cartridge status for a case stamp.`);
+  }
+  if (stamp && !stamp.trim()) throw new Error(`${name} needs a case stamp or a blank field.`);
+  return { case_stamp: stamp || null };
 }
 
 function headerChange(row: DraftLine, name: string) {
@@ -75,6 +89,7 @@ export function buildInventory(rows: DraftLine[]) {
       throw new Error(`${name} — choose Partial for a short count.`);
     }
     return {
+      ...stampChange(row, name),
       ...headerChange(row, name),
       id: row.id, component_id: row.part?.id ?? null, extra_label: row.part ? null : row.label,
       state: row.state, quantity_seen: quantity, notes: row.notes || null,

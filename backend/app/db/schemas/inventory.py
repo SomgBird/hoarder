@@ -51,7 +51,9 @@ class InventoryLine(_Strict):
 
 class InventoryWrite(InventoryLine):
     gba_header: GbaHeader | None = None
+    case_stamp: Annotated[str, Field(max_length=256, pattern=r"^[^\r\n\x00]*[^\s\x00][^\r\n\x00]*$")] | None = None
 
 
 class InventoryRead(InventoryLine, _Read):
+    case_stamps: list[str] = Field(default_factory=list)
     gba_headers: list[GbaHeader] = Field(default_factory=list)

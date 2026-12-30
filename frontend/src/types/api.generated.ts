@@ -1570,6 +1570,8 @@ export interface components {
         };
         /** InventoryRead */
         InventoryRead: {
+            /** Case Stamps */
+            case_stamps: string[];
             /** Component Id */
             component_id: string | null;
             /** Extra Label */
@@ -1595,6 +1597,8 @@ export interface components {
         };
         /** InventoryWrite */
         InventoryWrite: {
+            /** Case Stamp */
+            case_stamp?: string | null;
             /** Component Id */
             component_id?: string | null;
             /** Extra Label */

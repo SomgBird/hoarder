@@ -161,6 +161,8 @@ The subject column describes applicable media. Apply the [field ownership rules]
 
 **Implemented GBA observations** — On a game with primary platform Game Boy Advance or GBA, record a header on a present, partial or substituted expected part of kind `cartridge` or `game`. An inventory write can omit `gba_header` to preserve the reading, send null to retire it or replace it with a game code, revision or both. Reads return distinct accepted pairs in `gba_headers`. Multiple readings stay visible and block replacement pending review. The existing detail and source tables retain superseded observations while the inventory line exists.
 
+**Implemented GBA case stamps** — The same cartridge lines accept a separate `case_stamp` transcription of up to 256 characters on one line. Preserve leading zeros, case, punctuation and spaces. Omission preserves the value and null clears it. Use a `catalog_identifier` with scheme `stamp`, location `case` and an inspection source. Reads return `case_stamps`. Multiple existing stamps on one line remain read-only. Other locations, header observations and hardware serials are independent.
+
 **Concrete validation example** — For a GBA header report, allow an internal title of up to 12 bytes, an exact four-byte game code, a two-byte maker code and integer revision and complement values from 0 through 255. Omit unavailable values. Do not pad a transcription to make it pass. Preserve an unreadable or nonstandard marking in the source note. A failed reported check is a valid observation. A reader’s file size goes in `file_report`. The clock and save chips belong in separate `board_part` rows. The [byte map](ALPHA_0_2.md#worked-example--game-boy-advance) explains why.
 
 ### Example records
