@@ -48,11 +48,25 @@ EXPECTED_DISC_PROFILES = {"disc": ExpectedDiscMedia, "game_build": ExpectedDiscB
 DIGITAL_RELEASE_SOURCE = "page_editor_digital_release"
 DIGITAL_RELEASE_ID_SCHEMES = {"product_id": "store_product", "package_id": "store_package"}
 DigitalReleaseType = Literal["base_game", "dlc", "bundle"]
+PublishedByteCount = Annotated[int, Field(ge=0, le=2**53 - 1)]
 
 
 class DigitalReleaseDetails(DetailFields):
     provider: PrintedMarking | None = None
     release_type: DigitalReleaseType | None = None
+    version: PrintedMarking | None = None
+    build: PrintedMarking | None = None
+    os: PrintedMarking | None = None
+    architecture: PrintedMarking | None = None
+    download_size: PrintedMarking | None = None
+    access_model: PrintedMarking | None = None
+    delivery: PrintedMarking | None = None
+    container: PrintedMarking | None = None
+    file_bytes: PublishedByteCount | None = None
+    runtime: PrintedMarking | None = None
+    requirements: PrintedMarking | None = None
+    network: PrintedMarking | None = None
+    offline: PrintedMarking | None = None
 
 
 class DigitalRelease(DigitalReleaseDetails):
@@ -128,7 +142,8 @@ PROFILES = {
                      bitrate=Positive, duration_seconds=Count, commentary=bool, captions=bool, forced=bool,
                      descriptive=bool, default=bool),
     "digital": profile("Digital", "provider delivery access_model version build os architecture runtime requirements "
-                       "offline network container", release_type=DigitalReleaseType, file_bytes=Count),
+                       "offline network container", release_type=DigitalReleaseType,
+                       download_size=PrintedMarking, file_bytes=Count),
     "machine": profile("Machine", "cpu gpu drive medium display inputs outputs radio connector power firmware "
                        "installed_firmware features accessories", ram_bytes=Count, storage_bytes=Count),
     "inspection": profile("Inspection", "manufacture_country assembly_date seal appearance inscriptions markings "

@@ -248,3 +248,35 @@ From `backend/`, `python -m unittest discover -s tests` passed 159 tests with on
 The [form regression](../../../frontend/tests/edition.test.mjs) checks omission on create and explicit clearing on edit. The [routed Page Editor regression](../../../frontend/tests/editor-controls.test.mjs) checks the four selector choices, saved labels in Layout preview and Explorer, Cancel without writes and a retry that sends only the classification. The interactive browser host was unavailable. The live keyboard, Help, desktop and narrow layout checks remain open.
 
 From `backend/`, `python -m unittest discover -s tests` passed 160 tests with one Windows symlink skip. From `frontend/`, `npm.cmd test` passed 206 tests. Lint, build, API type generation and the API type check passed. Vite reported its bundle size warning. Local documentation links and `git diff --check` passed.
+
+## Advertised digital version and build
+
+2026-12-31 on `hoarder-alpha-0.2` at `bc5ba9e` with local changes. In Chrome at 1200 px, opened Edition for a disposable digital game with a storefront, classification and public product ID. Used the keyboard to enter “v1.02 RC-1” and “00042/Linux”, opened contextual Help, and saved. Explorer Info and Layout preview showed both fields. In Modern Dark at 390 px, both inputs fit the window and Cancel discarded changes. Exported a full backup, cleared the values, and restored the archive. Reopened both saved values in Explorer and Layout preview after restarting the backend and browser.
+
+The [API regression](../../../backend/tests/test_editions.py) checks existing records with both fields unknown, create with a build alone, input validation, partial clearing, retry, restart and full restore. The [form regression](../../../frontend/tests/edition.test.mjs) checks literal spelling and independent clears. The [routed editor regression](../../../frontend/tests/editor-controls.test.mjs) checks the saved fields in Layout preview and Explorer, Cancel, and a retry that sends only the changed build.
+
+From `backend/`, `../.venv/bin/python -m unittest discover -s tests` ran 162 tests with one skip and no failures. The final version of the advertised version and build regression also passed on its own. From `frontend/`, all 207 tests passed. Lint, build, API type generation and the API type check passed. Vite reported the existing bundle size warning. Local documentation links and `git diff --check` passed.
+
+## Advertised digital operating system and architecture
+
+2026-12-31 on `hoarder-alpha-0.2` at `bc5ba9e` with local changes. In Chrome at 1200 px, opened a disposable edition with an existing version and build. Entered “Windows 11 / Ubuntu 24.04” and “x86-64 / ARM64” using the keyboard, opened contextual Help, and saved. Explorer Info and Layout preview showed both fields. At 390 px in Modern Dark, both inputs fit the window and Cancel discarded edits. Exported a full backup, cleared both fields and restored the archive. Explorer and Layout preview showed both saved values after backend and browser restart.
+
+The [API regression](../../../backend/tests/test_editions.py) covers earlier editions, create with architecture alone, independent clears, invalid input, retry, restart and full restore with the original version and build. The [form regression](../../../frontend/tests/edition.test.mjs) checks the create payload and partial clears. The [routed editor regression](../../../frontend/tests/editor-controls.test.mjs) checks the saved fields in both views, Cancel, and a failed save followed by a retry.
+
+From `backend/`, `../.venv/bin/python -m unittest discover -s tests` ran 163 tests with one skip and no failures. From `frontend/`, all 208 tests passed. Lint, build, API type generation and the API type check passed. Vite reported the existing bundle size warning. Local documentation links and `git diff --check` passed.
+
+## Advertised digital download size
+
+2026-12-31 on `hoarder-alpha-0.2` at `bc5ba9e` with local changes. In Chrome at 1200 px, used the keyboard to enter “Up to 3.5 GB” on a disposable digital edition, opened contextual Help, and saved. Explorer Info and Layout preview showed the published wording. At 390 px in Modern Dark, the input fit and Cancel discarded the draft. Exported a full backup, cleared the size and restored the archive. Both views showed the original size after restarting the backend and browser.
+
+The [API regression](../../../backend/tests/test_editions.py) checks earlier editions with size unknown, create with size alone, invalid input, independent clearing, retry, restart and full restore. The [form regression](../../../frontend/tests/edition.test.mjs) checks the create payload and partial clear. The [routed editor regression](../../../frontend/tests/editor-controls.test.mjs) checks both read-only views, Cancel, and a failed save followed by a retry that clears only the size.
+
+From `backend/`, `../.venv/bin/python -m unittest discover -s tests` ran 164 tests with one skip and no failures. From `frontend/`, all 210 tests passed. Lint, build, API type generation and the API type check passed. Vite reported the existing bundle size warning. Local documentation links and `git diff --check` passed.
+
+## Digital release access, distribution and requirements
+
+2026-12-31 on `hoarder-alpha-0.2` at `bc5ba9e` with local changes. At 1200 px in Chrome, edited a disposable edition’s storefront, public IDs and release type, and saved the access offer, delivery method, package format, exact byte count, launcher, system requirements, network requirements and offline support. Tabbed into the access field and opened contextual Help. Explorer Info and Layout preview showed the complete edition alongside the existing version, build, OS, architecture and advertised size. At 390 px in Modern Dark, all eight new inputs fit and Cancel discarded edits. Exported a full backup, cleared the entire digital release, restored it and reopened both views after a backend and browser restart.
+
+The [API regression](../../../backend/tests/test_editions.py) covers earlier editions, create with zero package bytes, partial clears, invalid sizes and text, retries, restart and full restore. The public offer preserves the ownership flag and copy list. The [form regression](../../../frontend/tests/edition.test.mjs) covers exact byte count parsing and omission. The [routed editor regression](../../../frontend/tests/editor-controls.test.mjs) covers both read-only views, Cancel, invalid input without a write, and retries that send only the changed package size and offline support.
+
+From `backend/`, `../.venv/bin/python -m unittest discover -s tests` ran 165 tests with one skip and no failures. The focused edition suite also passed all 15 tests. From `frontend/`, all 212 tests passed. Lint, build, API type generation and the API type check passed. Vite reported the existing bundle size warning. Local documentation links and `git diff --check` passed.

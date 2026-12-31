@@ -1238,6 +1238,26 @@ export interface components {
         };
         /** DigitalRelease */
         DigitalRelease: {
+            /** Access Model */
+            access_model?: string | null;
+            /** Architecture */
+            architecture?: string | null;
+            /** Build */
+            build?: string | null;
+            /** Container */
+            container?: string | null;
+            /** Delivery */
+            delivery?: string | null;
+            /** Download Size */
+            download_size?: string | null;
+            /** File Bytes */
+            file_bytes?: number | null;
+            /** Network */
+            network?: string | null;
+            /** Offline */
+            offline?: string | null;
+            /** Os */
+            os?: string | null;
             /** Package Id */
             package_id?: string | null;
             /** Product Id */
@@ -1246,6 +1266,12 @@ export interface components {
             provider?: string | null;
             /** Release Type */
             release_type?: ("base_game" | "dlc" | "bundle") | null;
+            /** Requirements */
+            requirements?: string | null;
+            /** Runtime */
+            runtime?: string | null;
+            /** Version */
+            version?: string | null;
         };
         /** Download */
         Download: {

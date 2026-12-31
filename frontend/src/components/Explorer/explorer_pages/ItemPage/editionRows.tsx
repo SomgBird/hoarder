@@ -1,5 +1,7 @@
 import type { ItemRead } from "@types";
-import { digitalReleaseTypeLabel, digitalReleaseTypes } from "@config/digitalRelease";
+import {
+  digitalReleaseFields, digitalReleaseTypeLabel, digitalReleaseTypes, publishedPackageSizeLabel,
+} from "@config/digitalRelease";
 import type { Row } from "./rows";
 import styles from "./ItemView.module.css";
 
@@ -22,13 +24,13 @@ export function editionRows({ edition, components, digital_release: digitalRelea
   if (digitalRelease) {
     const releaseType = digitalReleaseTypes.find(([type]) => type === digitalRelease.release_type);
     if (releaseType) rows.push({ label: digitalReleaseTypeLabel, value: releaseType[1] });
-    const fields = [
-      ["Storefront", digitalRelease.provider],
-      ["Public product ID", digitalRelease.product_id],
-      ["Public package ID", digitalRelease.package_id],
-    ] as const;
-    for (const [label, value] of fields) {
+    for (const [key, label] of digitalReleaseFields) {
+      const value = digitalRelease[key];
       if (value) rows.push({ label, value: <span className={styles.printedCode}>{value}</span> });
+    }
+    const packageBytes = digitalRelease.file_bytes;
+    if (packageBytes != null) {
+      rows.push({ label: publishedPackageSizeLabel, value: `${packageBytes.toLocaleString()} bytes` });
     }
   }
   if (components?.length) {

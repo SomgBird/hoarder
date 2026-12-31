@@ -976,32 +976,121 @@ test("Page Editor exposes digital release fields and keeps them through a failed
   storedItem.format = { id: 4, name: "Digital" };
   storedItem.digital_release = {
     provider: "Harbor Store", product_id: "00017-a", package_id: "org.harbor.Game_02",
+    version: "v1.02 RC-1", build: "00042/Linux",
+    os: "Windows 11 / Ubuntu 24.04", architecture: "x86-64 / ARM64",
   };
 
   await render(routed("/page-editor?itemId=42"));
   assert.ok(container.querySelector('a[href="/help?topic=edit-item&window=1"]'));
   await click(tab("Layout"));
   assert.match(container.textContent, /Storefront:Harbor Store.*Public product ID:00017-a.*Public package ID:org\.harbor\.Game_02/s);
+  assert.match(container.textContent, /Advertised version:v1\.02 RC-1.*Advertised build:00042\/Linux/s);
+  assert.match(container.textContent, /Advertised operating system:Windows 11 \/ Ubuntu 24\.04.*Advertised architecture:x86-64 \/ ARM64/s);
   await click(tab("Edition"));
   const field = (name) => section("Digital release").querySelector(`input[aria-label="${name}"]`);
   assert.equal(field("Storefront").value, "Harbor Store");
   assert.equal(field("Public product ID").value, "00017-a");
-  await type(field("Public package ID"), "Discard this");
+  assert.equal(field("Advertised version").value, "v1.02 RC-1");
+  assert.equal(field("Advertised operating system").value, "Windows 11 / Ubuntu 24.04");
+  await type(field("Advertised architecture"), "Discard this too");
+  await type(field("Advertised build"), "Discard this");
   await click(button("Cancel"));
   assert.equal(calls.some((call) => call.method !== "GET"), false);
-  assert.match(container.textContent, /Public package ID:org\.harbor\.Game_02/);
+  assert.match(container.textContent, /Advertised build:00042\/Linux/);
+  assert.match(container.textContent, /Advertised architecture:x86-64 \/ ARM64/);
   await click(editButton());
   await click(tab("Edition"));
-  assert.equal(field("Public package ID").value, "org.harbor.Game_02");
-  await type(field("Public package ID"), "00020/Windows");
+  assert.equal(field("Advertised build").value, "00042/Linux");
+  await type(field("Advertised build"), "00043/Windows");
+  await type(field("Advertised architecture"), "ARM64");
   failUpdate = true;
   await click(button("Save"));
   assert.match(container.querySelector('[role="alert"]').textContent, /Update failed/);
-  assert.equal(field("Public package ID").value, "00020/Windows");
+  assert.equal(field("Advertised build").value, "00043/Windows");
+  assert.equal(field("Advertised architecture").value, "ARM64");
   failUpdate = false;
   await click(button("Save"));
   const updates = calls.filter((call) => call.method === "PATCH").map((call) => JSON.parse(call.body));
-  const expected = { digital_release: { package_id: "00020/Windows" } };
+  const expected = { digital_release: { build: "00043/Windows", architecture: "ARM64" } };
+  assert.deepEqual(updates, [expected, expected]);
+});
+
+test("advertised download size appears in both item views and retries an independent clear", async () => {
+  storedItem.item_type = { id: 2, name: "game" };
+  storedItem.details = { type_name: "game" };
+  storedItem.digital_release = { provider: "Harbor Store", download_size: "Up to 3.5 GB" };
+
+  await render(routed("/page-editor?itemId=42"));
+  await click(tab("Layout"));
+  assert.match(container.textContent, /Advertised download size:Up to 3\.5 GB/);
+  await click(tab("Edition"));
+  const sizeInput = () => section("Digital release").querySelector('input[aria-label="Advertised download size"]');
+  assert.equal(sizeInput().value, "Up to 3.5 GB");
+  await type(sizeInput(), "850 MiB");
+  await click(button("Cancel"));
+  assert.equal(calls.some((call) => call.method !== "GET"), false);
+  assert.match(container.textContent, /Advertised download size:Up to 3\.5 GB/);
+  await click(editButton());
+  await click(tab("Edition"));
+  assert.equal(sizeInput().value, "Up to 3.5 GB");
+
+  await type(sizeInput(), "");
+  failUpdate = true;
+  await click(button("Save"));
+  assert.match(container.querySelector('[role="alert"]').textContent, /Update failed/);
+  assert.equal(sizeInput().value, "");
+  failUpdate = false;
+  await click(button("Save"));
+  const updates = calls.filter((call) => call.method === "PATCH").map((call) => JSON.parse(call.body));
+  const expected = { digital_release: { download_size: null } };
+  assert.deepEqual(updates, [expected, expected]);
+});
+
+test("digital distribution details appear in both item views and retry only the edited fields", async () => {
+  storedItem.item_type = { id: 2, name: "game" };
+  storedItem.details = { type_name: "game" };
+  storedItem.digital_release = {
+    access_model: "Subscription or purchase", delivery: "Launcher download", container: "ZIP", file_bytes: 0,
+    runtime: "Harbor Launcher 2", requirements: "8 GB RAM", network: "First launch", offline: "Single-player",
+  };
+  const savedRows = [
+    "Advertised access model:Subscription or purchase", "Delivery method:Launcher download",
+    "Package format:ZIP", "Published package size:0 bytes", "Required runtime:Harbor Launcher 2",
+    "System requirements:8 GB RAM", "Network requirements:First launch", "Offline support:Single-player",
+  ];
+  const checkSavedRows = () => {
+    for (const row of savedRows) assert.ok(container.textContent.includes(row), row);
+  };
+
+  await render(routed("/page-editor?itemId=42"));
+  await click(tab("Layout"));
+  checkSavedRows();
+  await click(tab("Edition"));
+  const bytes = () => section("Digital release").querySelector('input[inputmode="numeric"]');
+  const offline = () => section("Digital release").querySelector('input[aria-label="Offline support"]');
+  assert.equal(bytes().value, "0");
+  await type(offline(), "Discard this");
+  await click(button("Cancel"));
+  assert.equal(calls.some((call) => call.method !== "GET"), false);
+  checkSavedRows();
+  await click(editButton());
+  await click(tab("Edition"));
+
+  await type(bytes(), "3.5 GB");
+  await click(button("Save"));
+  assert.match(container.querySelector('[role="alert"]').textContent, /whole number of bytes/);
+  assert.equal(calls.some((call) => call.method !== "GET"), false);
+  await type(bytes(), "3480260321");
+  await type(offline(), "");
+  failUpdate = true;
+  await click(button("Save"));
+  assert.match(container.querySelector('[role="alert"]').textContent, /Update failed/);
+  assert.equal(bytes().value, "3480260321");
+  assert.equal(offline().value, "");
+  failUpdate = false;
+  await click(button("Save"));
+  const updates = calls.filter((call) => call.method === "PATCH").map((call) => JSON.parse(call.body));
+  const expected = { digital_release: { file_bytes: 3480260321, offline: null } };
   assert.deepEqual(updates, [expected, expected]);
 });
 

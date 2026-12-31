@@ -104,7 +104,19 @@ Enter the **Storefront**, **Public product ID** and **Public package ID** in the
 
 Choose **Base game**, **DLC** or **Bundle** under **Release type**. Select **Unknown** to clear the classification. Editions saved before this field was introduced reopen as Unknown.
 
-The item API accepts optional `digital_release` with `provider`, `product_id` and `package_id` as single-line strings up to 256 characters. Leading zeros, punctuation and case are preserved. The optional `release_type` accepts `base_game`, `dlc` or `bundle`. Omit a field to preserve its value, send null for a field to clear it or send `digital_release: null` to clear the whole record. The storefront and release type use the existing schema 5 `digital` detail profile at edition scope. The public IDs use edition-scoped `catalog_identifier` rows with schemes `store_product` and `store_package`. Staged backup validation checks the Page Editor's manual records for valid owners, values and duplicate fields. Identical public IDs on different items are allowed.
+Use **Advertised version** and **Advertised build** for the publisher’s version label and build identifier. Each field is optional and can be cleared independently. Earlier records reopen with both unknown. Observed installations belong with copy evidence.
+
+Use **Advertised operating system** and **Advertised architecture** to record published compatibility for the edition. Either field can list several targets, such as “Windows 11 / Ubuntu 24.04” or “x86-64 / ARM64”. Leave either field blank if unknown. Explorer Info and Layout preview show the saved wording.
+
+Use **Advertised download size** for the size stated by the store or publisher. Include the published unit and any qualifier, as in “Up to 3.5 GB”. Explorer Info and Layout preview show the saved text. Leave the field blank if unknown. Exact file byte counts and installed storage are separate facts.
+
+Use **Advertised access model** for the public offer, such as “One-time purchase or included with a subscription”. Use **Delivery method** for how the title is supplied and **Package format** for the file or installer type. **Published package size (bytes)** stores an exact count when the distributor supplies one. A count of zero is distinct from unknown. The collector’s acquired license, expiry and redemption belong with copy evidence.
+
+Use **Required runtime**, **System requirements**, **Network requirements** and **Offline support** to preserve the publisher’s conditions, including qualifications such as “Single-player after activation”. Verified offline behavior belongs with the particular copy or installation.
+
+The item API accepts optional `digital_release`. The text fields `provider`, `product_id`, `package_id`, `version`, `build`, `os`, `architecture`, `download_size`, `access_model`, `delivery`, `container`, `runtime`, `requirements`, `network` and `offline` accept single-line strings up to 256 characters. Leading zeros, punctuation and case are preserved. The optional `release_type` accepts `base_game`, `dlc` or `bundle`. Optional `file_bytes` accepts a whole number from 0 through 9,007,199,254,740,991 so the browser can represent the exact count. Omit a field to preserve its value, send null for a field to clear it or send `digital_release: null` to clear the whole record.
+
+Edition details use the existing schema 5 `digital` detail profile. Earlier records reopen with previously absent facts unknown. The public IDs use edition-scoped `catalog_identifier` rows with schemes `store_product` and `store_package`. Staged backup validation checks the Page Editor's manual records for valid owners, values and duplicate fields. Identical public IDs on different items are allowed.
 
 ### Inventory row photos
 
@@ -174,7 +186,7 @@ The following are proposed revision 1 field groups. Each row can repeat for dist
 | `disc` | Disc or side, including a specific copy | Family, diameter, layer count, side, index/count, role, volume ID, region scheme, capacity, revision, track layout, CAV/CLV. Ring identifiers can repeat by layer. |
 | `video` | Film, program, tape or side | Cut, censorship, standard, cassette, speed, aspect, anamorphic, resolution, frame rate numerator/denominator, codec, bit depth, gamut and HDR. Positive denominator. |
 | `track` | Program, audiobook or component | Position, type, language/code as given, codec, channels, sample rate, bitrate, duration, commentary, captions, forced, descriptive and default flags. Distinguish subtitle and audio languages. |
-| `digital` | Edition, component or copy | Provider, game edition release type, delivery mode, access model, version, build, OS, architecture, runtime, minimum requirements, offline/network conditions, file/container and bytes. Use identifiers for app, product and package IDs. |
+| `digital` | Edition, component or copy | Provider, game edition release type, delivery mode, access model, version, build, OS, architecture, runtime, minimum requirements, offline/network conditions, advertised download size, file/container and exact bytes. Use identifiers for app, product and package IDs. |
 | `machine` | Hardware item or unit | CPU/GPU, RAM/storage, drive, accepted medium, display, inputs, outputs, radio, connector, power markings, firmware, supported features and accessories. Distinguish advertised from observed. |
 | `inspection` | Copy or its component | Manufacture country as marked, assembly date, seal, appearance, inscriptions, markings, damage, missing/replaced parts, print/assembly/paint state, observed date and comments. Keep the original condition and notes. |
 | `acquisition` | Copy | Date, origin, amount, currency, scale, storage location. Allow a location even when purchase details are unknown. Exclude payment details. |

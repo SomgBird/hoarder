@@ -139,7 +139,12 @@ For each format, check the edition line once the collector can save the details 
 - [x] **Optical Disc** — Record [required accessories](CATALOG_DATABASE.md#expected-disc-details) for each expected disc. Keep a confirmed “None” distinct from unknown.
 - [x] **Digital game** — Record the [storefront and public product and package IDs](CATALOG_DATABASE.md#digital-game-release).
 - [x] **Digital game** — Classify the edition as a base game, DLC or bundle. Preserve Unknown for unclassified editions.
-- [ ] **Digital game** — Record version, build, OS, architecture, size and access model.
+- [x] **Digital game** — Record the [advertised version and build](CATALOG_DATABASE.md#digital-game-release) independently.
+- [x] **Digital game** — Record the [advertised operating system and architecture](CATALOG_DATABASE.md#digital-game-release) independently.
+- [x] **Digital game** — Record the [advertised download size](CATALOG_DATABASE.md#digital-game-release) with its published unit.
+- [x] **Digital game** — Record the [advertised access model, delivery method, package format and published byte count](CATALOG_DATABASE.md#digital-game-release).
+- [x] **Digital game** — Record the [advertised runtime, system requirements, network requirements and offline support](CATALOG_DATABASE.md#digital-game-release).
+- [ ] **Digital copy evidence** — Record a particular copy’s acquired entitlement, expiry, installed build and verified offline behavior.
 - [ ] **Copy evidence** — Reopen stamps, board and chip markings, battery service, disc pressing, installed builds, reader reports and test results.
 - [x] Verify the [GBA example](#worked-example--game-boy-advance) with a loose copy, boxed copy and compatible handheld after restart and full restore.
 - [ ] Verify all 90 named combinations, custom pairs and unset values. Preserve observations when the selection changes.

@@ -2,11 +2,13 @@ import { CatalogLabel } from "@components/CatalogLabel/CatalogLabel";
 import { Button, Checkbox, Input } from "@react95/core";
 import { useId, useRef, useState } from "react";
 import { SelectField } from "@components/SelectField/SelectField";
-import { digitalReleaseTypeLabel, digitalReleaseTypes } from "@config/digitalRelease";
+import {
+  digitalReleaseFields, digitalReleaseTypeLabel, digitalReleaseTypes, publishedPackageSizeLabel,
+} from "@config/digitalRelease";
 import type { ItemRead } from "@types";
 import { Box } from "./FormControls";
 import {
-  digitalReleaseFields, editionFields, expectedDiscFields, movePart, releasePrecision, type EditionDraft, type PartDraft,
+  editionFields, expectedDiscFields, movePart, releasePrecision, type EditionDraft, type PartDraft,
 } from "./editionForm";
 import styles from "./PageEditorWorkspace.module.css";
 
@@ -108,6 +110,11 @@ export function EditionEditor({ value, onChange, item, isGame }: Props) {
           <Input id={prefix + key} aria-label={label} value={digitalRelease[key] ?? ""} maxLength={256}
             onChange={(event) => onChange({ ...value, digitalRelease: { ...digitalRelease, [key]: event.target.value } })} />
         </div>)}
+        <div className={styles.field}>
+          <CatalogLabel label={`${publishedPackageSizeLabel} (bytes)`} htmlFor={prefix + "file_bytes"} />
+          <Input id={prefix + "file_bytes"} inputMode="numeric" value={digitalRelease.file_bytes}
+            onChange={(event) => onChange({ ...value, digitalRelease: { ...digitalRelease, file_bytes: event.target.value } })} />
+        </div>
       </div>
     </Box>}
     <Box title="Expected contents">

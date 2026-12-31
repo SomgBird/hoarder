@@ -6,11 +6,11 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 
 - **Status** — In progress. [Tracker and schema 2](docs/releases/alpha-0.2/TRACKER.md) are implemented on this branch. The [release](ROADMAP.md#alpha-02--wanted-tracking-catalog-upgrade-shopping-and-barcode-printing) remains in progress.
 - **Owner requirements** — Include [editor and read-only Explorer item page updates](ROADMAP.md#catalog-upgrade) in the Alpha 0.2 database upgrade. Cover media and platform combinations, including Game Boy Advance cartridges and consoles. Keep wanted tracking ahead of scanning. Shopping and barcode printing stay in 0.2.
-- **Collector action** — Describe one [GBA edition](docs/specs/ALPHA_0_2.md#worked-example--game-boy-advance), compare loose and boxed copies with expected contents and record a compatible handheld.
-- **After reopening** — Explorer shows the edition, expected contents, distinct inventories and compatible model at their original addresses. Each copy keeps its physical grade, completeness, service history and dated tests. The edition’s wanted searches and check times survive restart and restore.
-- **Existing support** — [Item and copy routes](backend/app/routers/items.py), [Tracker](frontend/src/pages/Tracker/Tracker.tsx), [staged upgrades](backend/app/backup/upgrade.py) and [versioned archive validation](backend/app/backup/database.py). Existing games have a primary platform and format.
-- **First missing piece** — Record the advertised version and build of a digital game edition.
-- **Proposed scope** — Follow the [schema 3 model](docs/specs/CATALOG_DATABASE.md#relational-model) and [example records](docs/specs/CATALOG_DATABASE.md#example-records). Prove the GBA case before adding the [remaining media forms](docs/specs/ALPHA_0_2.md#format-implementation-checklist), Shopping List or printing.
+- **Collector action** — Describe a digital game’s public offer, package and advertised requirements in the Edition tab.
+- **After reopening** — Explorer Info and Layout preview show the complete digital release at the original item address. Each fact can be cleared independently.
+- **Existing support** — The [GBA collection](docs/releases/alpha-0.2/INVENTORY.md#catalog-upgrade-and-backup-verification) and [digital release details](docs/specs/CATALOG_DATABASE.md#digital-game-release) survive restart and restore.
+- **First missing piece** — Record the acquired entitlement and expiry on one digital game copy.
+- **Proposed scope** — Continue copy-specific digital evidence in the [game checklist](docs/specs/ALPHA_0_2.md#game-checklist) using the [catalog field ownership rules](docs/specs/CATALOG_DATABASE.md#field-ownership).
 
 ## Implementation slices
 
@@ -46,6 +46,10 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 30. Added [required accessories](docs/releases/alpha-0.2/INVENTORY.md#expected-disc-accessories) per expected game disc.
 31. Added the [digital game storefront and public IDs](docs/releases/alpha-0.2/INVENTORY.md#digital-game-storefront-and-ids) to Page Editor and the read-only Info views.
 32. Added [digital game release type](docs/releases/alpha-0.2/INVENTORY.md#digital-game-release-type) to Page Editor and the read-only Info views.
+33. Added [advertised digital version and build](docs/releases/alpha-0.2/INVENTORY.md#advertised-digital-version-and-build) to the same views.
+34. Added [advertised digital operating system and architecture](docs/releases/alpha-0.2/INVENTORY.md#advertised-digital-operating-system-and-architecture) to the same views.
+35. Added [advertised digital download size](docs/releases/alpha-0.2/INVENTORY.md#advertised-digital-download-size) to the same views.
+36. Completed the [digital release access, distribution and requirements](docs/releases/alpha-0.2/INVENTORY.md#digital-release-access-distribution-and-requirements) fields in Page Editor and both read-only views.
 
 ## Acceptance checks
 
@@ -84,6 +88,10 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 - [x] Record required accessories on one disc and “None” on another. Reorder, retry and reopen after restart and full restore. Clear an accessory requirement without affecting catalog IDs, download status or copy inventory.
 - [x] Save a digital game storefront and separate public product and package IDs. Edit or clear each field independently and reopen saved values after a format change, restart and full restore.
 - [x] Classify a digital game as Base game, DLC or Bundle. Clear its classification independently of the storefront and public IDs. Reopen older editions as Unknown and preserve classified editions through restart and full restore.
+- [x] Record an advertised version and build, clear each independently, and preserve the published spelling through retry, restart and full restore. Reopen earlier records with both fields unknown.
+- [x] Record advertised operating system and architecture, clear each independently, and reopen both after retry, restart and full restore. Preserve the existing version and build.
+- [x] Reopen the advertised download size with its published wording through retry, restart and full restore. Clear the size independently and reopen earlier editions with size unknown.
+- [x] Reopen the complete digital release through retry, restart and full restore, including a mixed access offer and separate network and offline conditions. Keep a published zero byte count distinct from unknown and clear each field independently.
 
 ## Decisions and invariants
 
@@ -97,9 +105,9 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 
 | Field | Checkpoint |
 | --- | --- |
-| Date, branch, revision | 2026-12-31 on `hoarder-alpha-0.2` at `e2be627` with uncommitted disc catalog ID, accessory, storefront, public ID and release type changes. |
-| Outcome | Page Editor classifies a game edition as Base game, DLC or Bundle. Explorer and Layout preview show the saved classification. |
-| Checks | See [digital game release type](docs/releases/alpha-0.2/INVENTORY.md#digital-game-release-type). |
-| Decision | Store the classification in the schema 5 digital profile alongside the optional storefront. Unknown clears the classification. |
-| Open issues | Live browser walkthroughs for the recent disc and digital fields and the release-wide alternate-theme review remain open. Closing the restore tab can lose its pending token. See [navigation and manual create retry findings](docs/development/CODE_REVIEW.md#remaining-findings). |
-| Next action | Add the advertised version and build for digital game editions in the [game checklist](docs/specs/ALPHA_0_2.md#game-checklist). |
+| Date, branch, revision | 2026-12-31 on `hoarder-alpha-0.2`. The commit containing this handoff records the verified digital release changes based on `bc5ba9e`. |
+| Outcome | Page Editor records the complete advertised digital release. Explorer and Layout preview show the saved details. |
+| Checks | See [digital release access, distribution and requirements](docs/releases/alpha-0.2/INVENTORY.md#digital-release-access-distribution-and-requirements). |
+| Decision | Preserve public offer and requirements as optional text. Store an exact package count separately from the advertised size, bounded by the browser’s safe integer range. |
+| Open issues | Live walkthroughs for disc catalog IDs and disc accessories remain open, along with the release-wide alternate-theme review. Closing the restore tab can lose its pending token. See [navigation and manual create retry findings](docs/development/CODE_REVIEW.md#remaining-findings). |
+| Next action | Add acquired digital entitlement and expiry to Copy Editor and the read-only Copies views. |

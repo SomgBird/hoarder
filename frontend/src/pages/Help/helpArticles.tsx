@@ -200,7 +200,17 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
         choose Base game, DLC, Bundle or Unknown. Enter the store or service
         under <strong>Storefront</strong>, the public listing ID under <strong>Public product ID</strong>, and the
         distribution package identifier under <strong>Public package ID</strong>. Use public identifiers only.
+        Enter the version and build published for this edition under <strong>Advertised version</strong> and
+        <strong> Advertised build</strong>. Record the supported operating systems and processor architectures
+        under <strong>Advertised operating system</strong> and <strong>Advertised architecture</strong>.
+        Enter the published size with its unit under <strong>Advertised download size</strong>, for example
+        “3.5 GB”. Enter <strong>Published package size (bytes)</strong> when an exact byte count is available.
         Leave unknown fields blank.</p>
+      <p>Use <strong>Advertised access model</strong> for the public offer, such as “One-time purchase” or
+        “Included with a subscription”. <strong>Delivery method</strong> describes how the game is supplied,
+        such as a launcher download or cloud streaming. <strong>Package format</strong> records the installer
+        or archive type. Enter any required launcher or runtime, minimum system requirements and network
+        conditions. Use <strong>Offline support</strong> for what the publisher says is playable offline.</p>
       <p>For hardware and games, open <strong>Catalog</strong> to change platform compatibility.
         Use a separate relationship for each connection. Remove a row to clear that claim. The game’s primary platform stays on General.</p>
       <p>The item keeps its type and Explorer address. Save applies the fields you changed. When you edit a list such as alternative titles or credits, Save replaces that list with the rows shown in the editor.</p>

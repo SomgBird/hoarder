@@ -13,6 +13,11 @@ from test_backups import apply, export, item, upload
 from test_hardware import platform
 
 
+UNKNOWN_DISTRIBUTION = dict.fromkeys((
+    "access_model", "delivery", "container", "file_bytes", "runtime", "requirements", "network", "offline",
+))
+
+
 class EditionTests(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(TemporaryDirectory())).resolve()
@@ -227,7 +232,10 @@ class EditionTests(unittest.TestCase):
 
     def test_digital_release_partial_updates_keep_public_ids_through_restart_and_restore(self):
         listing = {"provider": "Harbor Store", "product_id": "00017-a", "package_id": "org.harbor.Game_02"}
-        details = {**listing, "release_type": None}
+        details = {
+            **listing, "release_type": None, "version": None, "build": None,
+            "os": None, "architecture": None, "download_size": None, **UNKNOWN_DISTRIBUTION,
+        }
         with open_collection(self.db) as client:
             formats = client.get("/reference/formats", params={"item_type": "game"}).json()
             digital = next(entry["id"] for entry in formats if entry["name"] == "Digital")
@@ -236,6 +244,8 @@ class EditionTests(unittest.TestCase):
             other = item(client, digital_release={"product_id": listing["product_id"]})
             self.assertEqual(other["digital_release"], {
                 "provider": None, "product_id": "00017-a", "package_id": None, "release_type": None,
+                "version": None, "build": None, "os": None, "architecture": None, "download_size": None,
+                **UNKNOWN_DISTRIBUTION,
             })
             copy = client.post("/items/1/copies", json={"request_id": str(uuid4()), "inventory": [{
                 "id": str(uuid4()), "component_id": self.manual["id"], "state": "present",
@@ -279,7 +289,7 @@ class EditionTests(unittest.TestCase):
             partial = client.patch("/items/1", json={"digital_release": {"product_id": None}})
             partial.raise_for_status()
             self.assertEqual(partial.json()["digital_release"], {
-                "provider": "Harbor Store", "product_id": None, "package_id": " 00020/Windows ", "release_type": None,
+                **details, "product_id": None, "package_id": " 00020/Windows ",
             })
             cleared = client.patch("/items/1", json={"digital_release": None})
             cleared.raise_for_status()
@@ -294,10 +304,16 @@ class EditionTests(unittest.TestCase):
 
     def test_digital_release_type_preserves_existing_storefront_and_ids(self):
         listing = {"provider": "Harbor Store", "product_id": "ADD-001", "package_id": "org.harbor.AddOn"}
+        details = {
+            **listing, "version": None, "build": None, "os": None, "architecture": None,
+            "download_size": None, **UNKNOWN_DISTRIBUTION,
+        }
         with open_collection(self.db) as client:
             base = item(client, digital_release={"release_type": "base_game"})
             self.assertEqual(base["digital_release"], {
                 "provider": None, "product_id": None, "package_id": None, "release_type": "base_game",
+                "version": None, "build": None, "os": None, "architecture": None, "download_size": None,
+                **UNKNOWN_DISTRIBUTION,
             })
             legacy = item(client, digital_release=listing)
             legacy_url = f"/items/{legacy['id']}"
@@ -310,7 +326,7 @@ class EditionTests(unittest.TestCase):
             for release_type in ("dlc", "bundle", "bundle"):
                 response = client.patch(legacy_url, json={"digital_release": {"release_type": release_type}})
                 response.raise_for_status()
-                self.assertEqual(response.json()["digital_release"], {**listing, "release_type": release_type})
+                self.assertEqual(response.json()["digital_release"], {**details, "release_type": release_type})
             for invalid in ("add_on", "", False):
                 response = client.patch(legacy_url, json={"digital_release": {"release_type": invalid}})
                 self.assertEqual(response.status_code, 422, response.text)
@@ -326,7 +342,7 @@ class EditionTests(unittest.TestCase):
                 connection.rollback()
 
         with open_collection(self.db) as client:
-            expected = {**listing, "release_type": "bundle"}
+            expected = {**details, "release_type": "bundle"}
             self.assertEqual(client.get(legacy_url).json()["digital_release"], expected)
             backup = export(client, "full")
             response = client.patch(legacy_url, json={"digital_release": {"provider": None}})
@@ -342,6 +358,164 @@ class EditionTests(unittest.TestCase):
         with open_collection(self.db) as client:
             self.assertEqual(client.get(legacy_url).json()["digital_release"], expected)
             self.assertEqual(client.get(f"/items/{base['id']}").json(), base)
+
+    def test_advertised_version_and_build_survive_retry_restart_and_restore(self):
+        listing = {"provider": "Harbor Store", "product_id": "00017-a", "release_type": "base_game"}
+        advertised = {"version": "v1.02 RC-1", "build": " 00042/Linux "}
+        with open_collection(self.db) as client:
+            legacy = item(client, digital_release=listing)
+            url = f"/items/{legacy['id']}"
+            expected = {
+                **listing, "package_id": None, "os": None, "architecture": None,
+                "download_size": None, **UNKNOWN_DISTRIBUTION, **advertised,
+            }
+            self.assertEqual(legacy["digital_release"], {**expected, "version": None, "build": None})
+            for _ in range(2):
+                response = client.patch(url, json={"digital_release": advertised})
+                response.raise_for_status()
+                self.assertEqual(response.json()["digital_release"], expected)
+            for field, value in (("version", 1.02), ("version", " "), ("build", "line\nbreak"), ("build", "x" * 257)):
+                response = client.patch(url, json={"digital_release": {field: value}})
+                self.assertEqual(response.status_code, 422, response.text)
+            self.assertEqual(client.get(url).json()["digital_release"], expected)
+            fresh = item(client, digital_release={"build": "00001"})
+
+        with open_collection(self.db) as client:
+            self.assertEqual(client.get(url).json()["digital_release"], expected)
+            self.assertEqual(client.get(f"/items/{fresh['id']}").json()["digital_release"]["build"], "00001")
+            backup = export(client, "full")
+            for field in advertised:
+                response = client.patch(url, json={"digital_release": {field: None}})
+                response.raise_for_status()
+                self.assertEqual(response.json()["digital_release"], {**expected, field: None})
+                client.patch(url, json={"digital_release": {field: advertised[field]}}).raise_for_status()
+            client.patch(url, json={"digital_release": None}).raise_for_status()
+            apply(client, upload(client, backup).json()).raise_for_status()
+
+        with open_collection(self.db) as client:
+            self.assertEqual(client.get(url).json()["digital_release"], expected)
+
+    def test_advertised_os_and_architecture_preserve_release_details_through_restart_and_restore(self):
+        release = {"provider": "Harbor Store", "version": "v1.02", "build": "00042"}
+        requirements = {"os": "Windows 11 / Ubuntu 24.04", "architecture": "x86-64 / ARM64"}
+        expected = {
+            **release, **requirements, "product_id": None, "package_id": None,
+            "release_type": None, "download_size": None, **UNKNOWN_DISTRIBUTION,
+        }
+        with open_collection(self.db) as client:
+            legacy = item(client, digital_release=release)
+            url = f"/items/{legacy['id']}"
+            self.assertEqual(legacy["digital_release"], {**expected, "os": None, "architecture": None})
+            fresh = item(client, digital_release={"architecture": "ARM64"})
+            self.assertIsNone(fresh["digital_release"]["os"])
+            self.assertEqual(fresh["digital_release"]["architecture"], "ARM64")
+            for _ in range(2):
+                response = client.patch(url, json={"digital_release": requirements})
+                response.raise_for_status()
+                self.assertEqual(response.json()["digital_release"], expected)
+            for invalid in ({"os": "Windows\nLinux"}, {"os": " "}, {"architecture": 64}, {"architecture": "x" * 257}):
+                response = client.patch(url, json={"digital_release": invalid})
+                self.assertEqual(response.status_code, 422, response.text)
+            self.assertEqual(client.get(url).json()["digital_release"], expected)
+
+        with open_collection(self.db) as client:
+            self.assertEqual(client.get(url).json()["digital_release"], expected)
+            backup = export(client, "full")
+            for field, value in requirements.items():
+                response = client.patch(url, json={"digital_release": {field: None}})
+                response.raise_for_status()
+                self.assertEqual(response.json()["digital_release"], {**expected, field: None})
+                client.patch(url, json={"digital_release": {field: value}}).raise_for_status()
+            client.patch(url, json={"digital_release": None}).raise_for_status()
+            apply(client, upload(client, backup).json()).raise_for_status()
+
+        with open_collection(self.db) as client:
+            self.assertEqual(client.get(url).json()["digital_release"], expected)
+            self.assertEqual(client.get(f"/items/{fresh['id']}").json(), fresh)
+
+    def test_advertised_download_size_preserves_published_units_through_restart_and_restore(self):
+        release = {"provider": "Harbor Store", "build": "00042", "os": "Windows 11", "architecture": "x86-64"}
+        with open_collection(self.db) as client:
+            legacy = item(client, digital_release=release)
+            url = f"/items/{legacy['id']}"
+            original = {
+                **release, "version": None, "product_id": None, "package_id": None,
+                "release_type": None, "download_size": None, **UNKNOWN_DISTRIBUTION,
+            }
+            self.assertEqual(legacy["digital_release"], original)
+            fresh = item(client, digital_release={"download_size": "850 MiB"})
+            self.assertEqual(fresh["digital_release"]["download_size"], "850 MiB")
+            expected = {**original, "download_size": "Up to 3.5 GB"}
+            for _ in range(2):
+                response = client.patch(url, json={"digital_release": {"download_size": "Up to 3.5 GB"}})
+                response.raise_for_status()
+                self.assertEqual(response.json()["digital_release"], expected)
+            for invalid in (3.5, " ", "3.5 GB\ninstalled", "x" * 257):
+                response = client.patch(url, json={"digital_release": {"download_size": invalid}})
+                self.assertEqual(response.status_code, 422, response.text)
+            self.assertEqual(client.get(url).json()["digital_release"], expected)
+
+        with open_collection(self.db) as client:
+            self.assertEqual(client.get(url).json()["digital_release"], expected)
+            backup = export(client, "full")
+            response = client.patch(url, json={"digital_release": {"download_size": None}})
+            response.raise_for_status()
+            self.assertEqual(response.json()["digital_release"], original)
+            apply(client, upload(client, backup).json()).raise_for_status()
+
+        with open_collection(self.db) as client:
+            self.assertEqual(client.get(url).json()["digital_release"], expected)
+            self.assertEqual(client.get(f"/items/{fresh['id']}").json(), fresh)
+
+    def test_digital_distribution_preserves_public_terms_and_requirements_through_restore(self):
+        listing = {"provider": "Harbor Store", "release_type": "base_game", "download_size": "3.5 GB"}
+        distribution = {
+            "access_model": "One-time purchase or included with a subscription",
+            "delivery": "Launcher download", "container": "ZIP", "file_bytes": 3_480_260_321,
+            "runtime": "Harbor Launcher 2", "requirements": "8 GB RAM and 6 GB free disk space",
+            "network": "Required for first launch", "offline": "Single-player after activation",
+        }
+        with open_collection(self.db) as client:
+            legacy = item(client, digital_release=listing)
+            url = f"/items/{legacy['id']}"
+            original = {
+                **listing, "product_id": None, "package_id": None, "version": None, "build": None,
+                "os": None, "architecture": None, **UNKNOWN_DISTRIBUTION,
+            }
+            self.assertEqual(legacy["digital_release"], original)
+            fresh = item(client, digital_release={**distribution, "file_bytes": 0})
+            self.assertEqual(fresh["digital_release"]["file_bytes"], 0)
+            self.assertIsNone(fresh["digital_release"]["download_size"])
+            for _ in range(2):
+                response = client.patch(url, json={"digital_release": distribution})
+                response.raise_for_status()
+                saved = response.json()
+                self.assertEqual(saved["digital_release"], {**original, **distribution})
+                self.assertEqual(saved["is_owned"], legacy["is_owned"])
+                self.assertEqual(saved["owned_copies"], [])
+            invalid_fields = [
+                {"access_model": True}, {"delivery": " "}, {"network": "First launch\nThen offline"},
+                {"requirements": "x" * 257}, *[{"file_bytes": value} for value in (-1, True, "42", 1.5, 2**53)],
+            ]
+            for invalid in invalid_fields:
+                response = client.patch(url, json={"digital_release": invalid})
+                self.assertEqual(response.status_code, 422, response.text)
+            self.assertEqual(client.get(url).json(), saved)
+
+        with open_collection(self.db) as client:
+            self.assertEqual(client.get(url).json(), saved)
+            backup = export(client, "full")
+            for field, value in distribution.items():
+                response = client.patch(url, json={"digital_release": {field: None}})
+                response.raise_for_status()
+                self.assertEqual(response.json()["digital_release"], {**saved["digital_release"], field: None})
+                client.patch(url, json={"digital_release": {field: value}}).raise_for_status()
+            client.patch(url, json={"digital_release": None}).raise_for_status()
+            apply(client, upload(client, backup).json()).raise_for_status()
+
+        with open_collection(self.db) as client:
+            self.assertEqual(client.get(url).json(), saved)
+            self.assertEqual(client.get(f"/items/{fresh['id']}").json(), fresh)
 
     def test_invalid_writes_leave_both_items_unchanged(self):
         with open_collection(self.db) as client:

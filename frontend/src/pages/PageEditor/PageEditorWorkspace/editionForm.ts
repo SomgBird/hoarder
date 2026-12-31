@@ -1,8 +1,10 @@
 import type { ItemCreate, ItemRead, ItemUpdate } from "@types";
+import { digitalReleaseFields } from "@config/digitalRelease";
 
 type Edition = NonNullable<ItemCreate["edition"]>;
 type Part = NonNullable<ItemCreate["components"]>[number];
 type DigitalRelease = NonNullable<ItemCreate["digital_release"]>;
+type DigitalReleaseDraft = Omit<DigitalRelease, "file_bytes"> & { file_bytes: string };
 
 export const editionFields = [
   ["edition_label", "Edition name"], ["series", "Series"], ["volume_label", "Volume"],
@@ -11,10 +13,6 @@ export const editionFields = [
 ] as const satisfies readonly [keyof Edition, string][];
 
 export const releasePrecision = ["year", "month", "day", "label"] as const;
-
-export const digitalReleaseFields = [
-  ["provider", "Storefront"], ["product_id", "Public product ID"], ["package_id", "Public package ID"],
-] as const satisfies readonly [keyof DigitalRelease, string][];
 
 export const expectedDiscFields = [
   ["family", "Disc family"],
@@ -28,7 +26,7 @@ export type PartDraft = Omit<Part, "quantity" | "source_id"> & { quantity: strin
 export interface EditionDraft {
   fields: Omit<Edition, "source_id">;
   parts: PartDraft[];
-  digitalRelease: DigitalRelease;
+  digitalRelease: DigitalReleaseDraft;
 }
 
 export function editionDraft(source?: ItemRead): EditionDraft {
@@ -40,7 +38,7 @@ export function editionDraft(source?: ItemRead): EditionDraft {
     quantity: String(part.quantity ?? ""), printed_code: part.printed_codes?.[0], printedCodes: part.printed_codes,
     expected_disc: part.expected_disc ?? undefined,
   }));
-  const digitalRelease: DigitalRelease = {};
+  const digitalRelease: DigitalReleaseDraft = { file_bytes: String(source?.digital_release?.file_bytes ?? "") };
   for (const [key] of digitalReleaseFields) digitalRelease[key] = source?.digital_release?.[key] ?? "";
   digitalRelease.release_type = source?.digital_release?.release_type ?? null;
   return { fields, parts, digitalRelease };
@@ -102,6 +100,15 @@ export function editionChanges(draft: EditionDraft, initial = editionDraft()): S
   if (draft.digitalRelease.release_type !== initial.digitalRelease.release_type) {
     changes.digital_release ??= {};
     changes.digital_release.release_type = draft.digitalRelease.release_type ?? null;
+  }
+  if (draft.digitalRelease.file_bytes !== initial.digitalRelease.file_bytes) {
+    const size = draft.digitalRelease.file_bytes.trim();
+    const byteCount = Number(size);
+    if (size && (!/^\d+$/.test(size) || !Number.isSafeInteger(byteCount))) {
+      throw new EditionError("Enter the published package size as a whole number of bytes, or leave it blank.");
+    }
+    changes.digital_release ??= {};
+    changes.digital_release.file_bytes = size ? byteCount : null;
   }
   if (JSON.stringify(draft.parts) !== JSON.stringify(initial.parts)) {
     const previous = new Map(initial.parts.map((part) => [part.id, part]));

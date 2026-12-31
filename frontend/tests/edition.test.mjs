@@ -92,6 +92,59 @@ test("digital release type is optional and clearing it leaves the storefront and
   assert.deepEqual(buildItemUpdate(unknown, classified), { digital_release: { release_type: null } });
 });
 
+test("advertised version and build keep their spelling and can be cleared independently", () => {
+  const listing = { provider: "Harbor Store", product_id: "00017-a", version: "v1.02 RC-1", build: " 00042/Linux " };
+  const initial = itemToFormState({ ...game, digital_release: listing });
+  assert.deepEqual(buildItemCreate(initial).digital_release, listing);
+  for (const field of ["version", "build"]) {
+    const draft = structuredClone(initial);
+    draft.edition.digitalRelease[field] = "";
+    assert.deepEqual(buildItemUpdate(draft, initial), { digital_release: { [field]: null } });
+  }
+});
+
+test("advertised operating system and architecture accept multiple targets and clear independently", () => {
+  const listing = { version: "v1.02", build: "00042", os: "Windows 11 / Ubuntu 24.04", architecture: "x86-64 / ARM64" };
+  const initial = itemToFormState({ ...game, digital_release: listing });
+  assert.deepEqual(buildItemCreate(initial).digital_release, listing);
+  for (const field of ["os", "architecture"]) {
+    const draft = structuredClone(initial);
+    draft.edition.digitalRelease[field] = "";
+    assert.deepEqual(buildItemUpdate(draft, initial), { digital_release: { [field]: null } });
+  }
+});
+
+test("download size preserves the published wording on create and clears independently on edit", () => {
+  const listing = { build: "00042", download_size: "Up to 3.5 GB" };
+  const initial = itemToFormState({ ...game, digital_release: listing });
+  assert.deepEqual(buildItemCreate(initial).digital_release, listing);
+  const draft = structuredClone(initial);
+  draft.edition.digitalRelease.download_size = " ";
+  assert.deepEqual(buildItemUpdate(draft, initial), { digital_release: { download_size: null } });
+});
+
+test("digital distribution keeps published wording, exact byte counts and independent clears", () => {
+  const listing = {
+    release_type: "base_game", access_model: "One-time purchase or included with a subscription",
+    delivery: "Launcher download", container: "ZIP", file_bytes: 3480260321,
+    runtime: "Harbor Launcher 2", requirements: "8 GB RAM and 6 GB free disk space",
+    network: "Required for first launch", offline: "Single-player after activation",
+  };
+  const initial = itemToFormState({ ...game, digital_release: listing });
+  assert.deepEqual(buildItemCreate(initial).digital_release, listing);
+  assert.deepEqual(buildItemUpdate(initial, initial), {});
+  const draft = structuredClone(initial);
+  draft.edition.digitalRelease.access_model = "";
+  draft.edition.digitalRelease.file_bytes = "0";
+  assert.deepEqual(buildItemUpdate(draft, initial), { digital_release: { access_model: null, file_bytes: 0 } });
+  draft.edition.digitalRelease.file_bytes = "";
+  assert.deepEqual(buildItemUpdate(draft, initial), { digital_release: { access_model: null, file_bytes: null } });
+  for (const invalid of ["-1", "1.5", "1e3", "9007199254740992", "3.5 GB"]) {
+    draft.edition.digitalRelease.file_bytes = invalid;
+    assert.throws(() => buildItemUpdate(draft, initial), /whole number of bytes/);
+  }
+});
+
 test("Info shows ordered expected parts, an optional unknown count and no editing controls", () => {
   const rows = editionRows(game);
   assert.equal(rows.find((row) => row.label === "Printing").value, "002");
