@@ -24,6 +24,8 @@ export function editionRows({ edition, components }: Pick<ItemRead, "edition" | 
           <strong>{part.label}</strong>{part.quantity === null ? " · Quantity unknown" : ` × ${part.quantity}`}
           {part.optional && " (optional)"}
           <div>{[part.kind, part.medium, part.role].filter(Boolean).join(" · ")}</div>
+          {part.expected_disc?.family && <div>Disc family <span className={styles.printedCode}>{part.expected_disc.family}</span></div>}
+          {part.expected_disc?.region && <div>Disc region <span className={styles.printedCode}>{part.expected_disc.region}</span></div>}
           {part.printed_codes?.map((code) => <div key={code}>
             Printed code <span className={styles.printedCode}>{code}</span>
           </div>)}

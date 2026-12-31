@@ -76,7 +76,7 @@ def create_item(session: Session, data: ItemCreate) -> ItemRead:
             replace_platform_support(session, item.id, type_name, data.platform_support)
         if data.edition is not None or data.components:
             session.flush()
-            save_edition_contents(session, item.id, data)
+            save_edition_contents(session, item.id, data, item_type=type_name)
         session.commit()
         item_id = item.id
     except Exception:
@@ -135,7 +135,7 @@ def update_item(session: Session, item_id: int, data: ItemUpdate) -> ItemRead:
                 for column, value in values.items():
                     setattr(detail, column, value)
         if {"edition", "components"} & sent:
-            save_edition_contents(session, item_id, data)
+            save_edition_contents(session, item_id, data, item_type=item_type.name)
         if data.platform_support is not None:
             replace_platform_support(session, item_id, item_type.name, data.platform_support)
         if data.platform_support is not None or (data.details and "source_id" in data.details.model_fields_set):

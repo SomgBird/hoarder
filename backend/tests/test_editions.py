@@ -131,6 +131,62 @@ class EditionTests(unittest.TestCase):
             self.assertCountEqual(manual["printed_codes"], ["001", "002"])
             self.assertEqual(box["printed_codes"], ["BOX-001"])
 
+    def test_expected_disc_details_follow_part_ids_through_retry_restart_and_restore(self):
+        install = {"id": str(uuid4()), "kind": "Disc", "label": "Install disc", "quantity": 1}
+        play = {"id": str(uuid4()), "kind": "Disc", "label": "Play disc", "quantity": 1}
+        with open_collection(self.db) as client:
+            formats = client.get("/reference/formats", params={"item_type": "game"}).json()
+            optical = next(entry["id"] for entry in formats if entry["name"] == "Optical Disc")
+            created = item(client, format_id=optical, components=[install, play, self.manual])
+            self.assertTrue(all(part["expected_disc"] is None for part in created["components"]))
+            copy = client.post("/items/1/copies", json={"request_id": str(uuid4()), "inventory": [{
+                "id": str(uuid4()), "component_id": install["id"], "state": "present", "quantity_seen": 1,
+            }]})
+            copy.raise_for_status()
+            copies = copy.json()["owned_copies"]
+            install_disc = {"family": "DVD-ROM", "region": " 01 / NTSC-U "}
+            play_disc = {"family": "BD-ROM", "region": "All"}
+            change = {"components": [dict(play, expected_disc=play_disc),
+                                     dict(install, expected_disc=install_disc), self.manual]}
+            for _ in range(2):
+                response = client.patch("/items/1", json=change)
+                response.raise_for_status()
+                saved = response.json()
+                self.assertEqual([part["id"] for part in saved["components"]],
+                                 [play["id"], install["id"], self.manual["id"]])
+                self.assertEqual([part["expected_disc"] for part in saved["components"]],
+                                 [play_disc, install_disc, None])
+                self.assertEqual(saved["owned_copies"], copies)
+            with closing(sqlite3.connect(self.db)) as connection:
+                self.assertEqual(connection.execute("SELECT COUNT(*) FROM detail_record").fetchone(), (2,))
+            for invalid in (" ", "EU\nUS", "x" * 257, 1):
+                response = client.patch("/items/1", json={"components": [
+                    play, dict(install, expected_disc={"region": invalid}), self.manual,
+                ]})
+                self.assertEqual(response.status_code, 422, response.text)
+            book = item(client, details={"type_name": "book"}, components=[self.box])
+            invalid = {"components": [dict(self.box, expected_disc=play_disc)]}
+            self.assertEqual(client.patch(f"/items/{book['id']}", json=invalid).status_code, 422)
+        with open_collection(self.db) as client:
+            self.assertEqual(client.get("/items/1").json(), saved)
+            backup = export(client, "full")
+            changed = client.patch("/items/1", json={"format_id": None, "components": [
+                play, dict(install, expected_disc={"region": None}), self.manual,
+            ]})
+            changed.raise_for_status()
+            self.assertEqual([part["expected_disc"] for part in changed.json()["components"]],
+                             [play_disc, {"family": "DVD-ROM", "region": None}, None])
+            # Removing an unused part clears its editor-owned disc record and source.
+            cleared = client.patch("/items/1", json={"components": [dict(install, expected_disc=None), self.manual]})
+            cleared.raise_for_status()
+            self.assertEqual(cleared.json()["owned_copies"], copies)
+            with closing(sqlite3.connect(self.db)) as connection:
+                for table in ("detail_record", "catalog_source"):
+                    self.assertEqual(connection.execute(f"SELECT COUNT(*) FROM {table}").fetchone(), (0,))
+            apply(client, upload(client, backup).json()).raise_for_status()
+        with open_collection(self.db) as client:
+            self.assertEqual(client.get("/items/1").json(), saved)
+
     def test_invalid_writes_leave_both_items_unchanged(self):
         with open_collection(self.db) as client:
             first = item(client, components=[self.box])

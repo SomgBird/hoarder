@@ -22,6 +22,9 @@ from app.db.schemas import (
     ItemCreate, ItemLanguageCreate, JournalIssueDetailsCreate, LegoSetDetailsCreate,
     MiniatureDetailsCreate, TitleCreate,
 )
+from app.db.schemas.catalog import ExpectedDisc
+from app.db.schemas.editions import ComponentWrite, EditionWrite
+from app.db.schemas.inventory import InventoryWrite
 from app.db.schemas.parts import OwnedCopyCreate
 
 from .builtin import reference_id as _id
@@ -61,6 +64,34 @@ def _add_copy(session: Session, item_id: int, condition: str | None, notes: str,
         request_id=uuid4(), notes=notes, condition_notes=condition_notes,
         condition_type_id=_id(session, ConditionType, condition) if condition else None,
     ))
+
+
+def seed_optical_game(session: Session) -> None:
+    game_disc = ComponentWrite(
+        id=uuid4(), kind="Disc", label="Game disc", quantity=1, role="Install and play",
+        expected_disc=ExpectedDisc(family="DVD-ROM", region="North America"),
+    )
+    bonus_disc = ComponentWrite(
+        id=uuid4(), kind="Disc", label="Bonus disc", quantity=1, role="Developer interviews",
+        expected_disc=ExpectedDisc(family="CD-ROM", region="Worldwide"),
+    )
+    created = crud.create_item(session, ItemCreate(
+        description="A fictional PC game. The boxed edition came with two discs and a printed manual.",
+        format_id=_id(session, Format, "Optical Disc"),
+        titles=[TitleCreate(title_text="Lighthouse Lines", language_code="en")],
+        details=GameDetailsCreate(type_name="game", game_platform_id=_id(session, GamePlatform, "PC")),
+        edition=EditionWrite(edition_label="Boxed PC edition"),
+        components=[game_disc, bonus_disc, ComponentWrite(id=uuid4(), kind="Booklet", label="Manual", quantity=1)],
+    ))
+    create_copy(session, created.id, OwnedCopyCreate(
+        request_id=uuid4(), condition_type_id=_id(session, ConditionType, "Good"),
+        completeness="incomplete", notes="Second-hand copy. The previous owner kept the bonus disc.",
+        inventory=[
+            InventoryWrite(id=uuid4(), component_id=game_disc.id, state="present", quantity_seen=1),
+            InventoryWrite(id=uuid4(), component_id=bonus_disc.id, state="missing", quantity_seen=0),
+        ],
+    ))
+    print(f"inserted #{created.id} [game] Lighthouse Lines")
 
 
 def seed_examples(session: Session) -> None:
@@ -217,3 +248,4 @@ def seed_examples(session: Session) -> None:
         print(f"inserted #{created.id} [{created.item_type.name}] {created.titles[0].title_text}")
 
     seed_harbor(session, nintendo=nintendo, franchise=_named(session, Franchise, "Harbor Routes"))
+    seed_optical_game(session)

@@ -39,7 +39,7 @@ export function PageEditorWorkspace({ onClose, onSaved, ...source }: PageEditorW
       <Frame className={styles.sheet} bgColor="$material" boxShadow="$out">
         <fieldset disabled={locked || savedItem !== null} className={styles.field_group}>
           <EditorPanel title="Edition" active={active}>
-            <EditionEditor value={edition} onChange={setEdition} item={existingItem} />
+            <EditionEditor value={edition} onChange={setEdition} item={existingItem} isGame={metadata.itemType === "game"} />
           </EditorPanel>
           <ItemMetadataPanels metadata={metadata} active={active} editing={!!existingItem} />
         </fieldset>

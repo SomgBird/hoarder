@@ -196,3 +196,15 @@ From backend, `python -m unittest discover -s tests` passed 156 tests with one W
 | Browser | In Chrome at 1200 px, opened Backup Help, previewed a schema 1 full ZIP with Enter, and cancelled with Enter. At 390 px in Modern Dark, previewed and restored the schema 2 full ZIP, checked the viewport width, reopened the original Explorer item, and verified both checked searches. |
 
 From `backend/` on Python 3.14.7, `python -m unittest discover -s tests` passed 157 tests with one Windows symlink skip. Starlette emitted its TestClient dependency deprecation warning. This slice changed backend tests and documentation. Frontend suite, lint, build and API type results are recorded under the [save memory checks](#gba-save-memory-reports) at the same product code revision.
+
+## Expected game disc details
+
+2026-12-31 on `hoarder-alpha-0.2` at `72b3480` with local changes. On a disposable Optical Disc game in Chrome, entered separate families and regions for the play and install discs. At 1200 px, tabbed through the region hint and input, opened Page Editor Help, moved the install disc up and saved. At 390 px in Modern Dark, reopened the editor, checked that the saved region input fit and cancelled a draft change. Explorer and Layout preview both showed the install disc first with CD-ROM and All, followed by the play disc with DVD-ROM and NTSC-U/C. The walkthrough passed using a disposable Chrome profile outside the execution sandbox after DevTools timed out inside it.
+
+The [API regression](../../../backend/tests/test_editions.py) starts with unknown disc details on existing part IDs. It verifies retry, validation, order and ID preservation, copy inventory, a partial clear, unused part removal, restart and full restore. The [frontend regression](../../../frontend/tests/edition.test.mjs) checks the partial PATCH and shared Info rendering.
+
+From `backend/`, `python -m unittest discover -s tests` passed 158 tests with one Windows symlink skip. Starlette reported its existing TestClient deprecation. From `frontend/`, `npm.cmd test` passed 200 tests. Lint, build, API type generation and `npm.cmd run check:types` passed. Vite reported its bundle size warning.
+
+With the owner's approval, seeded a fresh collection in staging and verified 15 items and 22 copies, including **Lighthouse Lines** at `collection://item/15`. Its game disc is DVD-ROM for North America and its bonus disc is CD-ROM for Worldwide. The copy records the game disc present and the bonus disc missing. The [demo regression](../../../backend/tests/test_example_collection.py) checked the seeded details after full restore and restart. The backend suite passed again with 158 passes and one Windows symlink skip for the seed update.
+
+Verified that the running service owned the default database, exported and verified its full recovery backup, then installed the staged collection through full restore. Reopened Lighthouse Lines and confirmed the installed database and media matched the staged archive. The backups are local only under the ignored `data/reseed-optical-2026-12-31/` directory as `before-full.zip` and `seeded-full.zip`.

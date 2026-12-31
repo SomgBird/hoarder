@@ -4,7 +4,7 @@ import { useId, useRef, useState } from "react";
 import { SelectField } from "@components/SelectField/SelectField";
 import type { ItemRead } from "@types";
 import { Box } from "./FormControls";
-import { editionFields, movePart, releasePrecision, type EditionDraft, type PartDraft } from "./editionForm";
+import { editionFields, expectedDiscFields, movePart, releasePrecision, type EditionDraft, type PartDraft } from "./editionForm";
 import styles from "./PageEditorWorkspace.module.css";
 
 const partFields = [
@@ -16,15 +16,17 @@ interface Props {
   value: EditionDraft;
   onChange: (draft: EditionDraft) => void;
   item?: ItemRead;
+  isGame: boolean;
 }
 
-export function EditionEditor({ value, onChange, item }: Props) {
+export function EditionEditor({ value, onChange, item, isGame }: Props) {
   const prefix = useId();
   const { fields, parts } = value;
   const [selected, setSelected] = useState(parts[0]?.id);
   const list = useRef<HTMLSelectElement>(null);
   const index = parts.findIndex((part) => part.id === selected);
   const part = parts[index];
+  const showDiscFields = part && (part.expected_disc || (isGame && part.kind.trim().toLowerCase() === "disc"));
   const copies = (item?.owned_copies ?? []).filter((copy) =>
     copy.inventory?.some((line) => line.component_id === selected));
   const [removed, setRemoved] = useState<{ part: PartDraft; index: number }[]>([]);
@@ -85,7 +87,8 @@ export function EditionEditor({ value, onChange, item }: Props) {
       </div>
     </Box>
     <Box title="Expected contents">
-      <p className={styles.partHint}>List what came with this edition. Leave quantity blank if unknown.</p>
+      <p className={styles.partHint}>List what came with this edition. Leave quantity blank if unknown.
+        {isGame && " Use Disc as the part type to enter its disc family and region."}</p>
       <div className={styles.columns}>
         <div>
           <select ref={list} size={6} className={styles.partsList} aria-label="Expected parts" value={selected ?? ""}
@@ -123,6 +126,11 @@ export function EditionEditor({ value, onChange, item }: Props) {
               autoFocus={key === "label" && !part.label} inputMode={key === "quantity" ? "numeric" : undefined}
               maxLength={key === "printed_code" ? 256 : undefined}
               onChange={(event) => changePart({ [key]: event.target.value })} />
+          </div>)}
+          {showDiscFields && expectedDiscFields.map(([key, label]) => <div className={styles.field} key={key}>
+            <CatalogLabel label={label} htmlFor={prefix + key} />
+            <Input id={prefix + key} aria-label={label} value={part.expected_disc?.[key] ?? ""} maxLength={256}
+              onChange={(event) => changePart({ expected_disc: { ...part.expected_disc, [key]: event.target.value } })} />
           </div>)}
           <div className={styles.optionalPart}>
             <Checkbox id={prefix + "optional"} aria-label="Optional part" checked={!!part.optional}

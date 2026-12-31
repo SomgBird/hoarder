@@ -77,3 +77,30 @@ test("Info shows ordered expected parts, an optional unknown count and no editin
   assert.doesNotMatch(html, /<button|<input|source_id/);
   assert.deepEqual(editionRows({ edition: null, components: [] }), []);
 });
+
+test("disc details follow ordered part IDs and a blank clears only the edited field", () => {
+  const install = { id: "install", label: "Install disc", kind: "Disc", quantity: 1 };
+  const play = { id: "play", label: "Play disc", kind: "Disc", quantity: 1 };
+  const opticalGame = {
+    ...game,
+    components: [
+      { ...install, expected_disc: { family: "DVD-ROM", region: "NTSC-U/C" } },
+      { ...play, expected_disc: { family: "BD-ROM", region: "All" } },
+      { ...manual, quantity: null },
+    ],
+  };
+  const initial = itemToFormState(opticalGame);
+  const draft = structuredClone(initial);
+  draft.edition.parts = movePart({ parts: draft.edition.parts, index: 0, direction: 1 });
+  draft.edition.parts[1].expected_disc.region = "";
+  const { quantity: _installCount, ...installIdentity } = install;
+  const { quantity: _playCount, ...playIdentity } = play;
+  assert.deepEqual(buildItemUpdate(draft, initial), {
+    components: [playIdentity, { ...installIdentity, expected_disc: { region: null } }, manual],
+  });
+  const rows = editionRows({ ...opticalGame, components: [opticalGame.components[1], opticalGame.components[0], manual] });
+  const html = renderToStaticMarkup(rows.find((row) => row.label === "Expected contents").value);
+  assert.match(html, /Play disc.*Disc family <span[^>]*>BD-ROM<\/span>.*Disc region <span[^>]*>All<\/span>/);
+  assert.match(html, /All.*Install disc.*DVD-ROM.*NTSC-U\/C.*Manual/);
+  assert.equal((html.match(/Disc family/g) ?? []).length, 2);
+});

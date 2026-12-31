@@ -29,9 +29,20 @@ class ExampleCollectionTests(unittest.TestCase):
             self.assertEqual(len(original), 4)
             self.assertEqual(inventory(root), original)
             listing = client.get("/items/itemlist").json()
-            self.assertEqual(listing["total"], 14)
+            self.assertEqual(listing["total"], 15)
             self.assertNotIn("00-DEMO", str(listing))
             paths = {row["title"]: f"/items/{row['id']}" for row in listing["items"]}
+            optical_path = paths["Lighthouse Lines"]
+            optical = client.get(optical_path).json()
+            self.assertEqual(optical["format"]["name"], "Optical Disc")
+            self.assertEqual([(part["label"], part["expected_disc"]) for part in optical["components"]], [
+                ("Game disc", {"family": "DVD-ROM", "region": "North America"}),
+                ("Bonus disc", {"family": "CD-ROM", "region": "Worldwide"}),
+                ("Manual", None),
+            ])
+            inventory_states = {line["component_id"]: line["state"] for line in optical["owned_copies"][0]["inventory"]}
+            self.assertEqual([inventory_states.get(part["id"]) for part in optical["components"]],
+                             ["present", "missing", None])
             game = client.get(paths["Harbor Routes"]).json()
             self.assertEqual(game["page_layout"]["theme"], "midnight")
             self.assertEqual(len(game["components"]), 5)
@@ -86,6 +97,7 @@ class ExampleCollectionTests(unittest.TestCase):
             client.delete(hardware_path).raise_for_status()
             apply(client, upload(client, archives["full"]).json()).raise_for_status()
         with open_collection(db) as client:
+            self.assertEqual(client.get(optical_path).json(), optical)
             self.assertEqual(client.get(reader_path).json(), reader)
             self.assertEqual(client.get(hardware_path).json(), hardware)
             self.assertEqual(client.get(paths["Harbor Routes"]).json(), game)

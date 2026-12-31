@@ -88,6 +88,12 @@ Add a unique index on the existing `owned_copy(item_id,id)` to support a composi
 - For an unlisted extra require state `extra`, a nonblank `extra_label`, NULL `component_id` and positive or unknown count. SQLite permits multiple such lines per copy. All other states require a component and NULL extra label. Keep extras out of shared contents and completeness calculations. A publisher-listed optional spare remains an expected component. A separately collected release can have an `item_relation`. Neither creates an owned copy automatically.
 - Reorder by UUID with collision-safe position updates in one transaction. Preserve component IDs across edits. Show affected copies before deleting a referenced component and require explicit removal or reassignment of observations. A normal change of format or platform never deletes contents.
 
+### Expected disc details
+
+On a game’s **Edition** tab, use **Disc** as the part type to edit that part’s **Disc family** and **Disc region**. This works with optical-disc, mixed-media and custom-format games. Use separate parts for install, play and bonus discs. Their order and purpose come from the expected parts list. Both read-only Info views show the saved details beside each disc.
+
+The item API accepts optional `components[].expected_disc` with `family` and `region`. Each value accepts up to 256 characters on one line and preserves the wording as entered. Omission preserves saved values. Null clears a field, or clears both when sent as the entire `expected_disc`. These shared facts use the existing schema 5 `disc` detail profile and a dedicated manual source. Format, part type and order changes preserve the facts. Removing an unused part removes its editor-managed disc record. Existing copy and independent evidence references still protect a part from removal.
+
 ### Inventory row photos
 
 Attach one or more photos to an expected-part observation or extra in Copy Editor. Save the copy to upload them. The compact thumbnails open Image Viewer from the Inventory tab, Copy Editor’s saved details, and Copies in Explorer and Layout preview. A photo by itself leaves a previously unchecked part unchecked. Clearing a row keeps its photos under general copy photos. Removing a photo uses the existing shared-media reference checks.

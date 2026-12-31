@@ -11,6 +11,11 @@ export const editionFields = [
 
 export const releasePrecision = ["year", "month", "day", "label"] as const;
 
+export const expectedDiscFields = [
+  ["family", "Disc family"],
+  ["region", "Disc region"],
+] as const;
+
 export type PartDraft = Omit<Part, "quantity" | "source_id"> & { quantity: string; printedCodes?: string[] };
 export interface EditionDraft {
   fields: Omit<Edition, "source_id">;
@@ -24,6 +29,7 @@ export function editionDraft(source?: ItemRead): EditionDraft {
   const parts = (source?.components ?? []).map((part) => ({
     id: part.id, label: part.label, kind: part.kind, role: part.role, medium: part.medium, optional: part.optional,
     quantity: String(part.quantity ?? ""), printed_code: part.printed_codes?.[0], printedCodes: part.printed_codes,
+    expected_disc: part.expected_disc ?? undefined,
   }));
   return { fields, parts };
 }
@@ -46,6 +52,13 @@ function writePart({ part, index, initial }: { part: PartDraft; index: number; i
   if (role !== initial?.role) result.role = role?.trim() ? role : null;
   if (printed_code !== initial?.printed_code) result.printed_code = printed_code?.trim() ? printed_code : null;
   if (optional !== initial?.optional) result.optional = optional;
+  for (const [key] of expectedDiscFields) {
+    const value = part.expected_disc?.[key];
+    if (value !== initial?.expected_disc?.[key]) {
+      result.expected_disc ??= {};
+      result.expected_disc[key] = value?.trim() ? value : null;
+    }
+  }
   return result;
 }
 

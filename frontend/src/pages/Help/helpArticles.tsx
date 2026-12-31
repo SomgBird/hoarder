@@ -188,6 +188,9 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
         before saving to undo its removal. A part used by a copy must stay until its inventory is reviewed.
         Clear <strong>Printed code</strong> to remove the code from that expected part. Use Copy Editor for the
         software header read from a particular cartridge. Layout preview shows the saved edition.</p>
+      <p>For a game with optical discs, set each expected disc’s <strong>Part type</strong> to Disc.
+        Enter its <strong>Disc family</strong> and <strong>Disc region</strong> as advertised, and leave either field
+        blank if unknown. Give install, play and bonus discs separate rows so you can describe and reorder them individually.</p>
       <p>For hardware and games, open <strong>Catalog</strong> to change platform compatibility.
         Use a separate relationship for each connection. Remove a row to clear that claim. The game’s primary platform stays on General.</p>
       <p>The item keeps its type and Explorer address. Save applies the fields you changed. When you edit a list such as alternative titles or credits, Save replaces that list with the rows shown in the editor.</p>
