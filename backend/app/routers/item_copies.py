@@ -36,6 +36,8 @@ def save_copy_with_photos(
 ):
     if len(files) != len(draft.descriptions):
         raise AppError("Supply one description per uploaded photo. A description can be empty.")
+    if draft.photo_inventory_ids is not None and len(files) != len(draft.photo_inventory_ids):
+        raise AppError("Supply one inventory ID per uploaded photo. An ID can be empty.")
     fingerprint = sha256(copies.submission_bytes(draft))
     uploads = []
     try:

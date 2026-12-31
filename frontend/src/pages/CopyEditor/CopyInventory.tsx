@@ -5,6 +5,8 @@ import { describePart, stateLabels } from "@components/OwnedCopies/inventory";
 import { SelectField } from "@components/SelectField/SelectField";
 import type { OwnedCopyRead } from "@types";
 import { isRecordedObservation, type DraftLine } from "./inventoryDraft";
+import type { DraftPhoto } from "./CopyPhotos";
+import { InventoryRowPhotos } from "./InventoryRowPhotos";
 import styles from "./CopyEditor.module.css";
 
 const states = ["unknown", "present", "missing", "partial", "substituted"] as const;
@@ -15,18 +17,22 @@ interface Props {
   serviceEvents: OwnedCopyRead["service_events"];
   testEvents: OwnedCopyRead["test_events"];
   disabled: boolean;
-  onChange: (rows: DraftLine[]) => void;
+  photos: DraftPhoto[];
+  onChange: (rows: DraftLine[], clearedId?: string) => void;
+  onAddPhotos: (inventoryId: string, files: File[]) => void;
+  onRemovePhoto: (key: string) => void;
 }
 
-export function CopyInventory({ rows, gba, serviceEvents, testEvents, disabled, onChange }: Props) {
+export function CopyInventory({ rows, gba, serviceEvents, testEvents, disabled, photos, onChange,
+  onAddPhotos, onRemovePhoto }: Props) {
   const addButton = useRef<HTMLButtonElement>(null);
   const expected = rows.filter((row) => row.part);
   const checked = expected.filter((row) => row.state !== "unknown").length;
   const extras = rows.length - expected.length;
   const newExtra = useRef("");
 
-  function edit(row: DraftLine, changes: Partial<DraftLine>) {
-    onChange(rows.map((entry) => entry === row ? { ...row, ...changes } : entry));
+  function edit(row: DraftLine, changes: Partial<DraftLine>, clearedId?: string) {
+    onChange(rows.map((entry) => entry === row ? { ...row, ...changes } : entry), clearedId);
   }
 
   function addExtra() {
@@ -55,6 +61,8 @@ export function CopyInventory({ rows, gba, serviceEvents, testEvents, disabled, 
         const fixed = row.state === "unknown" || row.state === "missing";
         const title = row.part ? describePart(row.part) : "Extra";
         const isGbaCartridge = gba && ["cartridge", "game"].includes(row.part?.kind.trim().toLowerCase() ?? "");
+        const recorded = isRecordedObservation(row);
+        const rowPhotos = photos.filter((photo) => photo.inventoryId === row.id && (recorded || photo.file));
         return <fieldset key={row.id} disabled={disabled} className={styles.inventoryRow} aria-label={title}>
           <div className={styles.inventoryFields}>
             <div className={styles.partName}>
@@ -92,14 +100,16 @@ export function CopyInventory({ rows, gba, serviceEvents, testEvents, disabled, 
             {!row.part ? <Button type="button" onClick={() => {
               onChange(rows.filter((entry) => entry !== row));
               addButton.current?.focus();
-            }}>Remove extra</Button> : isRecordedObservation(row) && <Button type="button" onClick={(event: MouseEvent<HTMLButtonElement>) => {
+            }}>Remove extra</Button> : (recorded || rowPhotos.length > 0) && <Button type="button" onClick={(event: MouseEvent<HTMLButtonElement>) => {
               event.currentTarget.closest("fieldset")?.querySelector("select")?.focus();
               edit(row, {
                 recorded: false, state: "unknown", count: "", notes: "",
                 markings: row.markings.map((mark) => ({ ...mark, value: "" })), gameCode: "", revision: "",
-              });
+              }, row.id);
             }}>Clear observation</Button>}
           </div>
+          <InventoryRowPhotos title={row.part?.label || row.label.trim() || title} photos={rowPhotos}
+            onAdd={(files) => onAddPhotos(row.id, files)} onRemove={onRemovePhoto} />
           {isGbaCartridge &&
             <div className={styles.headerFields}>
               {row.markings.map((mark) => mark.saved.length > 1
@@ -126,6 +136,8 @@ export function CopyInventory({ rows, gba, serviceEvents, testEvents, disabled, 
             <p>Removing this observation and saving also removes its service history.</p>}
           {testEvents.some((event) => event.inventory_id === row.id) &&
             <p>Removing this observation and saving also removes its test history.</p>}
+          {rowPhotos.some((photo) => photo.saved) &&
+            <p>Removing this observation moves its saved photos to the copy’s general photos.</p>}
         </fieldset>;
       })}
     </div>}

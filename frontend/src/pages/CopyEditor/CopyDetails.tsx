@@ -1,6 +1,6 @@
 import { Controls3000, FileText, Wangimg130 } from "@react95/icons";
 import { FirmwareEvidence } from "@components/OwnedCopies/FirmwareEvidence";
-import { CopyPhotoList, CartridgeDetails } from "@components/OwnedCopies/OwnedCopies";
+import { CopyPhotoList, CartridgeDetails, InventoryPhotoList } from "@components/OwnedCopies/OwnedCopies";
 import { describeCompleteness } from "@components/OwnedCopies/completeness";
 import { inventoryRows, stateLabels } from "@components/OwnedCopies/inventory";
 import type { CopyPhotoRead, ItemRead, OwnedCopyRead } from "@types";
@@ -17,6 +17,7 @@ export function CopyDetails({ item, copy, onOpenPhoto }: Props) {
   const rows = inventoryRows(item.components ?? [], copy.inventory ?? []);
   const hasHistory = !!copy.service_events?.length || !!copy.test_events?.length;
   const title = `Copy #${copy.id} details`;
+  const generalPhotoCount = copy.photos.filter((photo) => !photo.inventory_id).length;
 
   return <section className={styles.details} aria-label={title} tabIndex={0}>
     <h2 className={styles.sectionTitle}><FileText variant="16x16_4" aria-hidden="true" />{title}</h2>
@@ -38,11 +39,12 @@ export function CopyDetails({ item, copy, onOpenPhoto }: Props) {
             <span>{line?.quantity_seen ?? "—"}{part?.quantity != null && ` of ${part.quantity}`}</span>
             <CartridgeDetails line={line} expectedCodes={part?.printed_codes} />
             {line?.notes && <div>{line.notes}</div>}
+            <InventoryPhotoList photos={copy.photos} inventoryId={line?.id} onOpen={onOpenPhoto} />
           </li>)}
         </ul>
       </section>}
-      {!!copy.photos.length && <section>
-        <h3><Wangimg130 variant="16x16_4" aria-hidden="true" />Photos ({copy.photos.length})</h3>
+      {generalPhotoCount > 0 && <section>
+        <h3><Wangimg130 variant="16x16_4" aria-hidden="true" />Photos ({generalPhotoCount})</h3>
         <CopyPhotoList copy={copy} onOpen={onOpenPhoto} />
       </section>}
       {hasHistory && <CopyHistoryLog item={item} copy={copy} />}

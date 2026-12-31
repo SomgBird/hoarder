@@ -8,7 +8,7 @@ from sqlmodel import Session, select
 
 from app.db.models import Condition, ConditionType, CopyPhoto, Item, OwnedCopy
 from app.db.models.catalog import (
-    CatalogIdentifier, CatalogSource, Component, CopyComponent, DetailRecord, Edition, Hardware, ItemRelation,
+    CatalogIdentifier, CatalogSource, Component, CopyComponent, DetailRecord, Edition, Hardware, InventoryPhoto, ItemRelation,
     PlatformSupport,
 )
 from app.db.models.ownership import CopyPhotoEditSubmission, CopySubmission
@@ -86,6 +86,9 @@ def _apply(session: Session, copy: OwnedCopy, payload: OwnedCopyWrite) -> None:
 
 def submission_bytes(payload: OwnedCopyCreate) -> bytes:
     excluded = set() if isinstance(payload, CopyWithPhotosWrite) else {"request_id"}
+    if isinstance(payload, CopyWithPhotosWrite) and payload.photo_inventory_ids is not None:
+        return b"inventory-photos-v1:" + payload.model_dump_json(exclude_unset=True).encode()
+    excluded.add("photo_inventory_ids")
     if "firmware_resolution" in payload.model_fields_set:
         return b"firmware-resolution-v1:" + payload.model_dump_json(exclude=excluded, exclude_unset=True).encode()
     excluded.add("firmware_resolution")
@@ -202,6 +205,16 @@ def save_copy_with_photos(session: Session, item_id: int, payload: CopyWithPhoto
         else:
             photo.description = change.description
     copy.photos.extend(uploads)
+    if payload.photo_inventory_ids:
+        session.flush()
+        for photo, inventory_id in zip(uploads, payload.photo_inventory_ids, strict=True):
+            if inventory_id is None:
+                continue
+            line = session.get(CopyComponent, inventory_id)
+            if line is None or line.item_id != item_id or line.copy_id != copy.id:
+                raise InvalidReferenceError("inventory", str(inventory_id), "Select a part on this copy.")
+            session.add(InventoryPhoto(photo_id=photo.id, item_id=item_id, copy_id=copy.id,
+                                       inventory_id=line.id))
     session.commit()
     return removed
 

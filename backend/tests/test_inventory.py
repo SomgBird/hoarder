@@ -37,6 +37,73 @@ class InventoryTests(unittest.TestCase):
         return client.post(COPIES + "/with-photos", data={"draft": json.dumps(draft)},
                            files={"files": ("front.png", self.photo, "image/png")})
 
+    def test_row_photos_keep_their_owner_on_retry_restart_and_full_restore(self):
+        expected = observation(self.cart, "unknown")
+        extra = self.extra
+        files = [("files", (name, self.photo, "image/png")) for name in ("cart.png", "insert.png", "overall.png")]
+        draft = {
+            "request_id": str(uuid4()), "descriptions": ["Cartridge", "Insert", "Overall"],
+            "inventory": [expected, extra], "photo_inventory_ids": [expected["id"], extra["id"], None],
+        }
+        with open_collection(self.db) as client:
+            item(client, components=[self.cart])
+            response = client.post(COPIES + "/with-photos", data={"draft": json.dumps(draft)}, files=files)
+            response.raise_for_status()
+            saved = response.json()
+            copy, = saved["owned_copies"]
+            self.assertEqual({photo["name"]: photo["inventory_id"] for photo in copy["photos"]},
+                             {"cart.png": expected["id"], "insert.png": extra["id"], "overall.png": None})
+            self.assertEqual(next(row["state"] for row in copy["inventory"] if row["id"] == expected["id"]), "unknown")
+            paths = {path.name: path.read_bytes() for path in self.photos.iterdir()}
+            repeated = client.post(COPIES + "/with-photos", data={"draft": json.dumps(draft)}, files=files)
+            self.assertEqual(repeated.json(), saved)
+            changed = dict(draft, photo_inventory_ids=[extra["id"], expected["id"], None])
+            self.assertEqual(client.post(COPIES + "/with-photos", data={"draft": json.dumps(changed)},
+                                         files=files).status_code, 409)
+            self.assertEqual({path.name: path.read_bytes() for path in self.photos.iterdir()}, paths)
+        with open_collection(self.db) as client:
+            self.assertEqual(client.get("/items/1").json(), saved)
+            other = client.post(COPIES, json={"request_id": str(uuid4())})
+            other.raise_for_status()
+            copy_id = copy["id"]
+            other_id = next(entry["id"] for entry in other.json()["owned_copies"] if entry["id"] != copy_id)
+            invalid = {"request_id": str(uuid4()), "copy_id": other_id, "notes": "Roll back",
+                       "photo_inventory_ids": [extra["id"]], "descriptions": [None]}
+            response = client.post(COPIES + "/with-photos", data={"draft": json.dumps(invalid)}, files=files[:1])
+            self.assertEqual(response.status_code, 422)
+            self.assertEqual(client.get("/items/1").json(), other.json())
+            self.assertEqual({path.name: path.read_bytes() for path in self.photos.iterdir()}, paths)
+            backup = export(client, "full")
+            response = client.put(f"{COPIES}/{copy_id}", json={"inventory": [expected]})
+            response.raise_for_status()
+            edited = next(entry for entry in response.json()["owned_copies"] if entry["id"] == copy_id)
+            self.assertEqual({photo["name"]: photo["inventory_id"] for photo in edited["photos"]},
+                             {"cart.png": expected["id"], "insert.png": None, "overall.png": None})
+            cart_photo = next(photo for photo in edited["photos"] if photo["name"] == "cart.png")
+            removal = {"request_id": str(uuid4()), "copy_id": copy_id, "changes": [{
+                "id": cart_photo["id"], "file_path": cart_photo["file_path"], "remove": True,
+            }]}
+            response = client.post(COPIES + "/with-photos", data={"draft": json.dumps(removal)})
+            response.raise_for_status()
+            self.assertFalse((self.photos / Path(cart_photo["file_path"]).name).exists())
+            apply(client, upload(client, backup).json()).raise_for_status()
+        with open_collection(self.db) as client:
+            self.assertEqual(client.get("/items/1").json(), other.json())
+            self.assertEqual({path.name: path.read_bytes() for path in self.photos.iterdir()}, paths)
+
+    def test_schema_four_upgrade_keeps_existing_copy_photos_as_general_photos(self):
+        build_collection(self.root, version=4)
+        photos = {path.name: path.read_bytes() for path in self.photos.iterdir()}
+        self.assertTrue(photos)
+        with open_collection(self.db) as client:
+            response = client.get("/items/1")
+            response.raise_for_status()
+            saved = [photo for copy in response.json()["owned_copies"] for photo in copy["photos"]]
+            self.assertTrue(saved)
+            self.assertTrue(all(photo["inventory_id"] is None for photo in saved))
+            self.assertEqual({path.name: path.read_bytes() for path in self.photos.iterdir()}, photos)
+            export(client, "full")
+
     def test_label_product_code_survives_retry_restart_and_restore_on_its_cartridge(self):
         expected = "AGB-AXVE-USA"
         printed = " 00-AGB-AXVE  EUR "

@@ -2,7 +2,7 @@
 
 # Import every table so SQLModel metadata and string relationships are registered.
 from .catalog import (
-    CatalogIdentifier, CatalogSource, Component, CopyComponent, DetailRecord, Edition, Hardware, ItemRelation,
+    CatalogIdentifier, CatalogSource, Component, CopyComponent, DetailRecord, Edition, Hardware, InventoryPhoto, ItemRelation,
     PlatformSupport,
 )
 from .articles import Article, ArticleBlock, ArticleGalleryEntry

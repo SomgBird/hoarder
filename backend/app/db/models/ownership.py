@@ -2,7 +2,7 @@
 from typing import Optional
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, Index
+from sqlalchemy import CheckConstraint, Index, UniqueConstraint
 from sqlmodel import Field, Relationship, SQLModel
 
 from .items import Item
@@ -63,6 +63,7 @@ class CopySubmission(SQLModel, table=True):
 
 class CopyPhoto(SQLModel, table=True):
     __tablename__ = "copy_photo"
+    __table_args__ = (UniqueConstraint("owned_copy_id", "id"),)
 
     id: int | None = Field(default=None, primary_key=True)
     owned_copy_id: int | None = Field(default=None, foreign_key="owned_copy.id", index=True)

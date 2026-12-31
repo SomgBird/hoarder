@@ -1,4 +1,6 @@
 from contextlib import closing
+import base64
+import json
 from pathlib import Path
 import sqlite3
 from tempfile import TemporaryDirectory
@@ -10,7 +12,7 @@ from app.backup import archive, database, recovery
 from app.backup.archive import InvalidBackup
 from app.database import SCHEMA_VERSION
 from app.db.schemas.catalog import validate_detail
-from catalog_fixtures import build_collection
+from catalog_fixtures import build_collection, read_fixture
 from test_articles import open_collection
 from test_backups import apply, export, item, upload
 
@@ -125,6 +127,50 @@ class CatalogUpgradeTests(unittest.TestCase):
                 self.assertIsNone(connection.execute(f"SELECT 1 FROM {table}").fetchone())
             self.assertEqual(connection.execute("SELECT label FROM component").fetchall(), [("Cartridge",)])
             self.assertEqual(connection.execute("SELECT id FROM owned_copy ORDER BY id").fetchall(), [(1,), (3,)])
+
+    def test_local_field_photo_schema_converts_to_row_links_and_keeps_its_checkpoint(self):
+        self.enterContext(patch("app.media.MEDIA_DIR", self.root / "media"))
+        self.enterContext(patch("app.media.COPY_PHOTOS_DIR", self.root / "media/copies"))
+        inventory_id = str(uuid4())
+        draft = {
+            "request_id": str(uuid4()), "descriptions": ["Label", "Stamp"],
+            "inventory": [{"id": inventory_id, "state": "extra", "extra_label": "Cartridge"}],
+            "photo_inventory_ids": [inventory_id, inventory_id],
+        }
+        content = base64.b64decode(read_fixture("retries.json")["photo"])
+        files = [("files", (name, content, "image/png")) for name in ("label.png", "stamp.png")]
+        address = "/items/1/copies/with-photos"
+        with open_collection(self.db) as client:
+            item(client)
+            response = client.post(address, data={"draft": json.dumps(draft)}, files=files)
+            response.raise_for_status()
+            saved = response.json()
+        media = {photo["file_path"]: (self.root / photo["file_path"].lstrip("/")).read_bytes()
+                 for photo in saved["owned_copies"][0]["photos"]}
+        with closing(sqlite3.connect(self.db)) as connection, connection:
+            connection.execute("ALTER TABLE inventory_photo RENAME TO row_links")
+            historical = [row for row in database.field_photo_schema() if row[2] == "inventory_photo"]
+            connection.execute(next(row[3] for row in historical if row[0] == "table"))
+            connection.execute("""
+                INSERT INTO inventory_photo (photo_id,item_id,copy_id,inventory_id,field)
+                SELECT photo_id,item_id,copy_id,inventory_id,
+                       CASE WHEN photo_id=(SELECT min(photo_id) FROM row_links) THEN 'label_product_code'
+                            ELSE 'case_stamp' END
+                FROM row_links
+            """)
+            connection.execute("DROP TABLE row_links")
+            connection.execute(next(row[3] for row in historical if row[0] == "index"))
+        previous = self.db.read_bytes()
+        with self.assertRaises(InvalidBackup):
+            database.read_references(self.db, validate=True)
+        for _ in range(2):
+            with open_collection(self.db) as client:
+                self.assertEqual(client.get("/items/1").json(), saved)
+                self.assertEqual(client.post(address, data={"draft": json.dumps(draft)}, files=files).json(), saved)
+        checkpoint, = (self.root / recovery.WORKSPACE).glob("before-upgrade-*/collection.db")
+        self.assertEqual(checkpoint.read_bytes(), previous)
+        self.assertEqual({path: (self.root / path.lstrip("/")).read_bytes() for path in media}, media)
+        self.assertEqual(database.read_references(self.db, validate=True), {path.lstrip("/") for path in media})
 
     def test_archived_gba_fields_preserve_zero_and_reject_wrong_width_type_or_owner(self):
         def validate(data):

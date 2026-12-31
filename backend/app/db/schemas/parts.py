@@ -136,6 +136,7 @@ class CopyPhotoRead(_Read):
     file_path: str
     name: str | None = None
     description: str | None = None
+    inventory_id: UUID | None = None
 
 
 CopyCompleteness = Literal["complete", "incomplete"]
@@ -204,3 +205,5 @@ class CopyWithPhotosWrite(OwnedCopyCreate):
     changes: list[CopyPhotoChange] = PField(default_factory=list)
     # One description per file, in multipart upload order.
     descriptions: list[PhotoDescription | None] = PField(default_factory=list)
+    # Null entries are ordinary copy photos. Omit this list for legacy clients.
+    photo_inventory_ids: list[UUID | None] | None = None

@@ -1056,6 +1056,8 @@ export interface components {
             file_path: string;
             /** Id */
             id: number;
+            /** Inventory Id */
+            inventory_id: string | null;
             /** Name */
             name: string | null;
         };
@@ -1080,6 +1082,8 @@ export interface components {
             inventory?: components["schemas"]["InventoryWrite"][];
             /** Notes */
             notes?: string | null;
+            /** Photo Inventory Ids */
+            photo_inventory_ids?: (string | null)[] | null;
             /**
              * Request Id
              * Format: uuid

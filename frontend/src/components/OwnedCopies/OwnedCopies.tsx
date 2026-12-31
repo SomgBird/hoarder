@@ -29,7 +29,7 @@ export function OwnedCopies({ item, actions }: Props) {
       {copy.completeness && <p><strong>Completeness</strong> · {describeCompleteness(copy.completeness)}</p>}
       {copy.condition?.notes && <p><strong>Condition notes</strong><br />{copy.condition.notes}</p>}
       {copy.notes && <p><strong>Copy notes</strong><br />{copy.notes}</p>}
-      <CopyInventoryList item={item} copy={copy} />
+      <CopyInventoryList item={item} copy={copy} onOpenPhoto={setOpen} />
       <CopyServiceHistory item={item} copy={copy} />
       <CopyTestHistory item={item} copy={copy} />
       <CopyPhotoList copy={copy} onOpen={setOpen} />
@@ -42,14 +42,35 @@ export function OwnedCopies({ item, actions }: Props) {
 }
 
 export function CopyPhotoList({ copy, onOpen }: { copy: OwnedCopyRead; onOpen: (photo: CopyPhotoRead) => void }) {
-  if (!copy.photos.length) return null;
+  const photos = copy.photos.filter((photo) => !photo.inventory_id);
+  if (!photos.length) return null;
   return <ul className={styles.photos} aria-label={`Photos of copy #${copy.id}`}>
-    {copy.photos.map((photo) => <li key={photo.id}>
+    {photos.map((photo) => <li key={photo.id}>
       <button type="button" onClick={() => onOpen(photo)} aria-label={`Open ${photo.name || "photo #" + photo.id}`}>
         <img src={copyPhotoUrl(photo.file_path)} alt="" width={80} height={80} loading="lazy" />
       </button>
       <span>{photo.description || photo.name || `Photo #${photo.id}`}</span>
     </li>)}
+  </ul>;
+}
+
+export function InventoryPhotoList({ photos, inventoryId, onOpen }: {
+  photos: CopyPhotoRead[];
+  inventoryId?: string;
+  onOpen: (photo: CopyPhotoRead) => void;
+}) {
+  if (!inventoryId) return null;
+  const attached = photos.filter((photo) => photo.inventory_id === inventoryId);
+  if (!attached.length) return null;
+  return <ul className={styles.inventoryPhotos} aria-label="Inventory photos">
+    {attached.map((photo) => {
+      const name = photo.name || `Photo #${photo.id}`;
+      return <li key={photo.id}>
+        <button type="button" onClick={() => onOpen(photo)} aria-label={`Open ${name}`}>
+          <img src={copyPhotoUrl(photo.file_path)} alt="" width={44} height={44} loading="lazy" />
+        </button>
+      </li>;
+    })}
   </ul>;
 }
 
@@ -80,7 +101,9 @@ export function CartridgeDetails({ line, expectedCodes = [] }: {
   </>;
 }
 
-export function CopyInventoryList({ item, copy }: { item: ItemRead; copy: OwnedCopyRead }) {
+export function CopyInventoryList({ item, copy, onOpenPhoto }: {
+  item: ItemRead; copy: OwnedCopyRead; onOpenPhoto: (photo: CopyPhotoRead) => void;
+}) {
   const rows = inventoryRows(item.components ?? [], copy.inventory ?? []);
   if (!rows.length) return null;
   return <ul aria-label={`Inventory of copy #${copy.id}`} className={styles.inventory}>
@@ -90,6 +113,7 @@ export function CopyInventoryList({ item, copy }: { item: ItemRead; copy: OwnedC
       {line?.quantity_seen != null && ` · seen ${line.quantity_seen}`}
       <CartridgeDetails line={line} expectedCodes={part?.printed_codes} />
       {line?.notes && <div>{line.notes}</div>}
+      <InventoryPhotoList photos={copy.photos} inventoryId={line?.id} onOpen={onOpenPhoto} />
     </li>)}
   </ul>;
 }

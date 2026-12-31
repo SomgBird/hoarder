@@ -24,7 +24,7 @@ The UTF-8 manifest contains:
 
 - `format`: `hoarder-backup`; `format_version`: `1`; `mode`: `full`, `database` or `media`.
 - `created_at`: UTC timestamp; `app_version`: informational producer version.
-- `database_schema_version`: explicit compatibility identifier when a DB is included. Use 1 for SQLite and null for media only.
+- `database_schema_version`: the SQLite schema version for full and database-only backups, or null for media only. See the [conversion map](CATALOG_DATABASE.md#conversion-map) for current and historical schemas.
 - `files`: exact payload member paths, uncompressed byte sizes and SHA-256 hashes. The manifest does not include a self-hash.
 - `references` maps each referenced media member path to its SHA-256 digest, or null for a missing original in a DB-only backup. Media-only uses an empty map. A full backup requires every referenced original.
 

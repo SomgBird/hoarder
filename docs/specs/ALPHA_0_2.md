@@ -61,6 +61,8 @@ Keep wanted items and saved marketplace searches available between shopping sess
 
 Record the source beside the value. A collector can transcribe a label, compare a photo, consult a catalog or enter a report result. Preserve conflicting readings for review. Automatic OCR, device readers, bulk imports, external lookups and storing games, books or films are separate work. No opening sealed items or technical report is required. The links below illustrate available evidence. The fields are optional design proposals.
 
+Attach [inventory photos](CATALOG_DATABASE.md#inventory-row-photos) to the row for the part or extra they show. Each row can have multiple photos, with thumbnails that open Image Viewer.
+
 ### Format implementation checklist
 
 **In progress** · [Inventory walkthrough](../releases/alpha-0.2/INVENTORY.md) · [Shared fields](#shared-fields-and-copy-inventory) · [Books and journals](#book-and-journal-checklist) · [Film](#film-checklist) · [Tabletop and collectibles](#tabletop-and-collectibles-checklist) · [Games](#game-checklist) · [Hardware](#hardware-checklist)
@@ -343,7 +345,7 @@ Use [GBA console records](https://gbhwdb.gekkio.fi/consoles/agb/) to distinguish
 | Item → hardware model or related releases | `hardware`, `platform_support` and `item_relation` distinguish a model, a target platform, an add-on, a base game and a bundle. |
 | Edition, component, copy or inventory line → sourced facts | `catalog_identifier` separates product, build and serial identifiers from printable barcodes. `detail_record` stores typed format details and dated observations. `catalog_source` records how each was obtained. |
 
-1. Acquire the collection lock, recover interrupted operations and inspect the source before making changes. Take a verified recovery copy. Run the known pre-alpha upgrades for local version 0, then 1 → 2 → 3 in staging. A fresh root starts at the current schema.
+1. Acquire the collection lock, recover interrupted operations and inspect the source before making changes. Take a verified recovery copy. Run the known pre-alpha upgrades for local version 0, then follow the [schema conversion map](CATALOG_DATABASE.md#conversion-map) in staging. A fresh root starts at the current schema.
 2. Carry every old field, reference, number reservation, retry receipt, sequence, link and layout forward. Leave new facts unknown. Do not invent a wanted entry from ownership, a console from a platform or a unit from a miniature’s dimensions.
 3. For full and database-only ZIPs, check the original manifest, version-specific schema and hashes **before** migrating. Validate the converted database again and bind its new hash to the preview. Media-only retains the DB. Keep the original file unchanged.
 4. Verify and install the complete staged result under the recovery journal. On interruption restore the previous generation before reopening. Surface failures and a recovery path. See the [migration procedure](CATALOG_DATABASE.md#migration-and-recovery) and [verification matrix](CATALOG_DATABASE.md#verification-matrix).

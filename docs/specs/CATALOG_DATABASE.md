@@ -88,6 +88,14 @@ Add a unique index on the existing `owned_copy(item_id,id)` to support a composi
 - For an unlisted extra require state `extra`, a nonblank `extra_label`, NULL `component_id` and positive or unknown count. SQLite permits multiple such lines per copy. All other states require a component and NULL extra label. Keep extras out of shared contents and completeness calculations. A publisher-listed optional spare remains an expected component. A separately collected release can have an `item_relation`. Neither creates an owned copy automatically.
 - Reorder by UUID with collision-safe position updates in one transaction. Preserve component IDs across edits. Show affected copies before deleting a referenced component and require explicit removal or reassignment of observations. A normal change of format or platform never deletes contents.
 
+### Inventory row photos
+
+Attach one or more photos to an expected-part observation or extra in Copy Editor. Save the copy to upload them. The compact thumbnails open Image Viewer from the Inventory tab, Copy Editor’s saved details, and Copies in Explorer and Layout preview. A photo by itself leaves a previously unchecked part unchecked. Clearing a row keeps its photos under general copy photos. Removing a photo uses the existing shared-media reference checks.
+
+Schema 5 adds `inventory_photo`, with one row per linked `copy_photo` and composite foreign keys that match both the copy and inventory owner. Clearing an observation removes the link and deleting its photo removes the link. The existing `copy_photo` row owns the image path. Multipart copy writes accept `photo_inventory_ids` in upload order with null entries for general photos. Item reads return each photo’s optional `inventory_id`. The copy, links, edits and receipts are saved in the same transaction.
+
+Startup recognizes the interim local schema 5 that stored a field name with each link. It converts those links to row-level attachments in staging and keeps an exact recovery checkpoint. Archive validation still requires the canonical schema 5 layout.
+
 ### Schema 3 — Hardware and relationships
 
 | Table | Columns and constraints | Meaning |
@@ -273,13 +281,15 @@ Item detail responses, database backups and full backups include the value. Trea
 
 Use SQLite [`PRAGMA user_version`](https://sqlite.org/pragma.html#pragma_user_version) as the local migration key. ZIP `format_version` remains 1. Its `database_schema_version` must agree with the SQLite file for DB-bearing modes. The producer’s `app_version` is informational, especially since [VERSION](../../VERSION) already says 0.2 on the branch with schema 1.
 
-| Input | At the Tracker step | At the finished catalog step |
+| Input | At the Tracker step | Current release branch |
 | --- | --- | --- |
-| New root, no DB | Create canonical 2 and seed | Create canonical 3 and seed |
-| Local pre-alpha 0, recognized shape | 0 → 1 → 2 | 0 → 1 → 2 → 3 |
-| Local 1 or full/database ZIP with 1 | 1 → 2 | 1 → 2 → 3 |
-| Local 2 or full/database ZIP with 2 | Validate 2 | 2 → 3 |
-| Local 3 or full/database ZIP with 3 | Reject as newer | Validate 3 |
+| New root, no DB | Create canonical 2 and seed | Create canonical 5 and seed |
+| Local pre-alpha 0, recognized shape | 0 → 1 → 2 | 0 → 1 → 2 → 3 → 4 → 5 |
+| Local 1 or full/database ZIP with 1 | 1 → 2 | 1 → 2 → 3 → 4 → 5 |
+| Local 2 or full/database ZIP with 2 | Validate 2 | 2 → 3 → 4 → 5 |
+| Local 3 or full/database ZIP with 3 | Reject as newer | 3 → 4 → 5 |
+| Local 4 or full/database ZIP with 4 | Reject as newer | 4 → 5 |
+| Local 5 or full/database ZIP with 5 | Reject as newer | Validate 5 |
 | Media-only ZIP, DB version NULL | Validate archive and compare against current references | Same. Never migrate or replace the DB during that restore. |
 | Archive 0, unsupported versions, inconsistent manifest, unknown objects or damaged DB | Fail before replacing anything | Same |
 
@@ -301,6 +311,8 @@ Freeze the exact schema for each supported archive version before changing the m
 | 0 → 1, local only | Freeze the legacy path against v1 tables. Add missing article block item references and nullable `date_added`. Move legacy `gallery_entry.file_path` to `article_gallery_entry.path` once with block, position and caption. Preserve the existing maximum item number reservation. Stage any legacy cover-to-icon relocation and record its exact old/new mapping. | No invented dates. Retain article IDs and block numbers, text, captions, ordering, shared cover references and original image bytes. Stop on conflicting legacy rows. |
 | 1 → 2 | Add empty `wanted_entry`, `saved_search` and their indexes. Normalize known local v1 DDL differences by named-column copy if necessary. | No inferred wishes or search links from tags, ownership, notes or descriptions. No catalog edits. |
 | 2 → 3 | Add the copy parent index, edition, component, inventory, hardware, support, relation, source, identifier and detail tables and indexes. Seed only the new hardware type alongside the existing idempotent references. Resolve by exact canonical name, preserve old IDs and descriptions and stop on ambiguous collisions. | No synthetic hardware items, components, observed quantities, IDs for external products or inferred compatibility. Preserve every search ID and checked instant. |
+| 3 → 4 | Add copy completeness and move legacy Incomplete grades to it. | Keep other grades, notes and saved service facts. |
+| 4 → 5 | Add the inventory photo link table and the copy photo parent key. | Keep existing photo IDs, paths, captions, hashes and retry receipts. Older photos remain general copy photos. |
 | Current → current | Verify and reopen. Run only safe idempotent initialization. | No duplicate seeds, inventory, searches or replays. No unreviewed media path changes. |
 
 Keep all original item and subtype fields in their current columns. Do not convert unitless miniature dimensions to millimeters, a piece count to an audited inventory, a print issue to an integer, a film length to a cut-specific runtime or “Digital” to a particular provider. Preserve null format/platform, custom format scopes, missing subtype details and unusual pairs. Report questionable combinations for review without rewriting them. Copies imply ownership. Preserve the raw `is_owned` value, including NULL, even when the displayed state differs.
@@ -313,7 +325,7 @@ The [Alpha 0.1 archive contract](BACKUP_RESTORE.md#archive-v1) describes the shi
 
 1. **Export** — Snapshot the current canonical schema, verify it and set the corresponding DB version in the manifest. Include all collection tables in full/database scopes. The media-only manifest keeps NULL and no DB members. Older apps should reject newer DB snapshots. Preserve the one-file, unencrypted ZIP boundary.
 2. **Validate original input** — Apply all existing path, size, count, hash, manifest and mode checks. For a DB, require a supported integer schema and inspect a bounded read-only copy with trusted schema disabled. Match its version-specific template, integrity, FKs and original media references. Validate full media hashes and DB-only unknown originals under the existing rules. Reject unexpected objects and versions before converting. Never execute archive-supplied DDL, scripts or migrations.
-3. **Convert separately** — Retain the verified input manifest and original payload hashes. Build the target from trusted local definitions in a separate install stage and copy data with explicit mappings. Only the DB bytes may change for accepted 1 → 2 → 3 archives. Require equal media paths, reference sets and media bytes. Keep any legacy icon work confined to the local pre-alpha path. Revalidate the converted target as current and compute its own inventory of sizes and hashes. Reserve space for both stages and the checkpoint.
+3. **Convert separately** — Retain the verified input manifest and original payload hashes. Build the target from trusted local definitions in a separate install stage and copy data with explicit mappings. Only the DB bytes may change during archive schema conversion. Require equal media paths, reference sets and media bytes. Keep any legacy icon work confined to the local pre-alpha path. Revalidate the converted target as current and compute its own inventory of sizes and hashes. Reserve space for both stages and the checkpoint.
 4. **Preview** — Extend `StagedRestore` with the converted inventory. Show source and target DB versions, scope, counts, archive size, changes, retained components and any missing/conflicting/removed files. Compare against the destination under maintenance. Bind the token to the source, converted inventory and destination generation. A cancelled, replaced or expired preview cleans both stages and leaves the collection intact.
 5. **Confirm** — Recheck token, generation, destination inventory, available space, acknowledgement and converted inventory. Change `validate_stage` to compare the install candidate with the server’s precomputed target hashes. Comparing it to the original DB hash would reject a correct upgrade. Recomputing expected hashes from an unchecked stage at confirmation would miss tampering. Invalidate a stale preview.
 6. **Apply** — Follow the existing lock, drain, checkpoint, pending marker, install, commit, receipt and recovery behavior. Full replaces both components. Database-only replaces the DB and preserves all destination media bytes. Media-only leaves the DB byte-identical. No post-restore seed or icon move may quietly alter those effects. Preserve stale-client rejection, status checks and duplicate confirmation without reapplying. A missing retained photo stays visible as a mismatch.

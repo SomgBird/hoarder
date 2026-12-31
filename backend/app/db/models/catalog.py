@@ -106,6 +106,21 @@ class CopyComponent(SQLModel, table=True):
     source_id: UUID | None = None
 
 
+class InventoryPhoto(SQLModel, table=True):
+    __tablename__ = "inventory_photo"
+    __table_args__ = (
+        ForeignKeyConstraint(["item_id", "copy_id", "inventory_id"],
+                             ["copy_component.item_id", "copy_component.copy_id", "copy_component.id"],
+                             ondelete="CASCADE"),
+        ForeignKeyConstraint(["copy_id", "photo_id"], ["copy_photo.owned_copy_id", "copy_photo.id"], ondelete="CASCADE"),
+        Index("ix_inventory_photo_inventory", "item_id", "copy_id", "inventory_id"),
+    )
+    photo_id: int = Field(primary_key=True, sa_column_kwargs={"autoincrement": False})
+    item_id: int
+    copy_id: int
+    inventory_id: UUID
+
+
 class Hardware(SQLModel, table=True):
     __tablename__ = "hardware"
     __table_args__ = (source_key("id"), CheckConstraint("trim(kind) <> ''"))

@@ -22,6 +22,10 @@
 .inventory { padding-left: 18px; margin: 8px 0; }
 .inventory li { margin-block: 4px; }
 .inventory div { white-space: pre-wrap; }
+.inventoryPhotos { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 4px 0; list-style: none; }
+.inventoryPhotos > li { display: grid; justify-items: start; min-width: 0; }
+.inventoryPhotos button { padding: 2px; cursor: pointer; }
+.inventoryPhotos img { display: block; object-fit: contain; }
 .printedCode { white-space: pre-wrap; overflow-wrap: anywhere; }
 .serviceHistory { padding-left: 18px; margin: 6px 0 10px; }
 .serviceHistory li { margin-block: 5px; overflow-wrap: anywhere; }

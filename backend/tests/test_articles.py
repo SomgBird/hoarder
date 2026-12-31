@@ -263,7 +263,7 @@ class ArticleTests(unittest.TestCase):
         # Reproduce the older article schema and preserve the original copy addresses.
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("PRAGMA user_version=0")
-            for table in ("catalog_identifier", "detail_record", "item_relation", "platform_support", "hardware",
+            for table in ("inventory_photo", "catalog_identifier", "detail_record", "item_relation", "platform_support", "hardware",
                           "copy_component", "component", "edition", "catalog_source"):
                 db.execute(f'DROP TABLE "{table}"')
             db.execute("CREATE TEMP TABLE original_copies AS SELECT id,item_id,notes FROM owned_copy")
@@ -271,6 +271,12 @@ class ArticleTests(unittest.TestCase):
             db.execute(next(statement for kind, name, _, statement in frozen_schema(1)
                             if kind == "table" and name == "owned_copy"))
             db.execute("INSERT INTO owned_copy (id,item_id,notes) SELECT id,item_id,notes FROM original_copies")
+            db.execute("CREATE TEMP TABLE original_photos AS SELECT * FROM copy_photo")
+            db.execute("DROP TABLE copy_photo")
+            for kind, _, table, statement in reversed(frozen_schema(1)):
+                if table == "copy_photo" and kind in ("table", "index"):
+                    db.execute(statement)
+            db.execute("INSERT INTO copy_photo SELECT * FROM original_photos")
             db.execute("DELETE FROM item_type WHERE name='hardware'")
             db.execute("DROP TABLE saved_search")
             db.execute("DROP TABLE wanted_entry")

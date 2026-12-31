@@ -220,6 +220,43 @@ test("removing one saved photo and editing another stay local until Save copy", 
   assert.ok(copyRow(second.id));
 });
 
+test("inventory row photo picks are independent and their saved previews open the viewer", async (t) => {
+  item.components = [{ id: "cart", kind: "cartridge", label: "Cartridge" }];
+  const extra = { id: "insert-row", component_id: null, state: "extra", extra_label: "Insert" };
+  const save = t.mock.method(itemService, "saveCopyWithPhotos", async (_id, draft) => {
+    if (!save.mock.callCount()) throw new Error("Interrupted upload");
+    const [cart] = draft.inventory;
+    return { ...item, owned_copies: [{ ...first, inventory: [cart, extra], photos: [
+      { id: 1, name: "cart.png", file_path: "/media/copies/cart.png", inventory_id: cart.id },
+      { id: 2, name: "insert.png", file_path: "/media/copies/insert.png", inventory_id: extra.id },
+    ] }] };
+  });
+  await render([{ ...first, inventory: [extra] }]);
+  await click("Edit copy");
+  await click("Inventory");
+  for (const [title, name] of [["Cartridge", "cart.png"], ["Insert", "insert.png"]]) {
+    const picker = container.querySelector(`input[aria-label="Add photos for ${title}"]`);
+    Object.defineProperty(picker, "files", { value: [new File(["image"], name, { type: "image/png" })] });
+    await act(async () => picker.dispatchEvent(new Event("change", { bubbles: true })));
+    assert.ok(container.querySelector(`[aria-label="Photos for ${title}"] img[src^="blob:"]`));
+  }
+  await click("Save copy");
+  assert.match(container.querySelector('[role="alert"]').textContent, /Interrupted upload/);
+  await click("Save copy");
+  assert.deepEqual(save.mock.calls[1].arguments, save.mock.calls[0].arguments);
+  const [, draft] = save.mock.calls[1].arguments;
+  assert.deepEqual(draft.inventory.map((row) => row.state), ["unknown", "extra"]);
+  assert.deepEqual(draft.photo_inventory_ids, [draft.inventory[0].id, "insert-row"]);
+  const [cartRow, insertRow] = details().querySelectorAll('[aria-label^="Inventory of copy"] > li');
+  assert.ok(cartRow.querySelector('button[aria-label="Open cart.png"] img[width="44"]'));
+  assert.ok(!cartRow.querySelector('button[aria-label="Open insert.png"]'));
+  await act(async () => insertRow.querySelector('button[aria-label="Open insert.png"]').click());
+  const viewer = document.querySelector('[role="dialog"]');
+  assert.match(viewer.querySelector('[aria-label="Full size image"] img').src, /\/media\/copies\/insert.png$/);
+  await act(async () => viewer.querySelector('button[aria-label="Close image"]').click());
+  assert.equal(document.querySelector('[role="dialog"]'), null);
+});
+
 test("a failed save keeps both notes, the grade and the submission ID until the new copy is saved", async (t) => {
   const drafts = [];
   t.mock.method(itemService, "addCopy", async (id, data) => {

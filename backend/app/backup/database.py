@@ -19,6 +19,20 @@ from app.db.seed.builtin import HARDWARE_TYPE
 from app.names import name_key
 
 
+FIELD_PHOTO_SCHEMA_VERSION = 5
+_FIELD_PHOTO_TABLE = """CREATE TABLE inventory_photo (
+	photo_id INTEGER NOT NULL,
+	item_id INTEGER NOT NULL,
+	copy_id INTEGER NOT NULL,
+	inventory_id CHAR(32) NOT NULL,
+	field VARCHAR NOT NULL,
+	PRIMARY KEY (photo_id),
+	FOREIGN KEY(item_id, copy_id, inventory_id) REFERENCES copy_component (item_id, copy_id, id) ON DELETE CASCADE,
+	FOREIGN KEY(copy_id, photo_id) REFERENCES copy_photo (owned_copy_id, id) ON DELETE CASCADE,
+	CHECK (field IN ('state', 'extra_label', 'quantity_seen', 'notes', 'label_product_code', 'case_stamp', 'pcb_revision', 'panel_position', 'rom_marking', 'flash_marking', 'rtc_marking', 'battery_marking', 'game_code', 'software_revision'))
+)""".replace(",\n", ", \n")
+
+
 def schema(connection):
     # Bound schema inspection even if a damaged input contains many objects.
     rows = connection.execute("SELECT type, name, tbl_name, sql FROM sqlite_schema ORDER BY type, name")
@@ -28,9 +42,9 @@ def schema(connection):
     return result
 
 
-@lru_cache(maxsize=4)
+@lru_cache(maxsize=5)
 def expected_schema(version=SCHEMA_VERSION):
-    historical = {1: "schema_one.json", 2: "schema_two.json", 3: "schema_three.json"}
+    historical = {1: "schema_one.json", 2: "schema_two.json", 3: "schema_three.json", 4: "schema_four.json"}
     if version in historical:
         return [tuple(row) for row in json.loads(Path(__file__).with_name(historical[version]).read_text())]
     if version != SCHEMA_VERSION:
@@ -42,6 +56,14 @@ def expected_schema(version=SCHEMA_VERSION):
             return schema(connection.connection)
     finally:
         template.dispose()
+
+
+def field_photo_schema():
+    """Exact schema emitted by the interim local field-photo implementation."""
+    return [
+        (kind, name, table, _FIELD_PHOTO_TABLE if kind == "table" and name == "inventory_photo" else statement)
+        for kind, name, table, statement in expected_schema(FIELD_PHOTO_SCHEMA_VERSION)
+    ]
 
 
 def snapshot(source: Path, destination: Path, *, normalize: bool = True):
@@ -71,6 +93,14 @@ def upgrade_staged(path: Path, *, source_version: int, local_legacy: bool = Fals
             raise InvalidBackup("The database upgrade changed media references.")
 
 
+def convert_staged_field_photos(path: Path):
+    version = FIELD_PHOTO_SCHEMA_VERSION
+    references = read_references(path, validate=True, version=version, local_field_photos=True)
+    normalize_upgrade(path, source_version=version, target_version=version, local_field_photos=True)
+    if read_references(path, validate=True, version=version) != references:
+        raise InvalidBackup("The database upgrade changed media references.")
+
+
 def hardware_type_exists(connection):
     canonical, _ = HARDWARE_TYPE
     found = False
@@ -84,10 +114,13 @@ def hardware_type_exists(connection):
     return found
 
 
-def copy_table(saved, table: str, *, added_column: str | None = None):
+def copy_table(saved, table: str, *, added_column: str | None = None, removed_column: str | None = None):
     columns = [row[1] for row in saved.execute(f'PRAGMA main.table_info("{table}")') if row[1] != added_column]
     previous = {row[1] for row in saved.execute(f'PRAGMA legacy.table_info("{table}")')}
-    if previous != set(columns):
+    expected = set(columns)
+    if removed_column is not None:
+        expected.add(removed_column)
+    if previous != expected:
         raise InvalidBackup("Unrecognized collection columns. Check the installation before exporting.")
     fields = ", ".join(f'"{name}"' for name in columns)
     saved.execute(f'INSERT INTO "{table}" ({fields}) SELECT {fields} FROM legacy."{table}"')
@@ -110,7 +143,8 @@ def migrate_copy_completeness(connection):
     """)
 
 
-def normalize_upgrade(path: Path, *, source_version: int | None = None, target_version: int = SCHEMA_VERSION):
+def normalize_upgrade(path: Path, *, source_version: int | None = None, target_version: int = SCHEMA_VERSION,
+                      local_field_photos: bool = False):
     # Older CREATE/ALTER statements can differ in column order and constraints.
     # Rebuild from trusted definitions, never DDL supplied by an archive.
     target = path.with_suffix(".upgraded")
@@ -133,7 +167,8 @@ def normalize_upgrade(path: Path, *, source_version: int | None = None, target_v
         migrating_completeness = source_version == 3 and target_version == 4
         for table in sorted(tables - {"sqlite_sequence"}):
             added_column = "completeness" if migrating_completeness and table == "owned_copy" else None
-            copy_table(saved, table, added_column=added_column)
+            removed_column = "field" if local_field_photos and table == "inventory_photo" else None
+            copy_table(saved, table, added_column=added_column, removed_column=removed_column)
         if source_version == 2 and target_version == 3 and not hardware_type_exists(saved):
             saved.execute("INSERT INTO item_type (name, description) VALUES (?, ?)", HARDWARE_TYPE)
         if migrating_completeness:
@@ -161,7 +196,8 @@ def validate_tracker(connection):
         raise InvalidBackup("A wanted entry or saved search is invalid.") from error
 
 
-def read_references(path: Path, *, validate: bool, version: int = SCHEMA_VERSION) -> set[str]:
+def read_references(path: Path, *, validate: bool, version: int = SCHEMA_VERSION,
+                    local_field_photos: bool = False) -> set[str]:
     references = set()
     with closing(sqlite3.connect(path.as_uri() + "?mode=ro&immutable=1", uri=True)) as connection:
         connection.execute("PRAGMA trusted_schema=OFF")
@@ -170,8 +206,9 @@ def read_references(path: Path, *, validate: bool, version: int = SCHEMA_VERSION
         if hasattr(connection, "setlimit"):
             connection.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, 16 * 1024 ** 2)
         if validate:
+            definitions = field_photo_schema() if local_field_photos else expected_schema(version)
             if (connection.execute("PRAGMA user_version").fetchone()[0] != version
-                    or schema(connection) != expected_schema(version)
+                    or schema(connection) != definitions
                     or connection.execute("PRAGMA integrity_check(1)").fetchone() != ("ok",)
                     or connection.execute("PRAGMA foreign_key_check").fetchone() is not None):
                 raise InvalidBackup("The database is damaged or incompatible. Choose a different backup.")

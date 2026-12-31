@@ -5,11 +5,13 @@ import { imageRequirements, imageTypes, isValidImageFile } from "@services/image
 import type { CopyPhotoRead } from "@types";
 import styles from "./CopyEditor.module.css";
 
-export type DraftPhoto = { key: string; description: string } & (
+export type DraftPhoto = { key: string; description: string; inventoryId?: string } & (
   { saved: CopyPhotoRead; file?: never } | { file: File; saved?: never }
 );
 
-function PhotoPreview({ photo, name }: { photo: DraftPhoto; name: string }) {
+export function PhotoPreview({ photo, name, size = 80, onOpen }: {
+  photo: DraftPhoto; name: string; size?: number; onOpen?: (src: string) => void;
+}) {
   const image = useRef<HTMLImageElement>(null);
   const file = photo.file;
   useEffect(() => {
@@ -18,8 +20,11 @@ function PhotoPreview({ photo, name }: { photo: DraftPhoto; name: string }) {
     image.current.src = url;
     return () => URL.revokeObjectURL(url);
   }, [file]);
-  return <img ref={image} alt={`Preview of ${name}`} width={80} height={80}
+  const thumbnail = <img ref={image} alt={`Preview of ${name}`} width={size} height={size}
     src={photo.saved ? copyPhotoUrl(photo.saved.file_path) : undefined} />;
+  return onOpen ? <button type="button" aria-label={`Open ${name}`} onClick={() => {
+    if (image.current?.src) onOpen(image.current.src);
+  }}>{thumbnail}</button> : thumbnail;
 }
 
 export function CopyPhotos({ photos, disabled, onChange }: {

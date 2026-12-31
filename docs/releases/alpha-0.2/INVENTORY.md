@@ -157,3 +157,19 @@ On 2026-12-31, working from `47d1b02`, the [inventory tests](../../../backend/te
 In Chrome with a disposable profile and collection, opened Copy Editor Help, entered `AGB-AXVE-EUR` on copy #2, tabbed to Case stamp and saved at 1200 px. Reopened at 390 px in modernDark, checked field fit and cancelled an edit. Explorer and Layout preview flagged the label on copy #2 against the expected `AGB-AXVE-USA`. Copy #1 matched the expected code. The copy’s AXVE header and stamp reopened separately.
 
 From backend, `python -m unittest discover -s tests` passed 151 tests with one Windows symlink skip. From frontend, `npm.cmd test` passed 197 tests. Lint, build, type generation and the generated API check passed. The build reported the existing chunk-size warning.
+
+## Inventory row photos
+
+On 2026-12-31, working from `1a42948`, the [inventory tests](../../../backend/tests/test_inventory.py) uploaded photos for an unchecked expected part, an extra and a whole copy. They verified idempotent retry, rejection of a changed retry and cross-copy attachment, file cleanup, restart, and full restore with matching photo bytes. Removing an extra kept its saved photo as a general photo. Deleting a linked photo removed its file and association. A schema 4 fixture upgraded to schema 5 and kept its existing photos and bytes. The [editor regression](../../../frontend/tests/owned-copies.test.mjs) verified separate row pickers, a failed save and retry, thumbnails and the viewer.
+
+In Chrome with disposable data and a fresh profile, opened Help and uploaded photos to two rows at 1200 px. Opened a draft and a saved thumbnail and closed Image Viewer with Escape. At 390 px in modernDark, checked the row upload control fit and cancelled an additional upload. Explorer and Layout preview opened the saved photos. Windows logged connection resets during navigation while the walkthrough passed.
+
+From backend, `python -m unittest discover -s tests` passed 153 tests with one Windows symlink skip. An earlier run exposed a synthetic pre-alpha fixture that still included the new photo link table. The corrected fixture passed its shared-media and upgrade checks. From frontend, `npm.cmd test` passed 198 tests. Lint, build, type generation and the generated API check passed. The build reported the existing chunk-size warning.
+
+### Startup recovery for the interim schema
+
+On 2026-12-31, the owner’s collection failed startup after opening with the interim field-photo schema 5. SQLite integrity and foreign-key checks passed. The startup converter now recognizes that exact historical layout, drops the obsolete field designation in staging, and retains the original database in the pre-upgrade checkpoint. The [upgrade regression](../../../backend/tests/test_catalog_upgrade.py) verifies two field-photo links become row attachments, media bytes and retry receipts survive, and subsequent startup leaves the converted database in place. Archive validation still rejects the interim layout.
+
+After startup on the owner’s collection, the canonical schema validated. A read-only comparison with the checkpoint confirmed the same row values in every retained column and the same media references. The backend answered OpenAPI and the collection list with HTTP 200 on port 8000.
+
+After the startup fix, `python -m unittest discover -s tests` passed 154 tests with one Windows symlink skip.

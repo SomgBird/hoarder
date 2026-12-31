@@ -8,6 +8,7 @@ from unittest.mock import patch
 from uuid import uuid4
 
 from app.backup import archive
+from app.database import SCHEMA_VERSION
 from catalog_fixtures import build_collection
 from test_articles import open_collection
 from test_backups import apply, export, item, upload
@@ -177,7 +178,7 @@ class ServiceEventTests(unittest.TestCase):
 
             preview = upload(client, backup)
             preview.raise_for_status()
-            self.assertEqual((preview.json()["source_schema"], preview.json()["target_schema"]), (3, 4))
+            self.assertEqual((preview.json()["source_schema"], preview.json()["target_schema"]), (3, SCHEMA_VERSION))
             apply(client, preview.json()).raise_for_status()
         with open_collection(self.db) as client:
             self.assertEqual(client.get("/items/1").json(), before)

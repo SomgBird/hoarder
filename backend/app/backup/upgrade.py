@@ -9,7 +9,10 @@ from sqlalchemy.engine import URL
 from sqlmodel import Session, create_engine
 
 from app.backup.archive import InvalidBackup
-from app.backup.database import expected_schema, normalize_upgrade, read_references, schema, snapshot, upgrade_staged
+from app.backup.database import (
+    FIELD_PHOTO_SCHEMA_VERSION, convert_staged_field_photos, expected_schema, field_photo_schema,
+    normalize_upgrade, read_references, schema, snapshot, upgrade_staged,
+)
 from app.backup.recovery import discard, install, present
 from app.backup.service import Backups, require_space
 from app.database import SCHEMA_VERSION, SUPPORTED_SCHEMAS, create_db_and_tables, upgrade_legacy_columns
@@ -17,14 +20,15 @@ from app.db.seed import seed_builtin
 from app.media import migrate_icons
 
 
-def inspect_local(path: Path) -> int:
+def inspect_local(path: Path) -> tuple[int, bool]:
     with closing(sqlite3.connect(path.as_uri() + "?mode=ro&immutable=1", uri=True)) as source:
         source.execute("PRAGMA trusted_schema=OFF")
         version = source.execute("PRAGMA user_version").fetchone()[0]
         if version != 0 and version not in SUPPORTED_SCHEMAS:
             raise RuntimeError("Unsupported collection schema. Open with a compatible Hoarder version.")
         if version >= 2:
-            return version
+            has_field_photos = version == FIELD_PHOTO_SCHEMA_VERSION and schema(source) == field_photo_schema()
+            return version, has_field_photos
         objects = schema(source)
         tables = {name for kind, name, _, _ in objects if kind == "table"}
         known = {name for kind, name, *_ in expected_schema(1) if kind == "table"}
@@ -38,7 +42,7 @@ def inspect_local(path: Path) -> int:
                 or source.execute("PRAGMA integrity_check(1)").fetchone() != ("ok",)
                 or source.execute("PRAGMA foreign_key_check").fetchone()):
             raise InvalidBackup("Unrecognized or damaged local collection. Check your database before upgrading.")
-        return version
+        return version, False
 
 
 def prepare_legacy(backups: Backups, database: Path):
@@ -77,8 +81,8 @@ def initialize(backups: Backups):
         return
     if not live.is_file() or live.stat().st_nlink != 1:
         raise RuntimeError("The collection requires a regular database file without links.")
-    version = inspect_local(live)
-    if version == SCHEMA_VERSION:
+    version, has_field_photos = inspect_local(live)
+    if version == SCHEMA_VERSION and not has_field_photos:
         read_references(live, validate=True)
         return
 
@@ -91,6 +95,8 @@ def initialize(backups: Backups):
         snapshot(live, database, normalize=False)
         if version == 0:
             prepare_legacy(backups, database)
+        if has_field_photos:
+            convert_staged_field_photos(database)
         upgrade_staged(database, source_version=max(version, 1), local_legacy=version == 1)
         if backups.destination() != destination:
             raise RuntimeError("Collection changed during upgrade. Close other programs and retry.")

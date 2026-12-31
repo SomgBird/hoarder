@@ -16,7 +16,7 @@ from app.db.models import (
     OwnedCopy,
     Title,
 )
-from app.db.models.catalog import CatalogIdentifier, CopyComponent, Edition
+from app.db.models.catalog import CatalogIdentifier, CopyComponent, Edition, InventoryPhoto
 from app.db.schemas.inventory import InventoryRead
 from app.db.schemas.editions import EditionRead
 from app.db.schemas import ItemListEntryRead, ItemRead, ItemSortDirection, ItemSortField, Page
@@ -82,6 +82,12 @@ def _to_read(session: Session, item: Item) -> ItemRead:
     copies = {copy.id: copy for copy in read.owned_copies}
     if copies:
         read_firmware(session, item.id, copies)
+        photos = {photo.id: photo for copy in copies.values() for photo in copy.photos}
+        if photos:
+            for link in session.exec(select(InventoryPhoto).where(InventoryPhoto.item_id == item.id)):
+                photo = photos.get(link.photo_id)
+                if photo is not None:
+                    photo.inventory_id = link.inventory_id
         serials = select(CatalogIdentifier.copy_id, CatalogIdentifier.value).where(
             CatalogIdentifier.item_id == item.id, CatalogIdentifier.scheme == "unit_serial",
             CatalogIdentifier.inventory_id.is_(None),

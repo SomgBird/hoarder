@@ -11,7 +11,7 @@ import type { ConditionTypeRead, CopyWithPhotosWrite, ItemRead, OwnedCopyRead } 
 import { CopyPhotos, type DraftPhoto } from "./CopyPhotos";
 import { CopyInventory } from "./CopyInventory";
 import { CopyServiceEditor } from "./CopyServiceEditor";
-import { buildInventory, inventoryChanged, startInventory } from "./inventoryDraft";
+import { buildInventory, inventoryChanged, startInventory, type DraftLine } from "./inventoryDraft";
 import { buildServiceEvents, type DraftServiceEvent } from "./serviceDraft";
 import { buildTestEvents, type DraftTestEvent } from "./testDraft";
 import styles from "./CopyEditor.module.css";
@@ -46,7 +46,7 @@ function startDraft(item: ItemRead, copy?: OwnedCopyRead) {
 
 function savedPhotos(copy?: OwnedCopyRead): DraftPhoto[] {
   return (copy?.photos ?? []).map((saved) => ({
-    key: String(saved.id), saved, description: saved.description ?? "",
+    key: String(saved.id), saved, description: saved.description ?? "", inventoryId: saved.inventory_id ?? undefined,
   }));
 }
 
@@ -86,6 +86,25 @@ export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) 
     onEditState(draftState({ values: next }));
   }
 
+  function updateInventory(rows: DraftLine[], clearedId?: string) {
+    const keptIds = new Set(rows.map((row) => row.id));
+    const images = photos.filter((photo) => photo.saved || !photo.inventoryId
+      || (photo.inventoryId !== clearedId && keptIds.has(photo.inventoryId)));
+    const values = { ...draft, rows };
+    setDraft(values);
+    setPhotos(images);
+    onEditState(draftState({ values, images }));
+  }
+
+  function addInventoryPhotos(inventoryId: string, files: File[]) {
+    changePhotos([...photos, ...files.map((file) => ({ key: crypto.randomUUID(), file, inventoryId, description: "" }))]);
+  }
+
+  function changePhotos(images: DraftPhoto[]) {
+    setPhotos(images);
+    onEditState(draftState({ images }));
+  }
+
   useEffect(() => {
     const controller = new AbortController();
     referenceService.conditionTypes(controller.signal).then((choices) => {
@@ -103,8 +122,10 @@ export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) 
       return;
     }
     let inventory: CopyWithPhotosWrite["inventory"];
+    const photoRows = new Set(photos.filter((photo) => photo.file && photo.inventoryId).map((photo) => photo.inventoryId));
+    const rows = draft.rows.map((row) => photoRows.has(row.id) ? { ...row, recorded: true } : row);
     try {
-      if (inventoryChanged(draft.rows, initial.rows)) inventory = buildInventory(draft.rows);
+      if (inventoryChanged(rows, initial.rows)) inventory = buildInventory(rows);
     } catch (error) {
       setActive("Inventory");
       setSaveError(error instanceof Error ? error.message : "Check the inventory.");
@@ -113,8 +134,8 @@ export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) 
     let appendedEvents: CopyWithPhotosWrite["service_events"];
     let appendedTests: CopyWithPhotosWrite["test_events"];
     try {
-      appendedEvents = buildServiceEvents(serviceEvents, draft.rows);
-      appendedTests = buildTestEvents(tests, draft.rows);
+      appendedEvents = buildServiceEvents(serviceEvents, rows);
+      appendedTests = buildTestEvents(tests, rows);
     } catch (error) {
       setActive("Service");
       setSaveError(error instanceof Error ? error.message : "Check the service events and test results.");
@@ -152,6 +173,9 @@ export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) 
         updated = await itemService.saveCopyWithPhotos(itemId, {
           ...data, request_id: requestId, copy_id: copy?.id, changes,
           descriptions: uploads.map((photo) => photo.description || null),
+          ...(uploads.some((photo) => photo.inventoryId) && {
+            photo_inventory_ids: uploads.map((photo) => photo.inventoryId ?? null),
+          }),
         }, uploads.map((photo) => photo.file));
       } else if (copy) {
         updated = await itemService.updateCopy(itemId, copy.id, data);
@@ -253,7 +277,8 @@ export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) 
             item.details.game_platform?.name.trim().toLowerCase() ?? "",
           )}
           serviceEvents={copy?.service_events ?? []} testEvents={copy?.test_events ?? []} disabled={busy}
-          onChange={(rows) => change("rows", rows)} />
+          photos={photos} onChange={updateInventory} onAddPhotos={addInventoryPhotos}
+          onRemovePhoto={(key) => changePhotos(photos.filter((photo) => photo.key !== key))} />
       </PropertyPanel>
       <PropertyPanel prefix="copy" title="Service" active={active} className={styles.panel}>
         <CopyServiceEditor item={item} copy={copy} rows={draft.rows} events={serviceEvents} tests={tests}
@@ -268,10 +293,7 @@ export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) 
           }} />
       </PropertyPanel>
       <PropertyPanel prefix="copy" title="Photos" active={active} className={styles.panel}>
-        <CopyPhotos photos={photos} disabled={busy} onChange={(next) => {
-          setPhotos(next);
-          onEditState(draftState({ images: next }));
-        }} />
+        <CopyPhotos photos={photos} disabled={busy} onChange={changePhotos} />
       </PropertyPanel>
     </Frame>
     {!grades && (loadError ? <div role="alert" className={styles.error}>{loadError} <Button type="button" onClick={() => {
