@@ -1570,6 +1570,8 @@ export interface components {
         };
         /** InventoryRead */
         InventoryRead: {
+            /** Battery Markings */
+            battery_markings: string[];
             /** Case Stamps */
             case_stamps: string[];
             /** Component Id */
@@ -1595,6 +1597,8 @@ export interface components {
             quantity_seen: number | null;
             /** Rom Markings */
             rom_markings: string[];
+            /** Rtc Markings */
+            rtc_markings: string[];
             /** Source Id */
             source_id: string | null;
             /**
@@ -1605,6 +1609,8 @@ export interface components {
         };
         /** InventoryWrite */
         InventoryWrite: {
+            /** Battery Marking */
+            battery_marking?: string | null;
             /** Case Stamp */
             case_stamp?: string | null;
             /** Component Id */
@@ -1629,6 +1635,8 @@ export interface components {
             quantity_seen?: number | null;
             /** Rom Marking */
             rom_marking?: string | null;
+            /** Rtc Marking */
+            rtc_marking?: string | null;
             /** Source Id */
             source_id?: string | null;
             /**

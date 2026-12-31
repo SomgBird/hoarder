@@ -125,3 +125,19 @@ On 2026-12-31, expanded the [seed](../../../backend/app/db/seed/harbor.py) and [
 With the owner's explicit approval to replace the running collection including its extra item, exported a full backup, verified each file against the manifest and checked the restore preview. Ran `python -m app.db.seed --examples` on a separate fresh root. Verified that the original collection still matched its backup before installing the fresh full archive through the running restore service. Compared all 14 items, 21 copies, wanted data, tour and media hashes. Clarified the tour's software revision wording in the seed and running page and rechecked the live data. Original and final full archives are local only under the ignored `data/reseed-2026-12-31/` directory as `before-full.zip` and `seeded-full.zip`.
 
 From backend, `python -m unittest discover -s tests` passed 147 tests with one Windows symlink skip. The focused demo test passed again after the wording change, including repeat seed, restart and full restore. Chrome verified cartridge markings and firmware evidence at 1200 px and opened and cancelled the loan reader review at 390 px. Frontend code was unchanged for this seed update and its suites were not rerun.
+
+## GBA real-time clock markings
+
+On 2026-12-31, working from `01bcd9b`, the [inventory regression](../../../backend/tests/test_inventory.py) saved `S-3511A` on one of two cartridges alongside ROM, flash, panel position and a photo. It checked invalid input, multipart retry, JSON edits and clearing, restart and full restore. The ROM and flash records kept their original sources during RTC edits. All three chip records and sources matched after restore. The [editor regression](../../../frontend/tests/owned-copies.test.mjs) verified retry, reopening and omission of unchanged RTC data during a ROM edit.
+
+In Chrome with a disposable profile and collection, opened Copy Editor Help and tabbed from Flash marking through RTC marking to GBA game code at 1200 px. Saved copy #2, reopened at 390 px in modernDark, checked field fit and cancelled an RTC edit. Copy #1 stayed blank. Explorer and Layout preview showed the original readings. Chrome reported cancelled requests during navigation and no HTTP errors.
+
+From frontend, `npm.cmd test` passed 196 tests. Lint, build, type generation and the generated API check passed with the existing build chunk warning. From backend, `python -m unittest discover -s tests` passed 147 tests with one Windows symlink skip.
+
+## GBA battery cell markings
+
+On 2026-12-31, working from `01bcd9b` and the uncommitted RTC changes, the [inventory regression](../../../backend/tests/test_inventory.py) saved `CR1616` with its own inspection source on the second of two cartridges. It checked invalid input and targets, multipart retry, JSON correction and clearing, restart and full restore. The RTC record kept its source during battery edits. The restored inspection contained the cell marking and no battery purpose or chemistry. The [editor regression](../../../frontend/tests/owned-copies.test.mjs) verified save retry and independent battery and ROM clearing.
+
+In Chrome with a disposable profile and collection, opened Copy Editor Help, tabbed from RTC marking through Battery cell marking to GBA game code, and saved copy #2 at 1200 px. At 390 px in modernDark, reopened the marking, checked field fit and cancelled an edit. Copy #1 had no battery marking. Explorer and Layout preview showed `CR1616` and `S-3511A`. The first attempt timed out in sandboxed DevTools. A second run used a frontend origin outside the development CORS allowlist. The final run on port 5173 passed.
+
+From backend, `python -m unittest discover -s tests` passed 147 tests with one Windows symlink skip. From frontend, `npm.cmd test` passed 196 tests. Lint, build, type generation and the generated API check passed. The build reported the existing chunk-size warning.

@@ -469,34 +469,53 @@ test("a short count requires Partial and unobserved parts stay unchecked across 
   assert.equal(lines[2].querySelector("strong").textContent, "Unchecked");
 });
 
-test("chip markings retry together and clearing the ROM omits the flash and board fields", async (t) => {
+test("board part markings retry together and the battery cell marking clears independently", async (t) => {
   item.details = { type_name: "game", game_platform: { name: "Game Boy Advance" } };
   item.components = [{ id: "cart", kind: "cartridge", label: "Cartridge" }, { id: "box", kind: "box", label: "Box" }];
   const line = { id: "seen", component_id: "cart", state: "present", panel_positions: ["I-5"] };
-  const saved = { ...first, inventory: [{ ...line, rom_markings: ["AGB-AXVE-0"], flash_markings: ["MX29L010TC-15"] }] };
+  const saved = { ...first, inventory: [{ ...line, rom_markings: ["AGB-AXVE-0"],
+    flash_markings: ["MX29L010TC-15"], rtc_markings: ["S-3511A"], battery_markings: ["CR1616"] }] };
   const save = t.mock.method(itemService, "updateCopy", async () => ({ ...item, owned_copies: [saved] }));
   save.mock.mockImplementationOnce(async () => { throw new Error("Save failed"); });
   await render([{ ...first, inventory: [line] }]);
   await click("Edit copy");
   await click("Inventory");
-  assert.doesNotMatch(inventoryGroups()[1].textContent, /ROM marking|Flash marking/);
+  assert.doesNotMatch(inventoryGroups()[1].textContent, /ROM marking|Flash marking|RTC marking|Battery cell marking/);
   await change("ROM marking", "AGB-AXVE-0");
   await change("Flash marking", "MX29L010TC-15");
+  await change("RTC marking", "S-3511A");
+  await change("Battery cell marking", "CR1616");
   await click("Save copy");
   assert.equal(field("ROM marking").value, "AGB-AXVE-0");
+  assert.equal(field("Battery cell marking").value, "CR1616");
   await click("Save copy");
-  assert.match(details().textContent, /ROM marking AGB-AXVE-0.*Flash marking MX29L010TC-15/);
+  assert.match(details().textContent, /ROM marking AGB-AXVE-0.*Flash marking MX29L010TC-15.*RTC marking S-3511A/);
+  assert.match(details().textContent, /Battery cell marking CR1616/);
   await click("Edit copy");
   await click("Inventory");
   assert.equal(field("Flash marking").value, "MX29L010TC-15");
+  assert.equal(field("RTC marking").value, "S-3511A");
+  assert.equal(field("Battery cell marking").value, "CR1616");
+  await change("Battery cell marking", "");
+  await click("Save copy");
+  await click("Edit copy");
+  await click("Inventory");
   await change("ROM marking", "");
   await click("Save copy");
   const writes = save.mock.calls.map((call) => call.arguments[2].inventory[0]);
   assert.deepEqual(writes[0], writes[1]);
   assert.equal(writes[0].rom_marking, "AGB-AXVE-0");
   assert.equal(writes[0].flash_marking, "MX29L010TC-15");
-  assert.equal(writes[2].rom_marking, null);
-  assert.ok(!("flash_marking" in writes[2] || "panel_position" in writes[2]));
+  assert.equal(writes[0].rtc_marking, "S-3511A");
+  assert.equal(writes[0].battery_marking, "CR1616");
+  assert.equal(writes[2].battery_marking, null);
+  for (const unchanged of ["rom_marking", "flash_marking", "rtc_marking", "panel_position"]) {
+    assert.ok(!(unchanged in writes[2]));
+  }
+  assert.equal(writes[3].rom_marking, null);
+  for (const unchanged of ["battery_marking", "flash_marking", "rtc_marking", "panel_position"]) {
+    assert.ok(!(unchanged in writes[3]));
+  }
 });
 
 test("panel position saves and clears independently of the cartridge revision", async (t) => {

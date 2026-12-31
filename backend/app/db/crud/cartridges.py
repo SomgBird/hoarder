@@ -12,8 +12,10 @@ from app.errors import ConflictError, InvalidReferenceError
 
 
 BOARD_FIELDS = {"pcb_revision": "PCB revisions", "panel_position": "panel positions"}
-CHIP_FIELDS = {"rom_marking": "ROM", "flash_marking": "flash"}
-CARTRIDGE_FIELDS = {"gba_header", "case_stamp", *BOARD_FIELDS, *CHIP_FIELDS}
+PART_MARKING_FUNCTIONS = {
+    "rom_marking": "ROM", "flash_marking": "flash", "rtc_marking": "RTC", "battery_marking": "battery",
+}
+CARTRIDGE_FIELDS = {"gba_header", "case_stamp", *BOARD_FIELDS, *PART_MARKING_FUNCTIONS}
 
 
 def _details(session: Session, item_id: int, kind: str, inventory_id: UUID | None = None):
@@ -45,8 +47,8 @@ def _case_stamps(item_id: int):
 def _board_values(facts: dict) -> dict[str, str]:
     values = {field: facts[field] for field in BOARD_FIELDS if facts.get(field) is not None}
     function = (facts.get("function") or "").strip().casefold()
-    for field, chip in CHIP_FIELDS.items():
-        if function == chip.casefold() and facts.get("marking") is not None:
+    for field, part_function in PART_MARKING_FUNCTIONS.items():
+        if function == part_function.casefold() and facts.get("marking") is not None:
             values[field] = facts["marking"]
     return values
 
@@ -59,6 +61,7 @@ def read_cartridges(session: Session, item_id: int, lines: dict[UUID, InventoryR
         readings = {
             "pcb_revision": line.pcb_revisions, "panel_position": line.panel_positions,
             "rom_marking": line.rom_markings, "flash_marking": line.flash_markings,
+            "rtc_marking": line.rtc_markings, "battery_marking": line.battery_markings,
         }
         for field, value in _board_values(facts).items():
             if value not in readings[field]:
@@ -72,7 +75,7 @@ def read_cartridges(session: Session, item_id: int, lines: dict[UUID, InventoryR
 
 
 def update_cartridge(session: Session, item_id: int, copy_id: int, line: InventoryWrite) -> None:
-    board = line.model_dump(include=BOARD_FIELDS.keys() | CHIP_FIELDS.keys(), exclude_unset=True)
+    board = line.model_dump(include=BOARD_FIELDS.keys() | PART_MARKING_FUNCTIONS.keys(), exclude_unset=True)
     if line.gba_header is not None or line.case_stamp is not None or any(board.values()):
         game = session.get(VideoGame, item_id)
         platform = game.game_platform if game else None
@@ -131,25 +134,25 @@ def _replace_board_markings(session: Session, item_id: int, copy_id: int, invent
     for field, value in requested.items():
         readings = {values[field] for _, _, values in current if field in values}
         if len(readings) > 1:
-            label = BOARD_FIELDS[field] if field in BOARD_FIELDS else f"{CHIP_FIELDS[field]} markings"
+            label = BOARD_FIELDS[field] if field in BOARD_FIELDS else f"{PART_MARKING_FUNCTIONS[field]} markings"
             raise ConflictError(f"Review conflicting {label} before editing.")
         if value != next(iter(readings), None):
             changes[field] = value
 
-    # A single inspection may contain board and chip facts. Retire each affected record just once.
+    # A single inspection may contain board and part facts. Retire each affected record just once.
     for record, facts, values in current:
         affected = values.keys() & changes.keys()
         if not affected:
             continue
         fields = affected & BOARD_FIELDS.keys()
-        if affected & CHIP_FIELDS.keys():
+        if affected & PART_MARKING_FUNCTIONS.keys():
             fields.add("marking")
         _supersede(session, record, facts, fields, context={"function"})
 
-    for field, chip in CHIP_FIELDS.items():
+    for field, part_function in PART_MARKING_FUNCTIONS.items():
         if changes.get(field) is not None:
             _add_detail(session, item_id, copy_id, inventory_id, "board_part", "inspection",
-                        {"function": chip, "marking": changes[field]})
+                        {"function": part_function, "marking": changes[field]})
     additions = {field: value for field, value in changes.items() if field in BOARD_FIELDS and value is not None}
     if additions:
         _add_detail(session, item_id, copy_id, inventory_id, "board_part", "inspection", additions)

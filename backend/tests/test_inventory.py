@@ -37,12 +37,13 @@ class InventoryTests(unittest.TestCase):
         return client.post(COPIES + "/with-photos", data={"draft": json.dumps(draft)},
                            files={"files": ("front.png", self.photo, "image/png")})
 
-    def test_chip_markings_have_separate_sources_and_survive_retry_restart_and_restore(self):
+    def test_board_part_markings_have_separate_sources_and_survive_retry_restart_and_restore(self):
         line = observation(self.cart, "present")
-        inspected = dict(line, rom_marking="AGB-AXVE-0", flash_marking="MX29L010TC-15", panel_position="I-5")
+        inspected = dict(line, rom_marking="AGB-AXVE-0", flash_marking="MX29L010TC-15",
+                         rtc_marking="S-3511A", battery_marking="CR1616", panel_position="I-5")
         draft = {"request_id": str(uuid4()), "descriptions": ["Chips"], "inventory": [inspected]}
 
-        def chip_records():
+        def marking_records():
             with closing(sqlite3.connect(self.db)) as db:
                 rows = db.execute("SELECT id, source_id, data_json FROM detail_record "
                                   "WHERE kind='board_part' AND status='accepted'")
@@ -57,25 +58,44 @@ class InventoryTests(unittest.TestCase):
             self.submit(client, draft).raise_for_status()
             saved = self.submit(client, draft).json()
             other, boxed = sorted(saved["owned_copies"], key=lambda copy: copy["id"])
-            for field in ("rom_markings", "flash_markings"):
+            for field in ("rom_markings", "flash_markings", "rtc_markings", "battery_markings"):
                 self.assertEqual(other["inventory"][0][field], [])
             self.assertEqual(boxed["inventory"][0]["rom_markings"], ["AGB-AXVE-0"])
             self.assertEqual(boxed["inventory"][0]["flash_markings"], ["MX29L010TC-15"])
+            self.assertEqual(boxed["inventory"][0]["rtc_markings"], ["S-3511A"])
+            self.assertEqual(boxed["inventory"][0]["battery_markings"], ["CR1616"])
             address = COPIES + "/" + str(boxed["id"])
             for invalid in [dict(line, rom_marking=" "), dict(line, flash_marking="a" * 257),
+                            dict(line, state="missing", rtc_marking="X"), dict(line, rtc_marking=" "),
                             dict(line, state="unknown", flash_marking="X"),
-                            observation(self.box, "present", rom_marking="Y")]:
+                            observation(self.box, "present", rom_marking="Y"),
+                            dict(line, battery_marking="CR\n1616"), dict(line, state="missing", battery_marking="CR1616"),
+                            observation(self.box, "present", battery_marking="CR1616")]:
                 self.assertEqual(client.put(address, json={"inventory": [invalid]}).status_code, 422)
             changed = dict(draft, inventory=[dict(inspected, rom_marking="B")])
             self.assertEqual(self.submit(client, changed).status_code, 409)
-            records = chip_records()
-            self.assertEqual(len({source for _, source, _ in records}), 2)
+            records = marking_records()
+            self.assertEqual(len({source for _, source, _ in records}), 4)
             self.assertCountEqual([facts for _, _, facts in records], [
-                {"function": "ROM", "marking": "AGB-AXVE-0"}, {"function": "flash", "marking": "MX29L010TC-15"}])
+                {"function": "ROM", "marking": "AGB-AXVE-0"}, {"function": "flash", "marking": "MX29L010TC-15"},
+                {"function": "RTC", "marking": "S-3511A"}, {"function": "battery", "marking": "CR1616"}])
             flash = next(row for row in records if row[2]["function"] == "flash")
         with open_collection(self.db) as client:
             self.assertEqual(client.get("/items/1").json(), saved)
             backup = export(client, "full")
+            for part_function, field, corrected in [
+                ("battery", "battery_marking", "CR2025"),
+                ("RTC", "rtc_marking", "S-3511B"),
+            ]:
+                unaffected = [row for row in marking_records() if row[2]["function"] != part_function]
+                for marking, expected in [(corrected, [corrected]), (None, [])]:
+                    result = client.put(address, json={"inventory": [dict(line, **{field: marking})]})
+                    result.raise_for_status()
+                    untouched, edited = sorted(result.json()["owned_copies"], key=lambda copy: copy["id"])
+                    self.assertEqual(untouched, other)
+                    self.assertEqual(edited["inventory"][0][f"{field}s"], expected)
+                    for record in unaffected:
+                        self.assertIn(record, marking_records())
             for fields, rom, memory in [
                 ({"rom_marking": "00-b"}, ["00-b"], ["MX29L010TC-15"]),
                 ({"rom_marking": None}, [], ["MX29L010TC-15"]),
@@ -91,11 +111,11 @@ class InventoryTests(unittest.TestCase):
                     self.assertEqual(part["flash_markings"], memory)
                     self.assertEqual(part["panel_positions"], ["I-5"])
                     if memory:
-                        self.assertIn(flash, chip_records())
+                        self.assertIn(flash, marking_records())
             apply(client, upload(client, backup).json()).raise_for_status()
         with open_collection(self.db) as client:
             self.assertEqual(self.submit(client, draft).json(), saved)
-            self.assertCountEqual(chip_records(), records)
+            self.assertCountEqual(marking_records(), records)
 
     def test_panel_position_changes_independently_or_together_with_board_revision(self):
         line = observation(self.cart, "present")

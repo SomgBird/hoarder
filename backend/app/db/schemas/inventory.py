@@ -59,11 +59,15 @@ class InventoryWrite(InventoryLine):
     panel_position: CartridgeMarking | None = None
     rom_marking: CartridgeMarking | None = None
     flash_marking: CartridgeMarking | None = None
+    rtc_marking: CartridgeMarking | None = None
+    battery_marking: CartridgeMarking | None = None
 
 
 class InventoryRead(InventoryLine, _Read):
     rom_markings: list[str] = Field(default_factory=list)
     flash_markings: list[str] = Field(default_factory=list)
+    rtc_markings: list[str] = Field(default_factory=list)
+    battery_markings: list[str] = Field(default_factory=list)
     panel_positions: list[str] = Field(default_factory=list)
     pcb_revisions: list[str] = Field(default_factory=list)
     case_stamps: list[str] = Field(default_factory=list)

@@ -9,6 +9,8 @@ const markingFields = [
   ["panel_position", "panel_positions", "Panel position"],
   ["rom_marking", "rom_markings", "ROM marking"],
   ["flash_marking", "flash_markings", "Flash marking"],
+  ["rtc_marking", "rtc_markings", "RTC marking"],
+  ["battery_marking", "battery_markings", "Battery cell marking"],
 ] as const;
 
 function startMarkings(line?: Observation) {

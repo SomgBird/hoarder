@@ -60,6 +60,8 @@ export function CartridgeDetails({ line }: { line?: OwnedCopyRead["inventory"][n
     {line?.panel_positions?.map((position) => <div key={position}>Panel position {position}</div>)}
     {line?.rom_markings?.map((value) => <div key={value}>ROM marking {value}</div>)}
     {line?.flash_markings?.map((value) => <div key={value}>Flash marking {value}</div>)}
+    {line?.rtc_markings?.map((value) => <div key={value}>RTC marking {value}</div>)}
+    {line?.battery_markings?.map((value) => <div key={value}>Battery cell marking {value}</div>)}
     {line?.gba_headers?.map(({ game_code, revision }) =>
       <div key={JSON.stringify([game_code, revision])}>
         GBA header{game_code != null && ` · Game code ${game_code}`}{revision != null && ` · Software revision ${revision}`}
