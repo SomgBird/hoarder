@@ -94,6 +94,10 @@ export function CartridgeDetails({ line, expectedCodes = [] }: {
     {line?.flash_markings?.map((value) => <div key={value}>Flash marking {value}</div>)}
     {line?.rtc_markings?.map((value) => <div key={value}>RTC marking {value}</div>)}
     {line?.battery_markings?.map((value) => <div key={value}>Battery cell marking {value}</div>)}
+    {line?.save_memory_reports?.map(({ technology, source }) =>
+      <div key={JSON.stringify([technology, source])}>
+        Reported save memory type {technology}{source && ` · Source ${source}`}
+      </div>)}
     {line?.gba_headers?.map(({ game_code, revision }) =>
       <div key={JSON.stringify([game_code, revision])}>
         GBA header{game_code != null && ` · Game code ${game_code}`}{revision != null && ` · Software revision ${revision}`}

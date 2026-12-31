@@ -188,6 +188,91 @@ class InventoryTests(unittest.TestCase):
             self.assertCountEqual(part["label_product_codes"], ["AGB-AXVE-USA", "AGB-AXVE-EUR"])
             self.assertEqual(part["case_stamps"], ["12"])
 
+    def test_save_memory_report_survives_retry_restart_and_restore_on_its_cartridge(self):
+        report = {"technology": "Flash", "source": "Reader 1.2"}
+        line = observation(self.cart, "present", flash_marking="MX29L010TC-15",
+                           gba_header={"game_code": "AXVE", "revision": 0})
+        draft = {"request_id": str(uuid4()), "descriptions": ["Cartridge"],
+                 "inventory": [dict(line, save_memory_report=report)]}
+        with open_collection(self.db) as client:
+            item(client, components=[self.cart, self.box],
+                 details={"type_name": "game", "game_platform_id": platform(client)})
+            old_copy = client.post(COPIES, json={"request_id": str(uuid4()), "inventory": [
+                observation(self.cart, "present", flash_marking="MX29L010TC-15"),
+            ]})
+            old_copy.raise_for_status()
+            response = self.submit(client, draft)
+            response.raise_for_status()
+            saved = response.json()
+            self.assertEqual(self.submit(client, draft).json(), saved)
+            first, second = sorted(saved["owned_copies"], key=lambda copy: copy["id"])
+            self.assertEqual(first["inventory"][0]["save_memory_reports"], [])
+            part, = second["inventory"]
+            self.assertEqual(part["save_memory_reports"], [report])
+            address = f'{COPIES}/{second["id"]}'
+            for invalid in [
+                dict(line, save_memory_report={"technology": " "}),
+                dict(line, save_memory_report={"technology": "Flash", "source": "a\nb"}),
+                dict(line, state="unknown", flash_marking=None, gba_header=None, save_memory_report=report),
+                observation(self.box, "present", save_memory_report=report),
+            ]:
+                self.assertEqual(client.put(address, json={"inventory": [invalid]}).status_code, 422)
+            changed = dict(draft, inventory=[dict(line, save_memory_report=None)])
+            self.assertEqual(self.submit(client, changed).status_code, 409)
+        with open_collection(self.db) as client:
+            self.assertEqual(client.get("/items/1").json(), saved)
+            backup = export(client, "full")
+            identity = {key: line[key] for key in ("id", "component_id", "state")}
+            corrected = {"technology": "EEPROM", "source": None}
+            for fields, reports in [({}, [report]), ({"save_memory_report": corrected}, [corrected]),
+                                    ({"save_memory_report": None}, [])]:
+                for _ in range(2):
+                    response = client.put(address, json={"inventory": [dict(identity, **fields)]})
+                    response.raise_for_status()
+                    untouched, edited = sorted(response.json()["owned_copies"], key=lambda copy: copy["id"])
+                    self.assertEqual(untouched, first)
+                    self.assertEqual(edited["inventory"], [dict(part, save_memory_reports=reports)])
+            with closing(sqlite3.connect(self.db)) as db:
+                sources = db.execute("""
+                    SELECT s.method, s.locator, d.status FROM detail_record d
+                    JOIN catalog_source s ON s.id = d.source_id WHERE d.kind = 'file_report'
+                """).fetchall()
+                self.assertCountEqual(sources, [("report", "Reader 1.2", "superseded"), ("report", None, "superseded")])
+            apply(client, upload(client, backup).json()).raise_for_status()
+        with open_collection(self.db) as client:
+            self.assertEqual(client.get("/items/1").json(), saved)
+            self.assertEqual(self.submit(client, draft).json(), saved)
+
+    def test_save_memory_edits_preserve_other_file_facts_and_leave_conflicts_visible(self):
+        line = observation(self.cart, "present")
+        report = {"technology": "Flash", "source": "Reader 1.2"}
+        with open_collection(self.db) as client:
+            item(client, components=[self.cart], details={"type_name": "game", "game_platform_id": platform(client)})
+            client.post(COPIES, json={"request_id": str(uuid4()), "inventory": [
+                dict(line, save_memory_report=report),
+            ]}).raise_for_status()
+        facts = {"scope": "file", "measured_bytes": 4096}
+        with closing(sqlite3.connect(self.db)) as connection, connection:
+            source_id, = connection.execute("SELECT source_id FROM detail_record").fetchone()
+            connection.execute("UPDATE detail_record SET data_json=?", (json.dumps(dict(facts, save_type="Flash")),))
+        with open_collection(self.db) as client:
+            address = f"{COPIES}/1"
+            corrected = {"technology": "EEPROM", "source": "Reader 1.3"}
+            client.put(address, json={"inventory": [dict(line, save_memory_report=corrected)]}).raise_for_status()
+            with closing(sqlite3.connect(self.db)) as connection, connection:
+                data_json, = connection.execute("""
+                    SELECT data_json FROM detail_record WHERE source_id=? AND status='accepted'
+                """, (source_id,)).fetchone()
+                self.assertEqual(json.loads(data_json), facts)
+                connection.execute("UPDATE detail_record SET status='accepted' WHERE status='superseded'")
+            response = client.put(address, json={"inventory": [dict(line, save_memory_report=None)]})
+            self.assertEqual(response.status_code, 409)
+            response = client.put(address, json={"inventory": [dict(line, case_stamp="12")]})
+            response.raise_for_status()
+            part, = response.json()["owned_copies"][0]["inventory"]
+            self.assertCountEqual(part["save_memory_reports"], [report, corrected])
+            self.assertEqual(part["case_stamps"], ["12"])
+
     def test_board_part_markings_have_separate_sources_and_survive_retry_restart_and_restore(self):
         line = observation(self.cart, "present")
         inspected = dict(line, rom_marking="AGB-AXVE-0", flash_marking="MX29L010TC-15",

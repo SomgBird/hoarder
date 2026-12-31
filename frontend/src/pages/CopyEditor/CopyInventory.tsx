@@ -105,6 +105,7 @@ export function CopyInventory({ rows, gba, serviceEvents, testEvents, disabled, 
               edit(row, {
                 recorded: false, state: "unknown", count: "", notes: "",
                 markings: row.markings.map((mark) => ({ ...mark, value: "" })), gameCode: "", revision: "",
+                saveMemoryTechnology: "", saveMemorySource: "",
               }, row.id);
             }}>Clear observation</Button>}
           </div>
@@ -129,9 +130,19 @@ export function CopyInventory({ rows, gba, serviceEvents, testEvents, disabled, 
                       onChange={(event) => edit(row, { revision: event.target.value })} />
                   </label>
                 </>}
+              {(row.saveMemoryReports?.length ?? 0) > 1 ? <p>Multiple save memory reports. See copy details.</p> : <>
+                <label>Reported save memory type
+                  <Input type="text" maxLength={256} value={row.saveMemoryTechnology}
+                    onChange={(event) => edit(row, { saveMemoryTechnology: event.target.value })} />
+                </label>
+                <label>Save memory source
+                  <Input type="text" maxLength={256} value={row.saveMemorySource}
+                    onChange={(event) => edit(row, { saveMemorySource: event.target.value })} />
+                </label>
+              </>}
             </div>}
-          {(row.markings.some((mark) => mark.saved.length > 0) || !!row.headers?.length) &&
-            <p>Removing this observation also removes its cartridge markings and header history.</p>}
+          {(row.markings.some((mark) => mark.saved.length > 0) || !!row.headers?.length ||
+            !!row.saveMemoryReports?.length) && <p>Removing this observation also removes its cartridge evidence.</p>}
           {serviceEvents.some((event) => event.inventory_id === row.id) &&
             <p>Removing this observation and saving also removes its service history.</p>}
           {testEvents.some((event) => event.inventory_id === row.id) &&

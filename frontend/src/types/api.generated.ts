@@ -1609,6 +1609,8 @@ export interface components {
             rom_markings: string[];
             /** Rtc Markings */
             rtc_markings: string[];
+            /** Save Memory Reports */
+            save_memory_reports: components["schemas"]["SaveMemoryReportRead"][];
             /** Source Id */
             source_id: string | null;
             /**
@@ -1649,6 +1651,7 @@ export interface components {
             rom_marking?: string | null;
             /** Rtc Marking */
             rtc_marking?: string | null;
+            save_memory_report?: components["schemas"]["SaveMemoryReportWrite"] | null;
             /** Source Id */
             source_id?: string | null;
             /**
@@ -2422,6 +2425,20 @@ export interface components {
              * @enum {string}
              */
             state: "restored" | "rolled_back" | "busy" | "restart_required" | "unknown";
+        };
+        /** SaveMemoryReportRead */
+        SaveMemoryReportRead: {
+            /** Source */
+            source: string | null;
+            /** Technology */
+            technology: string;
+        };
+        /** SaveMemoryReportWrite */
+        SaveMemoryReportWrite: {
+            /** Source */
+            source?: string | null;
+            /** Technology */
+            technology: string;
         };
         /** ScaleRead */
         ScaleRead: {

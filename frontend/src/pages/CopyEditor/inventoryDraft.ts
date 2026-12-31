@@ -33,6 +33,9 @@ export interface DraftLine {
   headers?: Observation["gba_headers"];
   gameCode?: string;
   revision?: string;
+  saveMemoryReports?: Observation["save_memory_reports"];
+  saveMemoryTechnology?: string;
+  saveMemorySource?: string;
 }
 
 export function startInventory(parts: ItemRead["components"], observations: Observation[]): DraftLine[] {
@@ -44,6 +47,9 @@ export function startInventory(parts: ItemRead["components"], observations: Obse
     headers: line?.gba_headers ?? [],
     gameCode: line?.gba_headers?.[0]?.game_code ?? "",
     revision: String(line?.gba_headers?.[0]?.revision ?? ""),
+    saveMemoryReports: line?.save_memory_reports ?? [],
+    saveMemoryTechnology: line?.save_memory_reports?.[0]?.technology ?? "",
+    saveMemorySource: line?.save_memory_reports?.[0]?.source ?? "",
   }));
 }
 
@@ -53,13 +59,15 @@ export function inventoryChanged(rows: DraftLine[], initial: DraftLine[]) {
     return row.id !== saved.id || row.recorded !== saved.recorded || row.state !== saved.state
       || row.count !== saved.count || row.label !== saved.label || row.notes !== saved.notes
       || row.markings.some((mark, i) => mark.value !== saved.markings[i]?.value)
-      || row.gameCode !== saved.gameCode || row.revision !== saved.revision;
+      || row.gameCode !== saved.gameCode || row.revision !== saved.revision
+      || row.saveMemoryTechnology !== saved.saveMemoryTechnology || row.saveMemorySource !== saved.saveMemorySource;
   });
 }
 
 export function isRecordedObservation(row: DraftLine) {
   return row.recorded || row.state !== "unknown" || row.notes !== ""
-    || row.markings.some((mark) => !!mark.value) || !!row.gameCode || !!row.revision;
+    || row.markings.some((mark) => !!mark.value) || !!row.gameCode || !!row.revision
+    || !!row.saveMemoryTechnology || !!row.saveMemorySource;
 }
 
 function markingChanges(row: DraftLine, name: string) {
@@ -93,6 +101,20 @@ function headerChange(row: DraftLine, name: string) {
   return { gba_header: { game_code: code || null, revision: revision ? Number(revision) : null } };
 }
 
+function saveMemoryChange(row: DraftLine, name: string) {
+  const saved = row.saveMemoryReports?.[0];
+  const technology = row.saveMemoryTechnology ?? "";
+  const source = row.saveMemorySource ?? "";
+  if (technology === (saved?.technology ?? "") && source === (saved?.source ?? "")) return {};
+  if (!technology && !source) return { save_memory_report: null };
+  if (!technology.trim()) throw new Error(`${name} needs a reported save memory type before saving its source.`);
+  if (source && !source.trim()) throw new Error(`Enter a save memory source for ${name} or leave it blank.`);
+  if (row.state === "missing" || row.state === "unknown") {
+    throw new Error(`${name} needs an observed cartridge status for a save memory report.`);
+  }
+  return { save_memory_report: { technology, source: source || null } };
+}
+
 export function buildInventory(rows: DraftLine[]) {
   return rows.filter(isRecordedObservation).map((row) => {
     const name = row.part ? describePart(row.part) : row.label.trim();
@@ -112,6 +134,7 @@ export function buildInventory(rows: DraftLine[]) {
     return {
       ...markingChanges(row, name),
       ...headerChange(row, name),
+      ...saveMemoryChange(row, name),
       id: row.id, component_id: row.part?.id ?? null, extra_label: row.part ? null : row.label,
       state: row.state, quantity_seen: quantity, notes: row.notes || null,
     };

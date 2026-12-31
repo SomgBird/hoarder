@@ -1,4 +1,4 @@
-"""GBA headers and physical markings scoped to a cartridge in one copy."""
+"""GBA observations scoped to a cartridge in one copy."""
 from datetime import datetime, timezone
 import json
 from uuid import UUID, uuid4
@@ -7,7 +7,7 @@ from sqlmodel import Session, select
 
 from app.db.models import VideoGame
 from app.db.models.catalog import CatalogIdentifier, CatalogSource, Component, DetailRecord
-from app.db.schemas.inventory import GbaHeader, InventoryRead, InventoryWrite
+from app.db.schemas.inventory import GbaHeader, InventoryRead, InventoryWrite, SaveMemoryReportRead
 from app.errors import ConflictError, InvalidReferenceError
 
 
@@ -19,18 +19,34 @@ PRINTED_IDENTIFIERS = {
     "case_stamp": ("stamp", "case", "case stamps"),
     "label_product_code": ("product", "front_label", "label product codes"),
 }
-CARTRIDGE_FIELDS = {"gba_header", *PRINTED_IDENTIFIERS, *BOARD_FIELDS, *PART_MARKING_FUNCTIONS}
+CARTRIDGE_FIELDS = {"gba_header", "save_memory_report", *PRINTED_IDENTIFIERS, *BOARD_FIELDS, *PART_MARKING_FUNCTIONS}
 
 
-def _details(session: Session, item_id: int, kind: str, inventory_id: UUID | None = None):
-    query = select(DetailRecord).where(
+def _detail_filters(item_id: int, kind: str, inventory_id: UUID | None):
+    filters = (
         DetailRecord.item_id == item_id, DetailRecord.inventory_id.is_not(None),
         DetailRecord.kind == kind, DetailRecord.status == "accepted",
     )
-    if inventory_id is not None:
-        query = query.where(DetailRecord.inventory_id == inventory_id)
-    for record in session.exec(query.order_by(DetailRecord.id)):
+    return filters if inventory_id is None else (*filters, DetailRecord.inventory_id == inventory_id)
+
+
+def _details(session: Session, item_id: int, kind: str, inventory_id: UUID | None = None):
+    query = select(DetailRecord).where(*_detail_filters(item_id, kind, inventory_id)).order_by(DetailRecord.id)
+    for record in session.exec(query):
         yield record, json.loads(record.data_json)
+
+
+def _save_memory_reports(session: Session, item_id: int, inventory_id: UUID | None = None):
+    query = (
+        select(DetailRecord, CatalogSource.locator)
+        .outerjoin(CatalogSource, DetailRecord.source_id == CatalogSource.id)
+        .where(*_detail_filters(item_id, "file_report", inventory_id))
+        .order_by(DetailRecord.id)
+    )
+    for record, source in session.exec(query):
+        facts = json.loads(record.data_json)
+        if facts.get("save_type") is not None:
+            yield record, facts, SaveMemoryReportRead(technology=facts["save_type"], source=source)
 
 
 def _headers(session: Session, item_id: int, inventory_id: UUID | None = None):
@@ -79,12 +95,16 @@ def read_cartridges(session: Session, item_id: int, lines: dict[UUID, InventoryR
         readings = lines[record.inventory_id].gba_headers
         if header not in readings:
             readings.append(header)
+    for record, _, report in _save_memory_reports(session, item_id):
+        reports = lines[record.inventory_id].save_memory_reports
+        if report not in reports:
+            reports.append(report)
 
 
 def update_cartridge(session: Session, item_id: int, copy_id: int, line: InventoryWrite) -> None:
     board = line.model_dump(include=BOARD_FIELDS.keys() | PART_MARKING_FUNCTIONS.keys(), exclude_unset=True)
     printed = line.model_dump(include=PRINTED_IDENTIFIERS.keys(), exclude_unset=True)
-    if line.gba_header is not None or any(printed.values()) or any(board.values()):
+    if line.gba_header is not None or line.save_memory_report is not None or any(printed.values()) or any(board.values()):
         game = session.get(VideoGame, item_id)
         platform = game.game_platform if game else None
         part = session.get(Component, line.component_id) if line.component_id else None
@@ -99,6 +119,8 @@ def update_cartridge(session: Session, item_id: int, copy_id: int, line: Invento
         _replace_printed_identifier(session, item_id, copy_id, line.id, field=field, value=value)
     if "gba_header" in line.model_fields_set:
         _replace_header(session, item_id, copy_id, line)
+    if "save_memory_report" in line.model_fields_set:
+        _replace_save_memory_report(session, item_id, copy_id, line)
 
 
 def _replace_printed_identifier(session: Session, item_id: int, copy_id: int, inventory_id: UUID,
@@ -135,6 +157,21 @@ def _replace_header(session: Session, item_id: int, copy_id: int, line: Inventor
     if header is not None:
         _add_detail(session, item_id, copy_id, line.id, "game_header", "manual",
                     {"family": "GBA", **header.model_dump(exclude_none=True)})
+
+
+def _replace_save_memory_report(session: Session, item_id: int, copy_id: int, line: InventoryWrite) -> None:
+    current = list(_save_memory_reports(session, item_id, line.id))
+    draft = line.save_memory_report
+    report = SaveMemoryReportRead(**draft.model_dump()) if draft is not None else None
+    if current and all(value == report for _, _, value in current):
+        return
+    if any(value != current[0][2] for _, _, value in current):
+        raise ConflictError("Review multiple save memory reports before editing.")
+    for record, facts, _ in current:
+        _supersede(session, record, facts, {"save_type"}, context={"scope"})
+    if report is not None:
+        _add_detail(session, item_id, copy_id, line.id, "file_report", "report",
+                    {"scope": "file", "save_type": report.technology}, source_locator=report.source)
 
 
 def _replace_board_markings(session: Session, item_id: int, copy_id: int, inventory_id: UUID,
@@ -184,8 +221,8 @@ def _supersede(session: Session, record: DetailRecord, facts: dict, fields: set[
 
 
 def _add_detail(session: Session, item_id: int, copy_id: int, inventory_id: UUID,
-                kind: str, method: str, facts: dict) -> None:
-    source = CatalogSource(id=uuid4(), item_id=item_id, method=method)
+                kind: str, method: str, facts: dict, *, source_locator: str | None = None) -> None:
+    source = CatalogSource(id=uuid4(), item_id=item_id, method=method, locator=source_locator)
     session.add(source)
     session.add(DetailRecord(
         id=uuid4(), item_id=item_id, copy_id=copy_id, inventory_id=inventory_id,

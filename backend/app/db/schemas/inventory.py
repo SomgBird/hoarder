@@ -21,6 +21,16 @@ class GbaHeader(_Strict):
         return self
 
 
+class SaveMemoryReportWrite(_Strict):
+    technology: PrintedMarking
+    source: PrintedMarking | None = None
+
+
+class SaveMemoryReportRead(_Read):
+    technology: str
+    source: str | None = None
+
+
 class InventoryLine(_Strict):
     id: UUID
     component_id: UUID | None = None
@@ -59,6 +69,7 @@ class InventoryWrite(InventoryLine):
     flash_marking: PrintedMarking | None = None
     rtc_marking: PrintedMarking | None = None
     battery_marking: PrintedMarking | None = None
+    save_memory_report: SaveMemoryReportWrite | None = None
 
 
 class InventoryRead(InventoryLine, _Read):
@@ -71,3 +82,4 @@ class InventoryRead(InventoryLine, _Read):
     case_stamps: list[str] = Field(default_factory=list)
     label_product_codes: list[str] = Field(default_factory=list)
     gba_headers: list[GbaHeader] = Field(default_factory=list)
+    save_memory_reports: list[SaveMemoryReportRead] = Field(default_factory=list)

@@ -173,3 +173,11 @@ On 2026-12-31, the owner’s collection failed startup after opening with the in
 After startup on the owner’s collection, the canonical schema validated. A read-only comparison with the checkpoint confirmed the same row values in every retained column and the same media references. The backend answered OpenAPI and the collection list with HTTP 200 on port 8000.
 
 After the startup fix, `python -m unittest discover -s tests` passed 154 tests with one Windows symlink skip.
+
+## GBA save memory reports
+
+On 2026-12-31, working from `ea0a768`, the [inventory tests](../../../backend/tests/test_inventory.py) saved a Flash report with a reader reference through the multipart API and corrected and cleared it through JSON updates. They verified retry identity, invalid targets, restart, full restore, and that the other cartridge kept its unknown save memory type even with a flash chip marking. An existing file report retained its measured length and source when its save type was corrected. Multiple accepted reports stayed visible and allowed unrelated edits. The [editor regression](../../../frontend/tests/owned-copies.test.mjs) covered source validation, failed-save retry, display and clearing.
+
+In Chrome with a disposable collection and profile, opened contextual Help, entered Flash and tabbed to the source at 1200 px, then saved. At 390 px in Modern Dark, both fields fit and Cancel discarded a source edit. Explorer and Layout preview showed the saved report and its source. Chrome's renderer failed to launch inside the execution sandbox. The isolated walkthrough passed with local Chrome outside that sandbox.
+
+From backend, `python -m unittest discover -s tests` passed 156 tests with one Windows symlink skip. From frontend, `npm.cmd test` passed all 199 tests. Lint, build, type generation and the generated API check passed. Vite reported the existing bundle size warning.

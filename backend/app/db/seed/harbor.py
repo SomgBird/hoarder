@@ -50,7 +50,8 @@ def _game_copies(session, game, good, sealed):
     cart, box, manual, charts, card = [part.id for part in game.components]
     loose = _line(cart, "present", 1, "Later board with flash memory.", case_stamp="07-B",
                   pcb_revision="HR-F02-02", panel_position="B-03", rom_marking="AGB-HRTE-1",
-                  flash_marking="HF29L010-15", gba_header={"game_code": "HRTE", "revision": 1})
+                  flash_marking="HF29L010-15", gba_header={"game_code": "HRTE", "revision": 1},
+                  save_memory_report={"technology": "Flash", "source": "Tideglass reader 1.2"})
     _copy(session, game.id, notes="Loose cartridge from the flea market.", condition_type_id=good,
           condition_notes="Label rubbed along the top.", completeness="incomplete",
           inventory=[loose, _line(box, "missing", 0), _line(manual, "missing", 0),

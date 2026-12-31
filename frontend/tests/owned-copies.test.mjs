@@ -650,6 +650,36 @@ test("a differing cartridge label retries and clears without changing the expect
   }
 });
 
+test("a save memory report keeps its source through retry and can be cleared independently", async (t) => {
+  item.details = { type_name: "game", game_platform: { name: "Game Boy Advance" } };
+  item.components = [{ id: "cart", kind: "cartridge", label: "Cartridge" }];
+  const line = { id: "seen", component_id: "cart", state: "present", flash_markings: ["MX29L010TC-15"] };
+  const report = { technology: "Flash", source: "Reader 1.2" };
+  const saved = { ...first, inventory: [{ ...line, save_memory_reports: [report] }] };
+  const save = t.mock.method(itemService, "updateCopy", async () => ({ ...item, owned_copies: [saved] }));
+  save.mock.mockImplementationOnce(async () => { throw new Error("Save failed"); });
+  await render([{ ...first, inventory: [line] }]);
+  await click("Edit copy");
+  await click("Inventory");
+  await change("Save memory source", report.source);
+  await click("Save copy");
+  assert.equal(save.mock.callCount(), 0);
+  await change("Reported save memory type", report.technology);
+  await click("Save copy");
+  assert.equal(field("Save memory source").value, report.source);
+  await click("Save copy");
+  assert.match(details().textContent, /Reported save memory type Flash · Source Reader 1\.2/);
+  await click("Edit copy");
+  await click("Inventory");
+  await change("Reported save memory type", "");
+  await change("Save memory source", "");
+  await click("Save copy");
+  const writes = save.mock.calls.map((call) => call.arguments[2].inventory[0]);
+  assert.deepEqual(writes.map((part) => part.save_memory_report), [report, report, null]);
+  assert.deepEqual(writes[0], writes[1]);
+  assert.ok(writes.every((part) => !("flash_marking" in part)));
+});
+
 test("case stamps keep leading zeros, survive failed saves and clear independently of headers", async (t) => {
   item.details = { type_name: "game", game_platform: { name: "Game Boy Advance" } };
   item.components = [{ id: "cart", kind: "cartridge", label: "Cartridge" }, { id: "box", kind: "box", label: "Box" }];
