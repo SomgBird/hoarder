@@ -1287,8 +1287,12 @@ export interface components {
         };
         /** ExpectedDisc */
         ExpectedDisc: {
+            /** Extra Download */
+            extra_download?: boolean | null;
             /** Family */
             family?: string | null;
+            /** Original Version */
+            original_version?: string | null;
             /** Region */
             region?: string | null;
         };

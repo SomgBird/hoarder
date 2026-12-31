@@ -208,3 +208,11 @@ From `backend/`, `python -m unittest discover -s tests` passed 158 tests with on
 With the owner's approval, seeded a fresh collection in staging and verified 15 items and 22 copies, including **Lighthouse Lines** at `collection://item/15`. Its game disc is DVD-ROM for North America and its bonus disc is CD-ROM for Worldwide. The copy records the game disc present and the bonus disc missing. The [demo regression](../../../backend/tests/test_example_collection.py) checked the seeded details after full restore and restart. The backend suite passed again with 158 passes and one Windows symlink skip for the seed update.
 
 Verified that the running service owned the default database, exported and verified its full recovery backup, then installed the staged collection through full restore. Reopened Lighthouse Lines and confirmed the installed database and media matched the staged archive. The backups are local only under the ignored `data/reseed-optical-2026-12-31/` directory as `before-full.zip` and `seeded-full.zip`.
+
+## Expected disc builds and downloads
+
+2026-12-31 on `hoarder-alpha-0.2` at `d6d5a50` with local changes. At 1200 px in Chrome, saved separate builds for two expected discs. Tabbed through the download hint to the selector and used End to choose Not required for the install disc. The other disc stayed Unknown. Opened Page Editor Help and saved after moving the install disc first. At 390 px in Modern Dark, verified that the build and download controls fit, changed both and cancelled. Explorer and Layout preview showed the original builds and the install disc's saved download status.
+
+The [edition API regression](../../../backend/tests/test_editions.py) covers strict boolean validation, both known choices, clearing to unknown, retries, part removal, restart and full restore. Restored the earlier Lighthouse Lines demo archive into disposable storage and verified that family and region survived with the new fields unknown.
+
+The backend suite passed 158 tests with one Windows symlink skip. Frontend checks passed with 200 tests, lint, build, generated API types and the API type check. Vite reported its bundle size warning.

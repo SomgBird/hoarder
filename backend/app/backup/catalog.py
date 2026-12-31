@@ -5,7 +5,7 @@ import json
 from pydantic import TypeAdapter
 
 from app.backup.archive import InvalidBackup, unique_object
-from app.db.schemas.catalog import EXPECTED_DISC_SOURCE, ExpectedDisc, validate_detail
+from app.db.schemas.catalog import EXPECTED_DISC_PROFILES, EXPECTED_DISC_SOURCE, validate_detail
 from app.db.schemas.parts import UnitSerial
 from app.names import name_key
 
@@ -57,15 +57,16 @@ def validate_catalog(connection, *, version: int):
             validate_detail(kind, facts, item_type=item_type, on_copy=copy is not None,
                             inventory=inventory is not None, legacy_service=version == 3)
         discs = set()
-        for component, item_type, data in connection.execute("""
-            SELECT d.component_id, t.name, d.data_json FROM detail_record d
+        for component, item_type, kind, data in connection.execute("""
+            SELECT d.component_id, t.name, d.kind, d.data_json FROM detail_record d
             JOIN catalog_source s ON s.id=d.source_id JOIN item i ON i.id=d.item_id
             JOIN item_type t ON t.id=i.item_type_id
-            WHERE d.kind='disc' AND d.status='accepted' AND s.method='manual' AND s.locator=?
+            WHERE d.kind IN ('disc', 'game_build') AND d.status='accepted' AND s.method='manual' AND s.locator=?
         """, (EXPECTED_DISC_SOURCE,)):
-            if component is None or component in discs or item_type != "game":
-                raise InvalidBackup("An expected disc must belong to one distinct game component.")
-            ExpectedDisc.model_validate_json(data)
-            discs.add(component)
+            owner = (component, kind)
+            if component is None or owner in discs or item_type != "game":
+                raise InvalidBackup("An expected disc profile must belong to one distinct game component.")
+            EXPECTED_DISC_PROFILES[kind].model_validate_json(data)
+            discs.add(owner)
     except (ValueError, RecursionError) as error:
         raise InvalidBackup("A catalog observation is invalid.") from error

@@ -27,9 +27,21 @@ class DetailFields(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
 
-class ExpectedDisc(DetailFields):
+class ExpectedDiscMedia(DetailFields):
     family: PrintedMarking | None = None
     region: PrintedMarking | None = None
+
+
+class ExpectedDiscBuild(DetailFields):
+    original_version: PrintedMarking | None = None
+    extra_download: bool | None = None
+
+
+class ExpectedDisc(ExpectedDiscMedia, ExpectedDiscBuild):
+    pass
+
+
+EXPECTED_DISC_PROFILES = {"disc": ExpectedDiscMedia, "game_build": ExpectedDiscBuild}
 
 
 class LegacyServiceEventFacts(DetailFields):

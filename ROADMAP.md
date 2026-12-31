@@ -57,6 +57,7 @@ Store shared facts once in Page Editor. Use Copy Editor for what the collector o
 - [x] Upgrade to [schema 3](docs/releases/alpha-0.2/SCHEMA_THREE.md) with new facts unknown. Keep existing item fields, copy histories and wanted searches intact.
 - [ ] In **Page Editor**, edit [format-specific edition details](docs/specs/ALPHA_0_2.md#format-implementation-checklist), model compatibility and the ordered list of expected parts without changing any copy’s inventory.
 - [x] Record [disc family and region](docs/releases/alpha-0.2/INVENTORY.md#expected-game-disc-details) for each expected game disc. Reopen the saved details and order in Explorer and Layout preview.
+- [x] Record the [intended build and download requirement](docs/releases/alpha-0.2/INVENTORY.md#expected-disc-builds-and-downloads) on each expected game disc. Preserve an explicit Not required separately from Unknown.
 - [x] In **Copy Editor**, compare one copy with the expected parts. Record counts, substitutions, extras and part notes. Distinguish unchecked contents from confirmed missing parts.
 - [x] Attach [photos to individual inventory rows](docs/releases/alpha-0.2/INVENTORY.md#inventory-row-photos) in **Copy Editor**. Show thumbnails in the inventory list, Explorer and Layout preview. Open them in Image Viewer and preserve their row links through backups.
 - [x] Record a [save memory report](docs/releases/alpha-0.2/INVENTORY.md#gba-save-memory-reports) for one observed GBA cartridge and show the reported type and source in Copies.

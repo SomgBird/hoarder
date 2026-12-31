@@ -9,12 +9,11 @@ from app.db.models.catalog import (
     CatalogIdentifier, CatalogSource, Component, CopyComponent, DetailRecord, Edition, ItemRelation,
 )
 from app.db.schemas import ItemCreate, ItemUpdate
-from app.db.schemas.catalog import ExpectedDisc
 from app.db.schemas.editions import ComponentRead, ComponentWrite
 from app.errors import ConflictError, InvalidReferenceError
 
 from .copies import remove_unused_sources
-from .expected_discs import expected_disc_records, save_expected_disc
+from .expected_discs import expected_disc_records, load_expected_discs, read_expected_disc, save_expected_disc
 from .inventory import count_conflict
 
 
@@ -37,8 +36,8 @@ def read_components(session: Session, item_id: int) -> list[ComponentRead]:
             codes = reads[identifier.component_id].printed_codes
             if identifier.value not in codes:
                 codes.append(identifier.value)
-        for record in session.exec(expected_disc_records(item_id)):
-            reads[record.component_id].expected_disc = ExpectedDisc.model_validate_json(record.data_json)
+        for component_id, records in load_expected_discs(session, item_id).items():
+            reads[component_id].expected_disc = read_expected_disc(records)
     return list(reads.values())
 
 
@@ -119,10 +118,7 @@ def replace_components(session: Session, item_id: int, drafts: list[ComponentWri
     code_edits = [draft for draft in drafts if "printed_code" in draft.model_fields_set]
     disc_edits = [draft for draft in drafts if "expected_disc" in draft.model_fields_set]
     disc_ids = removed | {draft.id for draft in disc_edits}
-    discs = {}
-    if disc_ids:
-        query = expected_disc_records(item_id).where(DetailRecord.component_id.in_(disc_ids))
-        discs = {record.component_id: record for record in session.exec(query)}
+    discs = load_expected_discs(session, item_id, component_ids=disc_ids) if disc_ids else {}
     edited_codes = {draft.id for draft in code_edits}
     removed_codes = removed | {draft.id for draft in code_edits if draft.printed_code is None}
     codes_by_part = defaultdict(list)
@@ -132,8 +128,7 @@ def replace_components(session: Session, item_id: int, drafts: list[ComponentWri
             codes_by_part[identifier.component_id].append(identifier)
     removed_sources = set()
     for component_id in removed:
-        if component_id in discs:
-            record = discs[component_id]
+        for record in discs.get(component_id, {}).values():
             removed_sources.add(record.source_id)
             session.delete(record)
         for identifier in codes_by_part[component_id]:
@@ -166,9 +161,7 @@ def replace_components(session: Session, item_id: int, drafts: list[ComponentWri
         for draft in code_edits:
             replace_printed_code(session, item_id, draft, codes_by_part[draft.id])
         for draft in disc_edits:
-            source_id = save_expected_disc(session, item_id, draft, discs.get(draft.id))
-            if source_id is not None:
-                removed_sources.add(source_id)
+            removed_sources.update(save_expected_disc(session, item_id, draft, discs.get(draft.id, {})))
     removed_sources.update(identifier.source_id for part_id in removed_codes for identifier in codes_by_part[part_id])
     if removed_sources:
         session.flush()

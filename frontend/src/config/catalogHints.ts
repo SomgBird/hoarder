@@ -14,6 +14,8 @@ const hints: Partial<Record<string, string>> = {
   "Printed code": "Copy the code from this part, including punctuation and leading zeros. Leave it blank if unknown.",
   "Disc family": "Enter the expected disc family, such as DVD-ROM or a proprietary format. Leave it blank if unknown.",
   "Disc region": "Enter the region as advertised for this disc. Leave it blank if unknown.",
+  "Intended build": "Enter the version or build advertised for this disc. Leave it blank if unknown.",
+  "Required download": "Record whether this disc needs an additional download to use its advertised contents.",
   "Part name": "Give the part a recognizable name, such as Disc 2 or Instruction manual.",
   "Part type": "What is the part? Examples include a cartridge, disc, booklet or box.",
   "Material or format": "What is the part made of or recorded on? Examples include paper, DVD and GBA ROM.",

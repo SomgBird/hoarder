@@ -144,8 +144,9 @@ class EditionTests(unittest.TestCase):
             }]})
             copy.raise_for_status()
             copies = copy.json()["owned_copies"]
-            install_disc = {"family": "DVD-ROM", "region": " 01 / NTSC-U "}
-            play_disc = {"family": "BD-ROM", "region": "All"}
+            install_disc = {"family": "DVD-ROM", "region": " 01 / NTSC-U ",
+                            "original_version": " 001 / Build 0.9 ", "extra_download": True}
+            play_disc = {"family": "BD-ROM", "region": "All", "original_version": None, "extra_download": False}
             change = {"components": [dict(play, expected_disc=play_disc),
                                      dict(install, expected_disc=install_disc), self.manual]}
             for _ in range(2):
@@ -158,12 +159,17 @@ class EditionTests(unittest.TestCase):
                                  [play_disc, install_disc, None])
                 self.assertEqual(saved["owned_copies"], copies)
             with closing(sqlite3.connect(self.db)) as connection:
-                self.assertEqual(connection.execute("SELECT COUNT(*) FROM detail_record").fetchone(), (2,))
-            for invalid in (" ", "EU\nUS", "x" * 257, 1):
-                response = client.patch("/items/1", json={"components": [
-                    play, dict(install, expected_disc={"region": invalid}), self.manual,
-                ]})
-                self.assertEqual(response.status_code, 422, response.text)
+                self.assertEqual(connection.execute("SELECT COUNT(*) FROM detail_record").fetchone(), (4,))
+            for field, invalid_values in (
+                ("region", (" ", "EU\nUS", "x" * 257, 1)),
+                ("original_version", (" ", "Build\n002", "x" * 257, 1)),
+                ("extra_download", ("false", 0, "yes")),
+            ):
+                for invalid in invalid_values:
+                    response = client.patch("/items/1", json={"components": [
+                        play, dict(install, expected_disc={field: invalid}), self.manual,
+                    ]})
+                    self.assertEqual(response.status_code, 422, response.text)
             book = item(client, details={"type_name": "book"}, components=[self.box])
             invalid = {"components": [dict(self.box, expected_disc=play_disc)]}
             self.assertEqual(client.patch(f"/items/{book['id']}", json=invalid).status_code, 422)
@@ -171,11 +177,11 @@ class EditionTests(unittest.TestCase):
             self.assertEqual(client.get("/items/1").json(), saved)
             backup = export(client, "full")
             changed = client.patch("/items/1", json={"format_id": None, "components": [
-                play, dict(install, expected_disc={"region": None}), self.manual,
+                play, dict(install, expected_disc={"region": None, "extra_download": None}), self.manual,
             ]})
             changed.raise_for_status()
             self.assertEqual([part["expected_disc"] for part in changed.json()["components"]],
-                             [play_disc, {"family": "DVD-ROM", "region": None}, None])
+                             [play_disc, {**install_disc, "region": None, "extra_download": None}, None])
             # Removing an unused part clears its editor-owned disc record and source.
             cleared = client.patch("/items/1", json={"components": [dict(install, expected_disc=None), self.manual]})
             cleared.raise_for_status()

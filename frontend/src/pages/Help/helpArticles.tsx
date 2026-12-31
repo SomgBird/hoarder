@@ -190,7 +190,9 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
         software header read from a particular cartridge. Layout preview shows the saved edition.</p>
       <p>For a game with optical discs, set each expected disc’s <strong>Part type</strong> to Disc.
         Enter its <strong>Disc family</strong> and <strong>Disc region</strong> as advertised, and leave either field
-        blank if unknown. Give install, play and bonus discs separate rows so you can describe and reorder them individually.</p>
+        blank if unknown. Record the advertised <strong>Intended build</strong> and choose whether an additional
+        download is required. Choose <strong>Unknown</strong> when the requirement is unclear. Give install, play and
+        bonus discs separate rows so you can describe and reorder them individually.</p>
       <p>For hardware and games, open <strong>Catalog</strong> to change platform compatibility.
         Use a separate relationship for each connection. Remove a row to clear that claim. The game’s primary platform stays on General.</p>
       <p>The item keeps its type and Explorer address. Save applies the fields you changed. When you edit a list such as alternative titles or credits, Save replaces that list with the rows shown in the editor.</p>

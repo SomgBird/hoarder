@@ -27,6 +27,7 @@ export function EditionEditor({ value, onChange, item, isGame }: Props) {
   const index = parts.findIndex((part) => part.id === selected);
   const part = parts[index];
   const showDiscFields = part && (part.expected_disc || (isGame && part.kind.trim().toLowerCase() === "disc"));
+  const download = part?.expected_disc?.extra_download;
   const copies = (item?.owned_copies ?? []).filter((copy) =>
     copy.inventory?.some((line) => line.component_id === selected));
   const [removed, setRemoved] = useState<{ part: PartDraft; index: number }[]>([]);
@@ -88,7 +89,7 @@ export function EditionEditor({ value, onChange, item, isGame }: Props) {
     </Box>
     <Box title="Expected contents">
       <p className={styles.partHint}>List what came with this edition. Leave quantity blank if unknown.
-        {isGame && " Use Disc as the part type to enter its disc family and region."}</p>
+        {isGame && " Use Disc as the part type to enter disc details."}</p>
       <div className={styles.columns}>
         <div>
           <select ref={list} size={6} className={styles.partsList} aria-label="Expected parts" value={selected ?? ""}
@@ -132,6 +133,18 @@ export function EditionEditor({ value, onChange, item, isGame }: Props) {
             <Input id={prefix + key} aria-label={label} value={part.expected_disc?.[key] ?? ""} maxLength={256}
               onChange={(event) => changePart({ expected_disc: { ...part.expected_disc, [key]: event.target.value } })} />
           </div>)}
+          {showDiscFields && <div className={styles.field}>
+            <CatalogLabel label="Required download" htmlFor={prefix + "extra_download"} />
+            <SelectField id={prefix + "extra_download"} aria-label="Required download" value={String(download ?? "")}
+              onChange={(event) => {
+                const value = event.target.value;
+                changePart({ expected_disc: { ...part.expected_disc, extra_download: value ? value === "true" : null } });
+              }}>
+              <option value="">Unknown</option>
+              <option value="true">Required</option>
+              <option value="false">Not required</option>
+            </SelectField>
+          </div>}
           <div className={styles.optionalPart}>
             <Checkbox id={prefix + "optional"} aria-label="Optional part" checked={!!part.optional}
               onChange={(event) => changePart({ optional: event.target.checked })} />

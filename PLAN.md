@@ -9,7 +9,7 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 - **Collector action** — Describe one [GBA edition](docs/specs/ALPHA_0_2.md#worked-example--game-boy-advance), compare loose and boxed copies with expected contents and record a compatible handheld.
 - **After reopening** — Explorer shows the edition, expected contents, distinct inventories and compatible model at their original addresses. Each copy keeps its physical grade, completeness, service history and dated tests. The edition’s wanted searches and check times survive restart and restore.
 - **Existing support** — [Item and copy routes](backend/app/routers/items.py), [Tracker](frontend/src/pages/Tracker/Tracker.tsx), [staged upgrades](backend/app/backup/upgrade.py) and [versioned archive validation](backend/app/backup/database.py). Existing games have a primary platform and format.
-- **First missing piece** — Extend the optical-disc game form with intended build and required downloads. Disc family and region are verified.
+- **First missing piece** — Extend the optical-disc game form with a catalog ID per expected disc.
 - **Proposed scope** — Follow the [schema 3 model](docs/specs/CATALOG_DATABASE.md#relational-model) and [example records](docs/specs/CATALOG_DATABASE.md#example-records). Prove the GBA case before adding the [remaining media forms](docs/specs/ALPHA_0_2.md#format-implementation-checklist), Shopping List or printing.
 
 ## Implementation slices
@@ -41,6 +41,7 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 25. Added [GBA save memory reports](docs/releases/alpha-0.2/INVENTORY.md#gba-save-memory-reports) in Copy Editor and Copies using the existing file report records.
 26. Verified [catalog upgrade and backup recovery](docs/releases/alpha-0.2/INVENTORY.md#catalog-upgrade-and-backup-verification) for historical producers, all backup scopes and the current GBA collection.
 27. Added [disc family and region](docs/releases/alpha-0.2/INVENTORY.md#expected-game-disc-details) per expected game disc. Verified the saved order and details in Explorer and Layout preview.
+28. Added [intended builds and download requirements](docs/releases/alpha-0.2/INVENTORY.md#expected-disc-builds-and-downloads) for expected game discs.
 
 ## Acceptance checks
 
@@ -74,6 +75,7 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 - [x] Preserve old item and copy addresses, submissions, searches, links, layouts, media and unknowns across upgrade, interruption and all backup scopes for the GBA catalog foundation.
 - [x] For inventory, exercise Save, Cancel, retry, keyboard, Help and both 1200 px and 390 px layouts. Record applicable automated checks.
 - [x] Save different families and regions on two expected game discs, reorder them and reopen both read-only Info views. Preserve part IDs and copy inventory through retry, restart and full restore. Check keyboard, Help and Cancel at desktop and narrow widths.
+- [x] Reopen intended builds and preserve Required, Not required and Unknown independently through edits, retry, restart and full restore. Reopen earlier disc records with new facts unknown.
 
 ## Decisions and invariants
 
@@ -87,9 +89,9 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 
 | Field | Checkpoint |
 | --- | --- |
-| Date, branch, revision | 2026-12-31 on `hoarder-alpha-0.2`. The commit containing this handoff follows `72b3480` and includes the disc fields and demo seed. |
-| Outcome | Saved separate disc family and region values for a two-disc game. Explorer and Layout preview agreed after reopening. The default collection was replaced with the verified demo seed, including Lighthouse Lines. A full recovery ZIP is stored locally. |
-| Checks | 158 backend passes and one Windows symlink skip, 200 frontend passes, lint, build and generated API type checks. Chrome passed at 1200 and 390 px. See [expected game disc details](docs/releases/alpha-0.2/INVENTORY.md#expected-game-disc-details). |
-| Decision | Use **Disc** as the expected part type to show fields, including for games with custom or mixed media. Store the facts in the existing schema 5 disc profile. |
+| Date, branch, revision | 2026-12-31 on `hoarder-alpha-0.2`. The commit containing this handoff follows `d6d5a50` and includes the build and download fields. |
+| Outcome | Saved intended builds and download requirements on expected game discs. Explorer and Layout preview show confirmed download requirements. Earlier disc data reopens with the new fields unknown. |
+| Checks | See [expected disc builds and downloads](docs/releases/alpha-0.2/INVENTORY.md#expected-disc-builds-and-downloads). |
+| Decision | Store the new fields in the existing schema 5 game build profile. Use a three-option selector to distinguish Not required from Unknown. |
 | Open issues | Release-wide alternate-theme review remains open. Closing the restore tab can lose its pending token. See [navigation and manual create retry findings](docs/development/CODE_REVIEW.md#remaining-findings). |
-| Next action | Add the intended build and required-download status of an expected [game disc](docs/specs/ALPHA_0_2.md#game-checklist). Verify that an explicit no-download value reopens separately from unknown. |
+| Next action | Add a shared catalog ID to each expected [game disc](docs/specs/ALPHA_0_2.md#game-checklist). Verify that reordering preserves its value and that it can be edited independently of the part’s printed code. |

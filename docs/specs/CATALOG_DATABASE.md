@@ -92,7 +92,9 @@ Add a unique index on the existing `owned_copy(item_id,id)` to support a composi
 
 On a game’s **Edition** tab, use **Disc** as the part type to edit that part’s **Disc family** and **Disc region**. This works with optical-disc, mixed-media and custom-format games. Use separate parts for install, play and bonus discs. Their order and purpose come from the expected parts list. Both read-only Info views show the saved details beside each disc.
 
-The item API accepts optional `components[].expected_disc` with `family` and `region`. Each value accepts up to 256 characters on one line and preserves the wording as entered. Omission preserves saved values. Null clears a field, or clears both when sent as the entire `expected_disc`. These shared facts use the existing schema 5 `disc` detail profile and a dedicated manual source. Format, part type and order changes preserve the facts. Removing an unused part removes its editor-managed disc record. Existing copy and independent evidence references still protect a part from removal.
+The item API accepts optional `components[].expected_disc` with `family`, `region`, `original_version` and `extra_download`. The text fields accept up to 256 characters on one line and preserve the wording as entered. **Required download** maps to true for Required, false for Not required and null for Unknown. Info shows the requirement when known. Omit a field to preserve it or send null to clear it. Send null for `expected_disc` to clear all editor-managed disc facts.
+
+Family and region use the existing `disc` detail profile. The intended build and extra download use `game_build`, separately from observed and installed versions. Both profiles use schema 5 and a dedicated manual source. Format, part type and order changes preserve the facts. Removing an unused part removes its editor-managed records. Existing copy and independent evidence references still protect a part from removal.
 
 ### Inventory row photos
 

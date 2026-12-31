@@ -14,6 +14,7 @@ export const releasePrecision = ["year", "month", "day", "label"] as const;
 export const expectedDiscFields = [
   ["family", "Disc family"],
   ["region", "Disc region"],
+  ["original_version", "Intended build"],
 ] as const;
 
 export type PartDraft = Omit<Part, "quantity" | "source_id"> & { quantity: string; printedCodes?: string[] };
@@ -58,6 +59,11 @@ function writePart({ part, index, initial }: { part: PartDraft; index: number; i
       result.expected_disc ??= {};
       result.expected_disc[key] = value?.trim() ? value : null;
     }
+  }
+  const download = part.expected_disc?.extra_download;
+  if (download !== initial?.expected_disc?.extra_download) {
+    result.expected_disc ??= {};
+    result.expected_disc.extra_download = download ?? null;
   }
   return result;
 }

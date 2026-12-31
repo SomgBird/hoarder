@@ -134,7 +134,8 @@ For each format, check the edition line once the collector can save the details 
 - [ ] **All games** — Player counts, controls, peripherals, save method, install and network requirements, bundled titles and updates.
 - [ ] **Cartridge** — Card family, product and territory codes, printed revision, expected board, save technology, clock, sensors and link features.
 - [x] **Optical Disc** — Enter disc family and region for each expected disc and reopen them in order in Info. See [expected disc details](CATALOG_DATABASE.md#expected-disc-details).
-- [ ] **Optical Disc** — Add catalog ID, intended build, required downloads and accessories for the ordered discs.
+- [x] **Optical Disc** — Record the intended build and whether an additional download is required on each expected disc. Keep an explicit Not required distinct from Unknown.
+- [ ] **Optical Disc** — Add catalog ID and required accessories for the ordered discs.
 - [ ] **Digital game** — Store, product and package IDs, base game or DLC, version, build, OS, architecture, size and access model.
 - [ ] **Copy evidence** — Reopen stamps, board and chip markings, battery service, disc pressing, installed builds, reader reports and test results.
 - [x] Verify the [GBA example](#worked-example--game-boy-advance) with a loose copy, boxed copy and compatible handheld after restart and full restore.

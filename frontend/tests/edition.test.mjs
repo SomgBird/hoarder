@@ -84,8 +84,8 @@ test("disc details follow ordered part IDs and a blank clears only the edited fi
   const opticalGame = {
     ...game,
     components: [
-      { ...install, expected_disc: { family: "DVD-ROM", region: "NTSC-U/C" } },
-      { ...play, expected_disc: { family: "BD-ROM", region: "All" } },
+      { ...install, expected_disc: { family: "DVD-ROM", region: "NTSC-U/C", extra_download: true } },
+      { ...play, expected_disc: { family: "BD-ROM", region: "All", original_version: " 001-B ", extra_download: false } },
       { ...manual, quantity: null },
     ],
   };
@@ -93,14 +93,18 @@ test("disc details follow ordered part IDs and a blank clears only the edited fi
   const draft = structuredClone(initial);
   draft.edition.parts = movePart({ parts: draft.edition.parts, index: 0, direction: 1 });
   draft.edition.parts[1].expected_disc.region = "";
+  draft.edition.parts[1].expected_disc.extra_download = null;
   const { quantity: _installCount, ...installIdentity } = install;
   const { quantity: _playCount, ...playIdentity } = play;
   assert.deepEqual(buildItemUpdate(draft, initial), {
-    components: [playIdentity, { ...installIdentity, expected_disc: { region: null } }, manual],
+    components: [playIdentity, { ...installIdentity, expected_disc: { region: null, extra_download: null } }, manual],
   });
+  draft.edition.parts[1].expected_disc.extra_download = false;
+  assert.equal(buildItemUpdate(draft, initial).components[1].expected_disc.extra_download, false);
   const rows = editionRows({ ...opticalGame, components: [opticalGame.components[1], opticalGame.components[0], manual] });
   const html = renderToStaticMarkup(rows.find((row) => row.label === "Expected contents").value);
   assert.match(html, /Play disc.*Disc family <span[^>]*>BD-ROM<\/span>.*Disc region <span[^>]*>All<\/span>/);
-  assert.match(html, /All.*Install disc.*DVD-ROM.*NTSC-U\/C.*Manual/);
+  assert.match(html, /All.*Intended build.* 001-B .*Download not required.*Install disc.*DVD-ROM.*NTSC-U\/C.*Download required.*Manual/);
+  assert.doesNotMatch(html, /Manual.*Download/);
   assert.equal((html.match(/Disc family/g) ?? []).length, 2);
 });
