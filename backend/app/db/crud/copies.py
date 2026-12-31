@@ -16,7 +16,7 @@ from app.db.schemas.parts import CopyWithPhotosWrite, OwnedCopyCreate, OwnedCopy
 from app.errors import ConflictError, InvalidReferenceError, NotFoundError
 
 from .copy_events import append_copy_events
-from .entitlements import save_entitlement
+from .digital_copy import DIGITAL_COPY_FIELDS, save_digital_copy
 from .firmware import resolve_firmware, set_firmware
 from .inventory import replace_inventory
 from .lookups import _require
@@ -48,15 +48,15 @@ def _set_serial(session: Session, copy: OwnedCopy, value: str | None) -> None:
 
 def _apply(session: Session, copy: OwnedCopy, payload: OwnedCopyWrite) -> None:
     grade_id = payload.condition_type_id
-    if "digital_entitlement" in payload.model_fields_set:
+    if DIGITAL_COPY_FIELDS.intersection(payload.model_fields_set):
         item = session.get(Item, copy.item_id)
         if item.item_type.name != "game":
-            raise InvalidReferenceError("item", copy.item_id, "Digital entitlements are recorded on game copies.")
+            raise InvalidReferenceError("item", copy.item_id, "Digital copy details are recorded on game copies.")
         session.flush()
-        removed_source = save_entitlement(session, copy, payload.digital_entitlement)
-        if removed_source is not None:
+        removed_sources = save_digital_copy(session, copy, payload)
+        if removed_sources:
             session.flush()
-            remove_unused_sources(session, copy.item_id, source_ids={removed_source})
+            remove_unused_sources(session, copy.item_id, source_ids=removed_sources)
     if payload.firmware_resolution is not None:
         if "installed_firmware" in payload.model_fields_set:
             raise ConflictError("Resolve firmware before entering another version.")
@@ -96,6 +96,9 @@ def _apply(session: Session, copy: OwnedCopy, payload: OwnedCopyWrite) -> None:
 
 def submission_bytes(payload: OwnedCopyCreate) -> bytes:
     excluded = set() if isinstance(payload, CopyWithPhotosWrite) else {"request_id"}
+    if "digital_evidence" in payload.model_fields_set:
+        return b"digital-evidence-v1:" + payload.model_dump_json(exclude=excluded, exclude_unset=True).encode()
+    excluded.add("digital_evidence")
     if "digital_entitlement" in payload.model_fields_set:
         return b"digital-entitlement-v1:" + payload.model_dump_json(exclude=excluded, exclude_unset=True).encode()
     excluded.add("digital_entitlement")
@@ -174,7 +177,7 @@ def _get_copy(session: Session, item_id: int, copy_id: int) -> OwnedCopy:
 
 def update_copy(session: Session, item_id: int, copy_id: int, payload: OwnedCopyWrite) -> None:
     try:
-        if ({"inventory", "completeness", "unit_serial", "installed_firmware", "digital_entitlement"}
+        if (({"inventory", "completeness", "unit_serial", "installed_firmware"} | DIGITAL_COPY_FIELDS)
                 .intersection(payload.model_fields_set)
                 or payload.firmware_resolution or payload.service_events or payload.test_events):
             session.execute(text("BEGIN IMMEDIATE"))

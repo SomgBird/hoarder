@@ -6,17 +6,16 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 
 - **Release status** — In progress. See the [Tracker](docs/releases/alpha-0.2/TRACKER.md) and [catalog verification](docs/releases/alpha-0.2/INVENTORY.md).
 - **Owner requirements** — Include both editors and the read-only Explorer item page in the catalog upgrade. Cover media and platform combinations, including Game Boy Advance cartridges and consoles. Keep Edition compact and preserve linked copy inventory. Finish shopping and barcode printing in 0.2, with wanted tracking ahead of scanning.
-- **Collector action** — Record the acquired entitlement and expiry for one game copy in Copy Editor.
-- **After reopening** — Copy Editor, Explorer and Layout preview show the saved facts on that copy. The edition’s advertised terms and the other copies remain independent.
-- **Existing support** — Shared [digital release details](docs/specs/CATALOG_DATABASE.md#digital-game-release), copy inventory and the revision 1 entitlement profile.
-- **Implemented scope** — The [Digital access group](docs/specs/CATALOG_DATABASE.md#digital-game-copy-access) stores two independently editable facts for a whole game copy in schema 5. The group starts collapsed and retains drafts. Bundled offers belong to an inventory line.
-- **First missing piece** — Record the installed game build on one digital copy. See the [game checklist](docs/specs/ALPHA_0_2.md#game-checklist).
+- **Collector action** — Record access, acquisition, installation, a local report or file digest and dated offline checks for one game copy.
+- **After reopening** — Copy Editor, Explorer and Layout preview show the saved copy evidence separately from the shared advertised release.
+- **Existing support** — [Digital release details](docs/specs/CATALOG_DATABASE.md#digital-game-release), [copy access](docs/specs/CATALOG_DATABASE.md#digital-game-copy-access), copy inventory and dated tests.
+- **Scope** — [Digital game copy evidence](docs/specs/CATALOG_DATABASE.md#digital-game-copy-evidence) uses the existing schema 5 profiles and dated test history. Collapse groups without losing drafts. Record bundled offers at inventory level when that workflow is available.
 
 ## Acceptance checks
 
-- [x] Save a copy’s entitlement and expiry together or independently. Verify another copy and the advertised release terms are separate.
-- [x] Preserve an existing copy’s number, notes and photos through the catalog upgrade and reopen new facts after restart and full restore.
-- [x] Exercise keyboard disclosure, Help, a collapsed draft and a lost-response retry at 1200 px, and Apply and Cancel at 390 px. Reopen in Copy Editor, Explorer and Layout preview after restarting.
+- [x] Save and clear individual access and installation facts. Preserve the other copy and the advertised build independently.
+- [x] Save failed and passing offline checks. Preserve the history through retry, restart and full restore.
+- [x] Exercise keyboard disclosure, Help, a collapsed draft, Save, Apply, Cancel and retry at desktop and narrow widths. Verify format changes, linked inventory, print privacy and all three read-only views.
 
 ## Decisions and invariants
 
@@ -31,7 +30,7 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 
 | Field | Checkpoint |
 | --- | --- |
-| Date, branch, revision | 2026-12-31 on `hoarder-alpha-0.2`, based on `3bd2ae3`. The commit containing this handoff includes the entitlement code, tests, Help and docs. |
-| Checks | [Digital copy access verification](docs/releases/alpha-0.2/INVENTORY.md#digital-copy-access) records the backend, frontend and Chrome checks. |
+| Date, branch, revision | 2026-12-31 on `hoarder-alpha-0.2`, based on `6d14c40`. The commit containing this handoff includes the digital copy evidence code, tests, Help and docs. |
+| Checks | [Digital copy evidence verification](docs/releases/alpha-0.2/INVENTORY.md#digital-copy-evidence) records the current slice. |
 | Open issues | Live walkthroughs for disc catalog IDs and accessories and the release-wide alternate-theme review remain open. Closing the restore tab can lose its pending token. See [navigation and manual create retry findings](docs/development/CODE_REVIEW.md#remaining-findings). |
-| Next action | Add the installed build for one digital game copy to Copy Editor and the read-only Copies views. |
+| Next action | Record observed optical-disc pressing details on one copy. See the [game checklist](docs/specs/ALPHA_0_2.md#game-checklist). |

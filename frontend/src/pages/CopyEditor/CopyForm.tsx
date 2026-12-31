@@ -1,7 +1,6 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button, Fieldset, Frame, Input, TextArea } from "@react95/core";
 import { ITEM_TYPE } from "@types";
-import { CatalogLabel } from "@components/CatalogLabel/CatalogLabel";
 import { SelectField } from "@components/SelectField/SelectField";
 import { FirmwareEvidence } from "@components/OwnedCopies/FirmwareEvidence";
 import { completenessLabels } from "@components/OwnedCopies/completeness";
@@ -12,9 +11,11 @@ import type { ConditionTypeRead, CopyWithPhotosWrite, ItemRead, OwnedCopyRead } 
 import { CopyPhotos, type DraftPhoto } from "./CopyPhotos";
 import { CopyInventory } from "./CopyInventory";
 import { CopyServiceEditor } from "./CopyServiceEditor";
+import { CopyDigitalEditor } from "./CopyDigitalEditor";
+import { buildDigitalCopy, digitalCopyChanged, startDigitalCopy, type DigitalCopyDraft } from "./digitalCopyDraft";
 import { buildInventory, inventoryChanged, startInventory, type DraftLine } from "./inventoryDraft";
 import { buildServiceEvents, type DraftServiceEvent } from "./serviceDraft";
-import { buildTestEvents, type DraftTestEvent } from "./testDraft";
+import { buildTestEvents, MAX_TEST_EVENTS_PER_SAVE, newTestEvent, type DraftTestEvent } from "./testDraft";
 import styles from "./CopyEditor.module.css";
 
 const sections = [
@@ -39,8 +40,7 @@ function startDraft(item: ItemRead, copy?: OwnedCopyRead) {
     firmwareChoice: "",
     firmware: copy?.installed_firmware ?? "",
     serial: copy?.unit_serial ?? "",
-    entitlement: copy?.digital_entitlement?.license ?? "",
-    expiry: copy?.digital_entitlement?.expiry ?? "",
+    digital: startDigitalCopy(copy),
     completeness: copy?.completeness ?? null,
     conditionNotes: copy?.condition?.notes ?? "",
     notes: copy?.notes ?? "",
@@ -56,10 +56,6 @@ function savedPhotos(copy?: OwnedCopyRead): DraftPhoto[] {
 export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) {
   const [active, setActive] = useState<typeof sections[number]["title"]>("General");
   const form = useRef<HTMLFormElement>(null);
-  const entitlementId = useId();
-  const expiryId = useId();
-  const digitalAccess = useRef<HTMLDetailsElement>(null);
-  const expiryInput = useRef<HTMLInputElement>(null);
   const itemId = item.id;
   const [initial, setInitial] = useState(() => startDraft(item, copy));
   const [draft, setDraft] = useState(initial);
@@ -83,7 +79,7 @@ export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) 
       && values.firmwareChoice === initial.firmwareChoice
       && values.firmware === initial.firmware
       && values.serial === initial.serial
-      && values.entitlement === initial.entitlement && values.expiry === initial.expiry
+      && !digitalCopyChanged(values.digital, initial.digital)
       && values.conditionNotes === initial.conditionNotes && values.notes === initial.notes
       ? "ready" : "dirty";
   }
@@ -92,6 +88,15 @@ export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) 
     const next = { ...draft, [field]: value };
     setDraft(next);
     onEditState(draftState({ values: next }));
+  }
+
+  function changeDigital<Key extends keyof DigitalCopyDraft>(key: Key, value: DigitalCopyDraft[Key]) {
+    change("digital", { ...draft.digital, [key]: value });
+  }
+
+  function changeTests(testDrafts: DraftTestEvent[]) {
+    setTests(testDrafts);
+    onEditState(draftState({ testDrafts }));
   }
 
   function updateInventory(rows: DraftLine[], clearedId?: string) {
@@ -123,17 +128,33 @@ export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) 
     return () => controller.abort();
   }, [attempt]);
 
-  function showExpiryError() {
+  function showDigitalError(group: HTMLDetailsElement | null, message: string) {
     setActive("General");
-    if (digitalAccess.current) digitalAccess.current.open = true;
-    setSaveError("Enter a valid access expiry date or clear the field.");
+    if (group) group.open = true;
+    setSaveError(message);
+  }
+
+  function showDateError(input: HTMLInputElement) {
+    showDigitalError(input.closest("details"), `${input.dataset.digitalLabel} needs a valid date or a blank field.`);
   }
 
   async function save(action: "apply" | "close") {
     if (busy || !grades) return;
-    if (expiryInput.current && !expiryInput.current.validity.valid) {
-      showExpiryError();
+    const invalidDate = form.current?.querySelector<HTMLInputElement>("input[data-digital-label]:invalid");
+    if (invalidDate) {
+      showDateError(invalidDate);
       return;
+    }
+    const digital = buildDigitalCopy({ draft: draft.digital, initial: initial.digital });
+    if (digital.digital_evidence?.file_report) {
+      const scheme = draft.digital.digest_scheme;
+      const digest = draft.digital.digest.trim();
+      const error = !!scheme.trim() !== !!digest ? "Enter both the digest algorithm and file digest, or clear both."
+        : scheme.trim() && !/^[a-zA-Z0-9][a-zA-Z0-9_.+-]*$/.test(scheme) ? "Enter a digest algorithm such as SHA-256." : "";
+      if (error) {
+        showDigitalError(form.current?.querySelector<HTMLDetailsElement>("[data-digital-evidence]") ?? null, error);
+        return;
+      }
     }
     if (action === "close" && applied && unchanged) {
       onCancel();
@@ -163,9 +184,8 @@ export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) 
     onEditState("busy");
     setSaveError("");
     const { grade, completeness, conditionNotes, notes } = draft;
-    const entitlementChanged = draft.entitlement !== initial.entitlement;
-    const expiryChanged = draft.expiry !== initial.expiry;
     const data = {
+      ...digital,
       ...(inventory && { inventory }),
       ...(appendedEvents && { service_events: appendedEvents }),
       ...(appendedTests && { test_events: appendedTests }),
@@ -175,10 +195,6 @@ export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) 
       }),
       ...(draft.firmware !== initial.firmware && { installed_firmware: draft.firmware.trim() || null }),
       ...(draft.serial !== initial.serial && { unit_serial: draft.serial || null }),
-      ...((entitlementChanged || expiryChanged) && { digital_entitlement: {
-        ...(entitlementChanged && { license: draft.entitlement.trim() ? draft.entitlement : null }),
-        ...(expiryChanged && { expiry: draft.expiry || null }),
-      } }),
       condition_type_id: grade ? Number(grade) : null, condition_notes: conditionNotes || null, notes: notes || null,
     };
     try {
@@ -238,7 +254,6 @@ export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) 
 
   const title = copy ? `Edit copy #${copy.id}` : "Add copy";
   const unchanged = draftState() === "ready";
-  const accessFactCount = Number(!!draft.entitlement.trim()) + Number(!!draft.expiry);
   return <form ref={form} onSubmit={(event) => {
     event.preventDefault();
     void save("close");
@@ -295,25 +310,12 @@ export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) 
             <TextArea rows={2} value={draft.notes} onChange={(event) => change("notes", event.target.value)} />
           </label>
         </Fieldset>
-        {item.item_type.name === ITEM_TYPE.game && <details ref={digitalAccess} className={styles.digitalAccess}>
-          <summary>Digital access{accessFactCount > 0 && ` (${accessFactCount})`}</summary>
-          <fieldset className={styles.group} disabled={busy} aria-label="Digital access">
-            <div>
-              <CatalogLabel label="Acquired entitlement" htmlFor={entitlementId} />
-              <Input id={entitlementId} type="text" autoComplete="off" spellCheck={false} maxLength={256}
-                value={draft.entitlement} onChange={(event) => change("entitlement", event.target.value)} />
-            </div>
-            <div>
-              <CatalogLabel label="Access expiry" htmlFor={expiryId} />
-              <Input ref={expiryInput} id={expiryId} type="date" min="0001-01-01" max="9999-12-31" value={draft.expiry}
-                onInvalid={(event) => {
-                  event.preventDefault();
-                  showExpiryError();
-                }}
-                onChange={(event) => change("expiry", event.target.value)} />
-            </div>
-          </fieldset>
-        </details>}
+        {item.item_type.name === ITEM_TYPE.game && <CopyDigitalEditor draft={draft.digital} disabled={busy}
+          testLimitReached={tests.length >= MAX_TEST_EVENTS_PER_SAVE} onChange={changeDigital} onInvalidDate={showDateError}
+          onOfflineTest={() => {
+            setActive("Service");
+            changeTests([...tests, { ...newTestEvent(), function: "Offline play" }]);
+          }} />}
       </PropertyPanel>
       <PropertyPanel prefix="copy" title="Inventory" active={active} className={styles.panel}>
         <CopyInventory rows={draft.rows}
@@ -331,10 +333,7 @@ export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) 
             setServiceEvents(events);
             onEditState(draftState({ events }));
           }}
-          onTestsChange={(testDrafts) => {
-            setTests(testDrafts);
-            onEditState(draftState({ testDrafts }));
-          }} />
+          onTestsChange={changeTests} />
       </PropertyPanel>
       <PropertyPanel prefix="copy" title="Photos" active={active} className={styles.panel}>
         <CopyPhotos photos={photos} disabled={busy} onChange={changePhotos} />

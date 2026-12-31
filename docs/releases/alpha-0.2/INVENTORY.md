@@ -302,3 +302,15 @@ Verified on 2026-12-31 on `hoarder-alpha-0.2` with changes based on `21abd8e`. S
 - In headless Chrome at 1200 px, opened the group by keyboard, read the entitlement hint, entered both facts, collapsed it and opened contextual Help. Simulated a lost response after the server saved the copy. The retry reused the original request and returned the same copy. At 390 px in Modern Dark, verified the input bounds, recovery from an invalid expiry, Cancel, clearing just the expiry with Apply, and saving it again.
 - Reopened the results in Copy Editor, Explorer and Layout preview after a backend and browser restart against the same disposable data root.
 - From `frontend/`, all 216 tests passed. Lint, build, API type generation and the generated-type check passed. Vite reported its chunk size warning.
+
+## Digital copy evidence
+
+2026-12-31 on `hoarder-alpha-0.2` at `6d14c40` with local changes. [Digital access and evidence](../../specs/CATALOG_DATABASE.md#digital-game-copy-evidence) cover redemption, access start, date obtained, installed build, applied update and a manually recorded local report or file digest. Offline checks use the copy’s dated test history.
+
+- At 1200 px in headless Chrome, opened the groups by keyboard, read a field hint, used contextual Help and saved a failed and passing offline check on successive dates. Simulated a lost response after Apply and verified the retry sent identical data with one saved test event. The expected inventory row kept its ID. Copy Editor, Explorer and Layout preview showed the copy’s build `0009/PC` and kept the advertised build `0007` in Info.
+- At 390 px in Modern Dark, verified the evidence controls fit. A missing digest value reopened its collapsed group, Cancel preserved the saved fields, and print styling hid access, acquisition and file report details while the installed build stayed visible.
+- Switched the disposable item from Digital to Cartridge and back. The copy’s facts and both offline checks remained available. Cleared the evidence, restored a full ZIP and reopened the saved values in all three views after a backend and browser restart.
+- Opened and exported a copy of the same disposable collection with the previous build at `6d14c40`. It read the original license, expiry and offline checks. Restoring its export with the current build preserved the extended access and installation evidence.
+- The [API regressions](../../../backend/tests/test_entitlements.py) cover schema upgrade, earlier access records, JSON and multipart receipts, independent clears, rejected partial digests, atomic writes and full restore. The focused suite passed four tests.
+- From `backend/`, `../.venv/bin/python -m unittest discover -s tests` ran 169 tests with one Windows-only skip and no failures.
+- From `frontend/`, all 216 tests passed. Lint, build, generated API types and the drift check passed. Vite reported its chunk size warning.

@@ -6,7 +6,7 @@ import { describePart, inventoryRows, stateLabels } from "./inventory";
 import { FirmwareEvidence } from "./FirmwareEvidence";
 import { CopyServiceHistory } from "./CopyServiceHistory";
 import { CopyTestHistory } from "./CopyTestHistory";
-import { CopyEntitlementFacts } from "./CopyEntitlementFacts";
+import { CopyDigitalFacts } from "./CopyDigitalFacts";
 import { describeCompleteness } from "./completeness";
 import styles from "./OwnedCopies.module.css";
 
@@ -28,8 +28,8 @@ export function OwnedCopies({ item, actions }: Props) {
       {copy.installed_firmware && <p><strong>Installed firmware</strong><br />{copy.installed_firmware}</p>}
       <FirmwareEvidence copy={copy} />
       {copy.completeness && <p><strong>Completeness</strong> · {describeCompleteness(copy.completeness)}</p>}
-      {copy.digital_entitlement && <dl className={styles.entitlement}>
-        <CopyEntitlementFacts entitlement={copy.digital_entitlement} />
+      {(copy.digital_entitlement || copy.digital_evidence) && <dl className={styles.digitalFacts}>
+        <CopyDigitalFacts copy={copy} />
       </dl>}
       {copy.condition?.notes && <p><strong>Condition notes</strong><br />{copy.condition.notes}</p>}
       {copy.notes && <p><strong>Copy notes</strong><br />{copy.notes}</p>}

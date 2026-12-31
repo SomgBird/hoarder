@@ -1,6 +1,6 @@
 import { Controls3000, FileText, Wangimg130 } from "@react95/icons";
 import { FirmwareEvidence } from "@components/OwnedCopies/FirmwareEvidence";
-import { CopyEntitlementFacts } from "@components/OwnedCopies/CopyEntitlementFacts";
+import { CopyDigitalFacts } from "@components/OwnedCopies/CopyDigitalFacts";
 import { CopyPhotoList, CartridgeDetails, InventoryPhotoList } from "@components/OwnedCopies/OwnedCopies";
 import { describeCompleteness } from "@components/OwnedCopies/completeness";
 import { inventoryRows, stateLabels } from "@components/OwnedCopies/inventory";
@@ -27,7 +27,7 @@ export function CopyDetails({ item, copy, onOpenPhoto }: Props) {
         <div><dt>Condition</dt><dd>{copy.condition?.condition_type?.name ?? "Ungraded"}</dd></div>
         <div><dt>Completeness</dt><dd>{describeCompleteness(copy.completeness)}</dd></div>
         {copy.installed_firmware && <div><dt>Installed firmware</dt><dd>{copy.installed_firmware}</dd></div>}
-        <CopyEntitlementFacts entitlement={copy.digital_entitlement} />
+        <CopyDigitalFacts copy={copy} />
         {copy.condition?.notes && <div><dt>Condition notes</dt><dd>{copy.condition.notes}</dd></div>}
         {copy.notes && <div><dt>Copy notes</dt><dd>{copy.notes}</dd></div>}
       </dl>

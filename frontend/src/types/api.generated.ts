@@ -1078,6 +1078,7 @@ export interface components {
             /** Descriptions */
             descriptions?: (string | null)[];
             digital_entitlement?: components["schemas"]["DigitalEntitlement"] | null;
+            digital_evidence?: components["schemas"]["DigitalCopyEvidence"] | null;
             firmware_resolution?: components["schemas"]["FirmwareResolution"] | null;
             /** Installed Firmware */
             installed_firmware?: string | null;
@@ -1237,12 +1238,43 @@ export interface components {
             /** Symptom */
             symptom?: string | null;
         };
+        /** DigitalCopyAcquisition */
+        DigitalCopyAcquisition: {
+            /** Date */
+            date?: string | null;
+        };
+        /** DigitalCopyBuild */
+        DigitalCopyBuild: {
+            /** Installed Version */
+            installed_version?: string | null;
+            /** Update Version */
+            update_version?: string | null;
+        };
+        /** DigitalCopyEvidence */
+        DigitalCopyEvidence: {
+            acquisition?: components["schemas"]["DigitalCopyAcquisition"] | null;
+            file_report?: components["schemas"]["DigitalCopyFileReport"] | null;
+            game_build?: components["schemas"]["DigitalCopyBuild"] | null;
+        };
+        /** DigitalCopyFileReport */
+        DigitalCopyFileReport: {
+            /** Checks */
+            checks?: string | null;
+            /** Digest */
+            digest?: string | null;
+            /** Digest Scheme */
+            digest_scheme?: string | null;
+        };
         /** DigitalEntitlement */
         DigitalEntitlement: {
+            /** Access Start */
+            access_start?: string | null;
             /** Expiry */
             expiry?: string | null;
             /** License */
             license?: string | null;
+            /** Redemption */
+            redemption?: ("redeemed" | "unredeemed" | "not_applicable") | null;
         };
         /** DigitalRelease */
         DigitalRelease: {
@@ -2262,6 +2294,7 @@ export interface components {
             /** Condition Type Id */
             condition_type_id?: number | null;
             digital_entitlement?: components["schemas"]["DigitalEntitlement"] | null;
+            digital_evidence?: components["schemas"]["DigitalCopyEvidence"] | null;
             firmware_resolution?: components["schemas"]["FirmwareResolution"] | null;
             /** Installed Firmware */
             installed_firmware?: string | null;
@@ -2287,6 +2320,7 @@ export interface components {
             completeness: ("complete" | "incomplete") | null;
             condition: components["schemas"]["ConditionRead"] | null;
             digital_entitlement: components["schemas"]["DigitalEntitlement"] | null;
+            digital_evidence: components["schemas"]["DigitalCopyEvidence"] | null;
             /** Firmware Conflicts */
             firmware_conflicts: components["schemas"]["FirmwareObservation"][];
             /** Firmware Evidence */
@@ -2317,6 +2351,7 @@ export interface components {
             /** Condition Type Id */
             condition_type_id?: number | null;
             digital_entitlement?: components["schemas"]["DigitalEntitlement"] | null;
+            digital_evidence?: components["schemas"]["DigitalCopyEvidence"] | null;
             firmware_resolution?: components["schemas"]["FirmwareResolution"] | null;
             /** Installed Firmware */
             installed_firmware?: string | null;

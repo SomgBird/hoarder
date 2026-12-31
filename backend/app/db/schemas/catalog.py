@@ -77,9 +77,55 @@ class DigitalRelease(DigitalReleaseDetails):
 DIGITAL_ENTITLEMENT_SOURCE = "copy_editor_digital_entitlement"
 
 
-class DigitalEntitlement(DetailFields):
+class DigitalEntitlementFacts(DetailFields):
     license: PrintedMarking | None = None
     expiry: CalendarDate | None = None
+
+
+class DigitalAccessTerms(DetailFields):
+    access_start: CalendarDate | None = None
+    redemption: Literal["redeemed", "unredeemed", "not_applicable"] | None = None
+
+
+class DigitalEntitlement(DigitalAccessTerms, DigitalEntitlementFacts):
+    pass
+
+
+DIGITAL_COPY_EVIDENCE_SOURCE = "copy_editor_digital_evidence"
+
+
+class DigitalCopyAcquisition(DetailFields):
+    date: CalendarDate | None = None
+
+
+class DigitalCopyBuild(DetailFields):
+    installed_version: PrintedMarking | None = None
+    update_version: PrintedMarking | None = None
+
+
+class DigitalCopyFileReport(DetailFields):
+    checks: Text | None = None
+    digest_scheme: Annotated[str, StringConstraints(max_length=64, pattern=r"^[a-zA-Z0-9][a-zA-Z0-9_.+-]*$")] | None = None
+    digest: PrintedMarking | None = None
+
+    def has_complete_digest(self) -> bool:
+        return (self.digest_scheme is None) == (self.digest is None)
+
+
+class DigitalCopyEvidence(DetailFields):
+    acquisition: DigitalCopyAcquisition | None = None
+    game_build: DigitalCopyBuild | None = None
+    file_report: DigitalCopyFileReport | None = None
+
+
+DIGITAL_COPY_EVIDENCE_PROFILES = {
+    "acquisition": DigitalCopyAcquisition, "game_build": DigitalCopyBuild, "file_report": DigitalCopyFileReport,
+}
+DIGITAL_COPY_PROFILES = {
+    (DIGITAL_ENTITLEMENT_SOURCE, "entitlement"): DigitalEntitlementFacts,
+    (DIGITAL_COPY_EVIDENCE_SOURCE, "entitlement"): DigitalAccessTerms,
+    **{(DIGITAL_COPY_EVIDENCE_SOURCE, kind): profile for kind, profile in DIGITAL_COPY_EVIDENCE_PROFILES.items()},
+}
 
 
 class LegacyServiceEventFacts(DetailFields):

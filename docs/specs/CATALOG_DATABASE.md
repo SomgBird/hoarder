@@ -136,19 +136,27 @@ Use **Download size** for the size stated by the store or publisher. Include the
 
 Use **Access model** for the public offer, such as “One-time purchase or included with a subscription”. Use **Delivery method** for how the title is supplied and **Package format** for the file or installer type. **Published package size (bytes)** stores an exact count when the distributor supplies one. A count of zero is distinct from unknown. The collector’s acquired license, expiry and redemption belong with copy evidence.
 
-#### Digital game copy access
-
-In Copy Editor, expand **Digital access** on General to record the acquired entitlement and exact expiry date for a game copy. The group starts collapsed, displays a count of filled fields and retains drafts when collapsed. It is available with any game format so custom and mixed-format editions can record access that applies to the whole copy. Record bundled offers on their own inventory lines when that workflow is available. Keep passwords, credentials and activation codes out of the catalog.
-
-The copy API accepts `digital_entitlement` with `license` (up to 256 characters on one line) and `expiry` (a calendar date in `YYYY-MM-DD`). Either can be supplied independently. An omitted field preserves the saved value, null clears that field and a null object clears both. No expiry recorded is unknown. Copy details, Explorer and Layout preview show saved values, including dates in the past.
-
-Use one accepted, whole-copy `entitlement` record tagged with the Copy Editor’s manual source. This uses the existing revision 1 vocabulary and schema 5. Backup validation checks the source’s owner, uniqueness and field values. Earlier collections without this record reopen with both facts unknown.
-
 Use **Required runtime**, **System requirements**, **Network requirements** and **Offline support** to preserve the publisher’s conditions, including qualifications such as “Single-player after activation”. Verified offline behavior belongs with the particular copy or installation.
 
 The item API accepts optional `digital_release`. The text fields `provider`, `product_id`, `package_id`, `version`, `build`, `os`, `architecture`, `download_size`, `access_model`, `delivery`, `container`, `runtime`, `requirements`, `network` and `offline` accept single-line strings up to 256 characters. Leading zeros, punctuation and case are preserved. The optional `release_type` accepts `base_game`, `dlc` or `bundle`. Optional `file_bytes` accepts a whole number from 0 through 9,007,199,254,740,991 so the browser can represent the exact count. Omit a field to preserve its value, send null for a field to clear it or send `digital_release: null` to clear the whole record.
 
 Edition details use the existing schema 5 `digital` detail profile. Earlier records reopen with previously absent facts unknown. The public IDs use edition-scoped `catalog_identifier` rows with schemes `store_product` and `store_package`. Staged backup validation checks the Page Editor's manual records for valid owners, values and duplicate fields. Identical public IDs on different items are allowed.
+
+#### Digital game copy access
+
+In Copy Editor, expand **Digital access** on General to record a game copy’s acquired entitlement, redemption status, access start and expiry. The group starts collapsed, counts filled fields and retains drafts when collapsed. The group is available with any game format so custom and mixed-format editions can record facts that apply to the whole copy. Record bundled offers on their own inventory lines when that workflow is available. Keep passwords, credentials and activation codes out of the catalog.
+
+The copy API accepts `digital_entitlement` with `license` (up to 256 characters on one line), `access_start` and `expiry` (calendar dates in `YYYY-MM-DD`) and `redemption` (`redeemed`, `unredeemed` or `not_applicable`). Omit a field to preserve its value, send null to clear it or send a null object to clear all access facts. With no recorded expiry, the expiry is unknown. Copy details, Explorer and Layout preview show saved values, including dates in the past.
+
+#### Digital game copy evidence
+
+Expand **Digital evidence** on General to record the date obtained, installed build, applied update and a local report or file digest. Record the wording observed on the copy, including leading zeros in a build. For a file digest, enter both the algorithm and the value already reported by your file tool. Use the local report to name the file and describe the finding. Hoarder stores this evidence as catalog text. Keep private paths out of notes. Access facts, the date obtained and the local report and digest stay out of printed Copies views.
+
+Choose **Record offline test…** to open a dated test draft on the Service tab. Save the result and describe the tested mode and conditions in Notes. Failed and passing checks stay in the copy’s test history. The release’s advertised offline support stays in Info alongside the advertised build.
+
+The copy API accepts `digital_evidence.acquisition.date`, `digital_evidence.game_build.installed_version` and `update_version`, and `digital_evidence.file_report.checks`, `digest_scheme` and `digest`. Omit a group or field to preserve it. Send null to clear a field, group or the whole evidence object. A digest needs both values or neither. Offline checks use the existing `test_events` with their own stable event IDs.
+
+Schema 5 stores these facts in the existing whole-copy `entitlement`, `acquisition`, `game_build` and `file_report` profiles. The editor’s manual sources distinguish its current records from other observations. The original license and expiry record keeps its existing shape so earlier schema 5 builds can still read it. Backup validation checks the owner, uniqueness and typed values. Earlier copies reopen with any unrecorded facts unknown.
 
 ### Inventory row photos
 
