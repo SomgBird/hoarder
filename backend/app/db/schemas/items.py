@@ -8,6 +8,7 @@ from pydantic.json_schema import SkipJsonSchema
 from app.db.base import ItemBase
 
 from .base import _Read, _Strict
+from .catalog import DigitalRelease
 from .details import ItemDetailsCreate, ItemDetailsRead, ItemDetailsUpdate
 from .platforms import PlatformSupportRead, PlatformSupportWrite
 from .editions import ComponentRead, ComponentWrite, EditionRead, EditionWrite
@@ -31,6 +32,7 @@ from .item_layouts import ItemLayoutRead, ItemLayoutWrite
 class ItemRead(ItemBase, _Read):
     id: int
     edition: EditionRead | None = None
+    digital_release: DigitalRelease | None = None
     platform_support: list[PlatformSupportRead] = []
     components: list[ComponentRead] = []
     page_layout: ItemLayoutRead | None = None
@@ -68,6 +70,7 @@ class ItemRead(ItemBase, _Read):
 
 class ItemCreate(ItemBase, _Strict):
     edition: EditionWrite | None = None
+    digital_release: DigitalRelease | None = None
     platform_support: list[PlatformSupportWrite] = []
     components: list[ComponentWrite] = []
     page_layout: ItemLayoutWrite | None = None
@@ -90,6 +93,7 @@ class ItemUpdate(_Strict):
     `details` is partial too, and its type_name must match the item's current type."""
 
     edition: EditionWrite | None = None
+    digital_release: DigitalRelease | None = None
     platform_support: list[PlatformSupportWrite] | SkipJsonSchema[None] = None
     components: list[ComponentWrite] | SkipJsonSchema[None] = None
     page_layout: ItemLayoutWrite | None = PField(default=None, description="Omit to keep the layout; null restores the default page.")

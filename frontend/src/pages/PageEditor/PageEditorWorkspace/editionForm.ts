@@ -2,6 +2,7 @@ import type { ItemCreate, ItemRead, ItemUpdate } from "@types";
 
 type Edition = NonNullable<ItemCreate["edition"]>;
 type Part = NonNullable<ItemCreate["components"]>[number];
+type DigitalRelease = NonNullable<ItemCreate["digital_release"]>;
 
 export const editionFields = [
   ["edition_label", "Edition name"], ["series", "Series"], ["volume_label", "Volume"],
@@ -11,16 +12,23 @@ export const editionFields = [
 
 export const releasePrecision = ["year", "month", "day", "label"] as const;
 
+export const digitalReleaseFields = [
+  ["provider", "Storefront"], ["product_id", "Public product ID"], ["package_id", "Public package ID"],
+] as const satisfies readonly [keyof DigitalRelease, string][];
+
 export const expectedDiscFields = [
   ["family", "Disc family"],
   ["region", "Disc region"],
+  ["catalog_id", "Disc catalog ID"],
   ["original_version", "Intended build"],
+  ["required_accessories", "Required accessories"],
 ] as const;
 
 export type PartDraft = Omit<Part, "quantity" | "source_id"> & { quantity: string; printedCodes?: string[] };
 export interface EditionDraft {
   fields: Omit<Edition, "source_id">;
   parts: PartDraft[];
+  digitalRelease: DigitalRelease;
 }
 
 export function editionDraft(source?: ItemRead): EditionDraft {
@@ -32,7 +40,10 @@ export function editionDraft(source?: ItemRead): EditionDraft {
     quantity: String(part.quantity ?? ""), printed_code: part.printed_codes?.[0], printedCodes: part.printed_codes,
     expected_disc: part.expected_disc ?? undefined,
   }));
-  return { fields, parts };
+  const digitalRelease: DigitalRelease = {};
+  for (const [key] of digitalReleaseFields) digitalRelease[key] = source?.digital_release?.[key] ?? "";
+  digitalRelease.release_type = source?.digital_release?.release_type ?? null;
+  return { fields, parts, digitalRelease };
 }
 
 export class EditionError extends Error {}
@@ -68,7 +79,9 @@ function writePart({ part, index, initial }: { part: PartDraft; index: number; i
   return result;
 }
 
-export function editionChanges(draft: EditionDraft, initial = editionDraft()): Pick<ItemUpdate, "edition" | "components"> {
+type SharedEditionChanges = Pick<ItemUpdate, "edition" | "components" | "digital_release">;
+
+export function editionChanges(draft: EditionDraft, initial = editionDraft()): SharedEditionChanges {
   const edition: Edition = {};
   for (const [key] of editionFields) {
     const value = draft.fields[key];
@@ -77,8 +90,19 @@ export function editionChanges(draft: EditionDraft, initial = editionDraft()): P
   if (draft.fields.release_precision !== initial.fields.release_precision) {
     edition.release_precision = draft.fields.release_precision;
   }
-  const changes: Pick<ItemUpdate, "edition" | "components"> = {};
+  const changes: SharedEditionChanges = {};
   if (Object.keys(edition).length) changes.edition = edition;
+  for (const [key] of digitalReleaseFields) {
+    const value = draft.digitalRelease[key];
+    if (value !== initial.digitalRelease[key]) {
+      changes.digital_release ??= {};
+      changes.digital_release[key] = value?.trim() ? value : null;
+    }
+  }
+  if (draft.digitalRelease.release_type !== initial.digitalRelease.release_type) {
+    changes.digital_release ??= {};
+    changes.digital_release.release_type = draft.digitalRelease.release_type ?? null;
+  }
   if (JSON.stringify(draft.parts) !== JSON.stringify(initial.parts)) {
     const previous = new Map(initial.parts.map((part) => [part.id, part]));
     changes.components = draft.parts.map((part, index) => writePart({ part, index, initial: previous.get(part.id) }));

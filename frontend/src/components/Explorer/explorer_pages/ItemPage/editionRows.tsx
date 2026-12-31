@@ -1,8 +1,11 @@
 import type { ItemRead } from "@types";
+import { digitalReleaseTypeLabel, digitalReleaseTypes } from "@config/digitalRelease";
 import type { Row } from "./rows";
 import styles from "./ItemView.module.css";
 
-export function editionRows({ edition, components }: Pick<ItemRead, "edition" | "components">): Row[] {
+type SharedEdition = Pick<ItemRead, "edition" | "components" | "digital_release">;
+
+export function editionRows({ edition, components, digital_release: digitalRelease }: SharedEdition): Row[] {
   const rows: Row[] = [];
   if (edition) {
     rows.push(
@@ -16,6 +19,18 @@ export function editionRows({ edition, components }: Pick<ItemRead, "edition" | 
       { label: "Date detail", value: edition.release_precision === "label" ? "Other wording" : edition.release_precision },
     );
   }
+  if (digitalRelease) {
+    const releaseType = digitalReleaseTypes.find(([type]) => type === digitalRelease.release_type);
+    if (releaseType) rows.push({ label: digitalReleaseTypeLabel, value: releaseType[1] });
+    const fields = [
+      ["Storefront", digitalRelease.provider],
+      ["Public product ID", digitalRelease.product_id],
+      ["Public package ID", digitalRelease.package_id],
+    ] as const;
+    for (const [label, value] of fields) {
+      if (value) rows.push({ label, value: <span className={styles.printedCode}>{value}</span> });
+    }
+  }
   if (components?.length) {
     rows.push({
       label: "Expected contents",
@@ -26,11 +41,17 @@ export function editionRows({ edition, components }: Pick<ItemRead, "edition" | 
           <div>{[part.kind, part.medium, part.role].filter(Boolean).join(" · ")}</div>
           {part.expected_disc?.family && <div>Disc family <span className={styles.printedCode}>{part.expected_disc.family}</span></div>}
           {part.expected_disc?.region && <div>Disc region <span className={styles.printedCode}>{part.expected_disc.region}</span></div>}
+          {part.expected_disc?.catalog_id && <div>
+            Disc catalog ID <span className={styles.printedCode}>{part.expected_disc.catalog_id}</span>
+          </div>}
           {part.expected_disc?.original_version && <div>
             Intended build <span className={styles.printedCode}>{part.expected_disc.original_version}</span>
           </div>}
           {typeof part.expected_disc?.extra_download === "boolean" && <div>
             Download {part.expected_disc.extra_download ? "required" : "not required"}
+          </div>}
+          {part.expected_disc?.required_accessories && <div>
+            Required accessories <span className={styles.printedCode}>{part.expected_disc.required_accessories}</span>
           </div>}
           {part.printed_codes?.map((code) => <div key={code}>
             Printed code <span className={styles.printedCode}>{code}</span>

@@ -1,6 +1,8 @@
 import "./helpers/register-source-loader.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { JSDOM } from "jsdom";
+import { act, createElement, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { existingItem } from "./fixtures/item.mjs";
 
@@ -68,6 +70,28 @@ test("editing a shared label leaves contents omitted and rejects invalid counts 
   assert.throws(() => buildItemUpdate(draft, initial), /Part 2 needs a name and type/);
 });
 
+test("digital release fields preserve public ID spelling on create and send only changed fields on edit", () => {
+  const listing = { provider: "Harbor Store", product_id: "00017-a", package_id: "org.harbor.Game_02" };
+  const initial = itemToFormState({ ...game, digital_release: listing });
+  assert.deepEqual(buildItemCreate(initial).digital_release, listing);
+  assert.deepEqual(buildItemUpdate(initial, initial), {});
+  const draft = structuredClone(initial);
+  draft.edition.digitalRelease.product_id = "  ";
+  draft.edition.digitalRelease.package_id = " 00020/Windows ";
+  assert.deepEqual(buildItemUpdate(draft, initial), {
+    digital_release: { product_id: null, package_id: " 00020/Windows " },
+  });
+});
+
+test("digital release type is optional and clearing it leaves the storefront and IDs out of the patch", () => {
+  const listing = { provider: "Harbor Store", product_id: "00017-a" };
+  const unknown = itemToFormState({ ...game, digital_release: listing });
+  assert.deepEqual(buildItemCreate(unknown).digital_release, listing);
+  const classified = itemToFormState({ ...game, digital_release: { ...listing, release_type: "dlc" } });
+  assert.deepEqual(buildItemCreate(classified).digital_release, { ...listing, release_type: "dlc" });
+  assert.deepEqual(buildItemUpdate(unknown, classified), { digital_release: { release_type: null } });
+});
+
 test("Info shows ordered expected parts, an optional unknown count and no editing controls", () => {
   const rows = editionRows(game);
   assert.equal(rows.find((row) => row.label === "Printing").value, "002");
@@ -107,4 +131,74 @@ test("disc details follow ordered part IDs and a blank clears only the edited fi
   assert.match(html, /All.*Intended build.* 001-B .*Download not required.*Install disc.*DVD-ROM.*NTSC-U\/C.*Download required.*Manual/);
   assert.doesNotMatch(html, /Manual.*Download/);
   assert.equal((html.match(/Disc family/g) ?? []).length, 2);
+});
+
+test("disc catalog IDs and accessory requirements can be edited independently after reordering", async (context) => {
+  const install = { id: "install", label: "Install disc", kind: "Disc" };
+  const play = { id: "play", label: "Play disc", kind: "Disc" };
+  const parts = [
+    { ...install, printed_codes: ["LABEL-07"], expected_disc: {
+      catalog_id: "0001 / Ab", required_accessories: "USB adapter and memory card",
+    } },
+    { ...play, expected_disc: { catalog_id: "0002-B", required_accessories: "None" } },
+  ];
+  const initial = itemToFormState({ ...game, components: parts });
+  const dom = new JSDOM("<!doctype html><div id='app'></div>");
+  globalThis.window = dom.window;
+  globalThis.document = dom.window.document;
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  const { createRoot } = await import("react-dom/client");
+  const { EditionEditor } = await import("../src/pages/PageEditor/PageEditorWorkspace/EditionEditor.tsx");
+  const container = document.getElementById("app");
+  const root = createRoot(container);
+  context.after(() => {
+    act(() => root.unmount());
+    dom.window.close();
+    delete globalThis.window;
+    delete globalThis.document;
+    delete globalThis.IS_REACT_ACT_ENVIRONMENT;
+  });
+  let draft;
+  function Editor() {
+    const [edition, setEdition] = useState(initial.edition);
+    draft = { ...initial, edition };
+    return createElement(EditionEditor, { value: edition, onChange: setEdition, isGame: true });
+  }
+  await act(async () => root.render(createElement(Editor)));
+  const list = container.querySelector('select[aria-label="Expected parts"]');
+  await act(async () => list.dispatchEvent(new window.KeyboardEvent("keydown", {
+    key: "ArrowDown", altKey: true, bubbles: true,
+  })));
+  assert.deepEqual([...list.options].map((option) => option.value), ["play", "install"]);
+  const catalogId = container.querySelector('input[aria-label="Disc catalog ID"]');
+  const accessories = container.querySelector('input[aria-label="Required accessories"]');
+  assert.equal(catalogId.value, "0001 / Ab");
+  assert.equal(accessories.value, "USB adapter and memory card");
+  assert.equal(container.querySelector('input[aria-label="Printed code"]').value, "LABEL-07");
+  async function enterText(input, value) {
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(input, value);
+      input.dispatchEvent(new window.Event("input", { bubbles: true }));
+    });
+  }
+  await enterText(catalogId, " 0003 / Ab ");
+  assert.deepEqual(buildItemUpdate(draft, initial), {
+    components: [play, { ...install, expected_disc: { catalog_id: " 0003 / Ab " } }],
+  });
+  await enterText(catalogId, " ");
+  assert.deepEqual(buildItemUpdate(draft, initial).components[1].expected_disc, { catalog_id: null });
+  await enterText(catalogId, "0001 / Ab");
+  await enterText(accessories, " USB adapter only ");
+  assert.deepEqual(buildItemUpdate(draft, initial), {
+    components: [play, { ...install, expected_disc: { required_accessories: " USB adapter only " } }],
+  });
+  await enterText(accessories, " ");
+  assert.deepEqual(buildItemUpdate(draft, initial).components[1].expected_disc, { required_accessories: null });
+
+  const rows = editionRows({ ...game, components: [parts[1], parts[0], manual] });
+  const html = renderToStaticMarkup(rows.find((row) => row.label === "Expected contents").value);
+  assert.match(html, /Play disc.*Disc catalog ID.*0002-B.*Install disc.*Disc catalog ID.*0001 \/ Ab.*Printed code.*LABEL-07/);
+  assert.equal((html.match(/Disc catalog ID/g) ?? []).length, 2);
+  assert.match(html, /Play disc.*Required accessories <span[^>]*>None<\/span>.*Install disc.*Required accessories <span[^>]*>USB adapter and memory card<\/span>.*Manual/);
+  assert.equal((html.match(/Required accessories/g) ?? []).length, 2);
 });

@@ -9,7 +9,7 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 - **Collector action** — Describe one [GBA edition](docs/specs/ALPHA_0_2.md#worked-example--game-boy-advance), compare loose and boxed copies with expected contents and record a compatible handheld.
 - **After reopening** — Explorer shows the edition, expected contents, distinct inventories and compatible model at their original addresses. Each copy keeps its physical grade, completeness, service history and dated tests. The edition’s wanted searches and check times survive restart and restore.
 - **Existing support** — [Item and copy routes](backend/app/routers/items.py), [Tracker](frontend/src/pages/Tracker/Tracker.tsx), [staged upgrades](backend/app/backup/upgrade.py) and [versioned archive validation](backend/app/backup/database.py). Existing games have a primary platform and format.
-- **First missing piece** — Extend the optical-disc game form with a catalog ID per expected disc.
+- **First missing piece** — Record the advertised version and build of a digital game edition.
 - **Proposed scope** — Follow the [schema 3 model](docs/specs/CATALOG_DATABASE.md#relational-model) and [example records](docs/specs/CATALOG_DATABASE.md#example-records). Prove the GBA case before adding the [remaining media forms](docs/specs/ALPHA_0_2.md#format-implementation-checklist), Shopping List or printing.
 
 ## Implementation slices
@@ -42,6 +42,10 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 26. Verified [catalog upgrade and backup recovery](docs/releases/alpha-0.2/INVENTORY.md#catalog-upgrade-and-backup-verification) for historical producers, all backup scopes and the current GBA collection.
 27. Added [disc family and region](docs/releases/alpha-0.2/INVENTORY.md#expected-game-disc-details) per expected game disc. Verified the saved order and details in Explorer and Layout preview.
 28. Added [intended builds and download requirements](docs/releases/alpha-0.2/INVENTORY.md#expected-disc-builds-and-downloads) for expected game discs.
+29. Added [catalog IDs](docs/releases/alpha-0.2/INVENTORY.md#expected-disc-catalog-ids) for expected game discs in Page Editor and the shared read-only Info views.
+30. Added [required accessories](docs/releases/alpha-0.2/INVENTORY.md#expected-disc-accessories) per expected game disc.
+31. Added the [digital game storefront and public IDs](docs/releases/alpha-0.2/INVENTORY.md#digital-game-storefront-and-ids) to Page Editor and the read-only Info views.
+32. Added [digital game release type](docs/releases/alpha-0.2/INVENTORY.md#digital-game-release-type) to Page Editor and the read-only Info views.
 
 ## Acceptance checks
 
@@ -76,6 +80,10 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 - [x] For inventory, exercise Save, Cancel, retry, keyboard, Help and both 1200 px and 390 px layouts. Record applicable automated checks.
 - [x] Save different families and regions on two expected game discs, reorder them and reopen both read-only Info views. Preserve part IDs and copy inventory through retry, restart and full restore. Check keyboard, Help and Cancel at desktop and narrow widths.
 - [x] Reopen intended builds and preserve Required, Not required and Unknown independently through edits, retry, restart and full restore. Reopen earlier disc records with new facts unknown.
+- [x] Reorder expected discs with different catalog IDs. Edit or clear an ID independently of Printed code, and preserve the saved values through retry, restart and full restore.
+- [x] Record required accessories on one disc and “None” on another. Reorder, retry and reopen after restart and full restore. Clear an accessory requirement without affecting catalog IDs, download status or copy inventory.
+- [x] Save a digital game storefront and separate public product and package IDs. Edit or clear each field independently and reopen saved values after a format change, restart and full restore.
+- [x] Classify a digital game as Base game, DLC or Bundle. Clear its classification independently of the storefront and public IDs. Reopen older editions as Unknown and preserve classified editions through restart and full restore.
 
 ## Decisions and invariants
 
@@ -89,9 +97,9 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 
 | Field | Checkpoint |
 | --- | --- |
-| Date, branch, revision | 2026-12-31 on `hoarder-alpha-0.2`. The commit containing this handoff follows `d6d5a50` and includes the build and download fields. |
-| Outcome | Saved intended builds and download requirements on expected game discs. Explorer and Layout preview show confirmed download requirements. Earlier disc data reopens with the new fields unknown. |
-| Checks | See [expected disc builds and downloads](docs/releases/alpha-0.2/INVENTORY.md#expected-disc-builds-and-downloads). |
-| Decision | Store the new fields in the existing schema 5 game build profile. Use a three-option selector to distinguish Not required from Unknown. |
-| Open issues | Release-wide alternate-theme review remains open. Closing the restore tab can lose its pending token. See [navigation and manual create retry findings](docs/development/CODE_REVIEW.md#remaining-findings). |
-| Next action | Add a shared catalog ID to each expected [game disc](docs/specs/ALPHA_0_2.md#game-checklist). Verify that reordering preserves its value and that it can be edited independently of the part’s printed code. |
+| Date, branch, revision | 2026-12-31 on `hoarder-alpha-0.2` at `e2be627` with uncommitted disc catalog ID, accessory, storefront, public ID and release type changes. |
+| Outcome | Page Editor classifies a game edition as Base game, DLC or Bundle. Explorer and Layout preview show the saved classification. |
+| Checks | See [digital game release type](docs/releases/alpha-0.2/INVENTORY.md#digital-game-release-type). |
+| Decision | Store the classification in the schema 5 digital profile alongside the optional storefront. Unknown clears the classification. |
+| Open issues | Live browser walkthroughs for the recent disc and digital fields and the release-wide alternate-theme review remain open. Closing the restore tab can lose its pending token. See [navigation and manual create retry findings](docs/development/CODE_REVIEW.md#remaining-findings). |
+| Next action | Add the advertised version and build for digital game editions in the [game checklist](docs/specs/ALPHA_0_2.md#game-checklist). |

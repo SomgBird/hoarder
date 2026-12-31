@@ -135,8 +135,11 @@ For each format, check the edition line once the collector can save the details 
 - [ ] **Cartridge** — Card family, product and territory codes, printed revision, expected board, save technology, clock, sensors and link features.
 - [x] **Optical Disc** — Enter disc family and region for each expected disc and reopen them in order in Info. See [expected disc details](CATALOG_DATABASE.md#expected-disc-details).
 - [x] **Optical Disc** — Record the intended build and whether an additional download is required on each expected disc. Keep an explicit Not required distinct from Unknown.
-- [ ] **Optical Disc** — Add catalog ID and required accessories for the ordered discs.
-- [ ] **Digital game** — Store, product and package IDs, base game or DLC, version, build, OS, architecture, size and access model.
+- [x] **Optical Disc** — Record a shared catalog ID per expected disc independently of its printed code.
+- [x] **Optical Disc** — Record [required accessories](CATALOG_DATABASE.md#expected-disc-details) for each expected disc. Keep a confirmed “None” distinct from unknown.
+- [x] **Digital game** — Record the [storefront and public product and package IDs](CATALOG_DATABASE.md#digital-game-release).
+- [x] **Digital game** — Classify the edition as a base game, DLC or bundle. Preserve Unknown for unclassified editions.
+- [ ] **Digital game** — Record version, build, OS, architecture, size and access model.
 - [ ] **Copy evidence** — Reopen stamps, board and chip markings, battery service, disc pressing, installed builds, reader reports and test results.
 - [x] Verify the [GBA example](#worked-example--game-boy-advance) with a loose copy, boxed copy and compatible handheld after restart and full restore.
 - [ ] Verify all 90 named combinations, custom pairs and unset values. Preserve observations when the selection changes.

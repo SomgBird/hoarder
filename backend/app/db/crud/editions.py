@@ -13,6 +13,7 @@ from app.db.schemas.editions import ComponentRead, ComponentWrite
 from app.errors import ConflictError, InvalidReferenceError
 
 from .copies import remove_unused_sources
+from .digital_release import save_digital_release
 from .expected_discs import expected_disc_records, load_expected_discs, read_expected_disc, save_expected_disc
 from .inventory import count_conflict
 
@@ -42,6 +43,11 @@ def read_components(session: Session, item_id: int) -> list[ComponentRead]:
 
 
 def save_edition_contents(session: Session, item_id: int, data: ItemCreate | ItemUpdate, *, item_type: str) -> None:
+    if "digital_release" in data.model_fields_set:
+        if item_type != "game":
+            raise InvalidReferenceError("digital_release", item_type, "Digital release details are available for games.")
+        save_digital_release(session, item_id, data.digital_release)
+
     sources = {draft.source_id for draft in data.components or [] if draft.source_id is not None}
     if data.edition is not None and data.edition.source_id is not None:
         sources.add(data.edition.source_id)

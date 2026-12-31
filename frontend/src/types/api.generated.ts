@@ -1236,6 +1236,17 @@ export interface components {
             /** Symptom */
             symptom?: string | null;
         };
+        /** DigitalRelease */
+        DigitalRelease: {
+            /** Package Id */
+            package_id?: string | null;
+            /** Product Id */
+            product_id?: string | null;
+            /** Provider */
+            provider?: string | null;
+            /** Release Type */
+            release_type?: ("base_game" | "dlc" | "bundle") | null;
+        };
         /** Download */
         Download: {
             /** Filename */
@@ -1287,6 +1298,8 @@ export interface components {
         };
         /** ExpectedDisc */
         ExpectedDisc: {
+            /** Catalog Id */
+            catalog_id?: string | null;
             /** Extra Download */
             extra_download?: boolean | null;
             /** Family */
@@ -1295,6 +1308,8 @@ export interface components {
             original_version?: string | null;
             /** Region */
             region?: string | null;
+            /** Required Accessories */
+            required_accessories?: string | null;
         };
         /** FigurineDetailsCreate */
         FigurineDetailsCreate: {
@@ -1701,6 +1716,7 @@ export interface components {
             description?: string | null;
             /** Details */
             details: components["schemas"]["BookDetailsCreate"] | components["schemas"]["GameDetailsCreate"] | components["schemas"]["FilmDetailsCreate"] | components["schemas"]["BoardGameDetailsCreate"] | components["schemas"]["JournalIssueDetailsCreate"] | components["schemas"]["FigurineDetailsCreate"] | components["schemas"]["MiniatureDetailsCreate"] | components["schemas"]["LegoSetDetailsCreate"] | components["schemas"]["HardwareDetailsCreate"];
+            digital_release?: components["schemas"]["DigitalRelease"] | null;
             edition?: components["schemas"]["EditionWrite"] | null;
             /** Format Id */
             format_id?: number | null;
@@ -1848,6 +1864,7 @@ export interface components {
             description: string | null;
             /** Details */
             details: (components["schemas"]["BookDetailsRead"] | components["schemas"]["GameDetailsRead"] | components["schemas"]["FilmDetailsRead"] | components["schemas"]["BoardGameDetailsRead"] | components["schemas"]["JournalIssueDetailsRead"] | components["schemas"]["FigurineDetailsRead"] | components["schemas"]["MiniatureDetailsRead"] | components["schemas"]["LegoSetDetailsRead"] | components["schemas"]["HardwareDetailsRead"]) | null;
+            digital_release: components["schemas"]["DigitalRelease"] | null;
             /** Display Title */
             readonly display_title: string;
             edition: components["schemas"]["EditionRead"] | null;
@@ -1926,6 +1943,7 @@ export interface components {
             description?: string | null;
             /** Details */
             details?: (components["schemas"]["BookDetailsCreate"] | components["schemas"]["GameDetailsCreate"] | components["schemas"]["FilmDetailsCreate"] | components["schemas"]["BoardGameDetailsCreate"] | components["schemas"]["JournalIssueDetailsCreate"] | components["schemas"]["FigurineDetailsCreate"] | components["schemas"]["MiniatureDetailsCreate"] | components["schemas"]["LegoSetDetailsCreate"] | components["schemas"]["HardwareDetailsUpdate"]) | null;
+            digital_release?: components["schemas"]["DigitalRelease"] | null;
             edition?: components["schemas"]["EditionWrite"] | null;
             /** Format Id */
             format_id?: number | null;

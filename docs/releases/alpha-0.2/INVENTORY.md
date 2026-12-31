@@ -216,3 +216,35 @@ Verified that the running service owned the default database, exported and verif
 The [edition API regression](../../../backend/tests/test_editions.py) covers strict boolean validation, both known choices, clearing to unknown, retries, part removal, restart and full restore. Restored the earlier Lighthouse Lines demo archive into disposable storage and verified that family and region survived with the new fields unknown.
 
 The backend suite passed 158 tests with one Windows symlink skip. Frontend checks passed with 200 tests, lint, build, generated API types and the API type check. Vite reported its bundle size warning.
+
+## Expected disc catalog IDs
+
+2026-12-31 on `hoarder-alpha-0.2` at `e2be627` with local changes. The [edition API regression](../../../backend/tests/test_editions.py) saves distinct catalog IDs and a separate printed code, retries the save, reorders the discs on the original part IDs, clears the ID without clearing the printed code, and checks the saved state after restart and full restore. The [example collection regression](../../../backend/tests/test_example_collection.py) checks that disc profiles with no catalog ID reopen with it unknown.
+
+The [frontend component regression](../../../frontend/tests/edition.test.mjs) exercises the Edition tab’s Alt+Down reorder and catalog ID input in jsdom. It checks the selected disc, independent PATCH and shared Info output used by Explorer and Layout preview. The browser walkthrough is pending. A disposable local collection and Vite responded over HTTP, but headless Chrome timed out before loading Page Editor and the interactive browser host was unavailable. Browser layout, Help and Cancel remain unverified for this field.
+
+From `backend/`, `python -m unittest discover -s tests` passed 158 tests with one Windows symlink skip. From `frontend/`, `npm.cmd test` passed 201 tests. Lint, build, API type generation and the API type check passed. Vite reported its bundle size warning.
+
+## Expected disc accessories
+
+2026-12-31 on `hoarder-alpha-0.2` at `e2be627` with local changes. The [edition API regression](../../../backend/tests/test_editions.py) checks that a disc with an earlier build record initially has unknown accessories. It saves “USB adapter and memory card” on one disc and “None” on another, retries the save, reorders the original component IDs and reopens the records after restart and full restore. Clearing one requirement preserves both discs’ other fields and the copy’s inventory.
+
+The [routed Page Editor test](../../../frontend/tests/editor-controls.test.mjs) checks the contextual Help link, Cancel without writes, and a failed save followed by the same partial PATCH on retry. The [edition component test](../../../frontend/tests/edition.test.mjs) exercises keyboard reordering in jsdom and checks the shared Info output for both a named requirement and “None.” The interactive browser host was unavailable, so desktop and narrow layouts and the live Help walkthrough remain unchecked.
+
+From `backend/`, `python -m unittest discover -s tests` passed 158 tests with one Windows symlink skip. From `frontend/`, `npm.cmd test` passed 202 tests. Lint, build, API type generation and the API type check passed. Vite reported its bundle size warning. Local documentation links and `git diff --check` passed.
+
+## Digital game storefront and IDs
+
+2026-12-31 on `hoarder-alpha-0.2` at `e2be627` with local changes. The [edition API regression](../../../backend/tests/test_editions.py) checks that an existing item has no inferred digital details and that a new game can save its storefront and two distinct public IDs. It verifies a partial edit and retry, format removal, field and whole-record clears, non-game and invalid input rejection, stable copy inventory, and reopening the same item after restart and full restore. It also checks that staged catalog validation rejects duplicate Page Editor identifiers for one edition while separate editions can share the same public ID.
+
+The [form regression](../../../frontend/tests/edition.test.mjs) covers create payloads, preserving public ID spelling and issuing a partial edit. The [routed editor regression](../../../frontend/tests/editor-controls.test.mjs) checks the Help link, saved values in Layout preview and Explorer, Cancel without writes, a failed save and a retry. The interactive browser host was unavailable, so the live keyboard, Help and desktop and narrow layout walkthroughs remain open.
+
+From `backend/`, `python -m unittest discover -s tests` passed 159 tests with one Windows symlink skip. From `frontend/`, `npm.cmd test` passed 204 tests. Lint, build, API type generation and the API type check passed. Vite reported its bundle size warning. Local documentation links and `git diff --check` passed.
+
+## Digital game release type
+
+2026-12-31 on `hoarder-alpha-0.2` at `e2be627` with local changes. The [edition API regression](../../../backend/tests/test_editions.py) creates a base game with classification alone, reads an earlier storefront-only record as Unknown, changes it through DLC and Bundle, and retries without replacing its detail record. It checks invalid values at the API and during backup validation, independent storefront and classification clears, and saved values after restart and full restore.
+
+The [form regression](../../../frontend/tests/edition.test.mjs) checks omission on create and explicit clearing on edit. The [routed Page Editor regression](../../../frontend/tests/editor-controls.test.mjs) checks the four selector choices, saved labels in Layout preview and Explorer, Cancel without writes and a retry that sends only the classification. The interactive browser host was unavailable. The live keyboard, Help, desktop and narrow layout checks remain open.
+
+From `backend/`, `python -m unittest discover -s tests` passed 160 tests with one Windows symlink skip. From `frontend/`, `npm.cmd test` passed 206 tests. Lint, build, API type generation and the API type check passed. Vite reported its bundle size warning. Local documentation links and `git diff --check` passed.

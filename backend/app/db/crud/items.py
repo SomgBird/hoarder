@@ -74,7 +74,7 @@ def create_item(session: Session, data: ItemCreate) -> ItemRead:
         if data.platform_support:
             session.flush()
             replace_platform_support(session, item.id, type_name, data.platform_support)
-        if data.edition is not None or data.components:
+        if data.edition is not None or data.components or "digital_release" in data.model_fields_set:
             session.flush()
             save_edition_contents(session, item.id, data, item_type=type_name)
         session.commit()
@@ -87,7 +87,7 @@ def create_item(session: Session, data: ItemCreate) -> ItemRead:
 
 def update_item(session: Session, item_id: int, data: ItemUpdate) -> ItemRead:
     """Partial update. Omitted fields are untouched; a list replaces the whole collection."""
-    if {"page_layout", "edition", "components", "platform_support", "details"} & data.model_fields_set:
+    if {"page_layout", "edition", "components", "digital_release", "platform_support", "details"} & data.model_fields_set:
         session.execute(text("BEGIN IMMEDIATE"))
     item = _load_item(session, item_id)
     item_type = item.item_type
@@ -134,7 +134,7 @@ def update_item(session: Session, item_id: int, data: ItemUpdate) -> ItemRead:
             else:
                 for column, value in values.items():
                     setattr(detail, column, value)
-        if {"edition", "components"} & sent:
+        if {"edition", "components", "digital_release"} & sent:
             save_edition_contents(session, item_id, data, item_type=item_type.name)
         if data.platform_support is not None:
             replace_platform_support(session, item_id, item_type.name, data.platform_support)

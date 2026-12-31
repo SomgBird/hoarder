@@ -190,9 +190,17 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
         software header read from a particular cartridge. Layout preview shows the saved edition.</p>
       <p>For a game with optical discs, set each expected disc’s <strong>Part type</strong> to Disc.
         Enter its <strong>Disc family</strong> and <strong>Disc region</strong> as advertised, and leave either field
-        blank if unknown. Record the advertised <strong>Intended build</strong> and choose whether an additional
-        download is required. Choose <strong>Unknown</strong> when the requirement is unclear. Give install, play and
-        bonus discs separate rows so you can describe and reorder them individually.</p>
+        blank if unknown. Use <strong>Disc catalog ID</strong> for the publisher’s identifier and
+        <strong> Printed code</strong> for the marking on the part. Record the advertised <strong>Intended build</strong>.
+        Choose whether an additional download is required, or choose <strong>Unknown</strong>. List any accessories
+        needed to use the disc under <strong>Required accessories</strong>. Enter <strong>None</strong> if confirmed
+        or leave the field blank if unknown. Give install, play and bonus discs separate rows so you can describe
+        and reorder them individually.</p>
+      <p>For a digital game, open <strong>Digital release</strong> on Edition. Under <strong>Release type</strong>,
+        choose Base game, DLC, Bundle or Unknown. Enter the store or service
+        under <strong>Storefront</strong>, the public listing ID under <strong>Public product ID</strong>, and the
+        distribution package identifier under <strong>Public package ID</strong>. Use public identifiers only.
+        Leave unknown fields blank.</p>
       <p>For hardware and games, open <strong>Catalog</strong> to change platform compatibility.
         Use a separate relationship for each connection. Remove a row to clear that claim. The game’s primary platform stays on General.</p>
       <p>The item keeps its type and Explorer address. Save applies the fields you changed. When you edit a list such as alternative titles or credits, Save replaces that list with the rows shown in the editor.</p>

@@ -5,6 +5,8 @@ from tempfile import TemporaryDirectory
 import unittest
 from uuid import uuid4
 
+from app.backup.archive import InvalidBackup
+from app.backup.catalog import validate_catalog
 from catalog_fixtures import build_collection
 from test_articles import open_collection
 from test_backups import apply, export, item, upload
@@ -56,6 +58,7 @@ class EditionTests(unittest.TestCase):
         with open_collection(self.db) as client:
             before = client.get("/items/1").json()
             self.assertIsNone(before["edition"])
+            self.assertIsNone(before["digital_release"])
             self.assertEqual(before["components"], [])
             wanted = client.get("/wanted/").json()
             client.patch("/items/1", json={"edition": {"series": "New"}, "components": [self.box]}).raise_for_status()
@@ -144,11 +147,20 @@ class EditionTests(unittest.TestCase):
             }]})
             copy.raise_for_status()
             copies = copy.json()["owned_copies"]
-            install_disc = {"family": "DVD-ROM", "region": " 01 / NTSC-U ",
-                            "original_version": " 001 / Build 0.9 ", "extra_download": True}
-            play_disc = {"family": "BD-ROM", "region": "All", "original_version": None, "extra_download": False}
+            install_disc = {"family": "DVD-ROM", "region": " 01 / NTSC-U ", "catalog_id": " 0001 / Ab ",
+                            "original_version": " 001 / Build 0.9 ", "extra_download": True,
+                            "required_accessories": "USB adapter and memory card"}
+            play_disc = {"family": "BD-ROM", "region": "All", "catalog_id": "0002-B",
+                         "original_version": None, "extra_download": False, "required_accessories": "None"}
+            # Older game build records have a download status but no accessory field.
+            earlier_build = client.patch("/items/1", json={"components": [
+                dict(install, expected_disc={"extra_download": True}), play, self.manual,
+            ]})
+            earlier_build.raise_for_status()
+            self.assertIsNone(earlier_build.json()["components"][0]["expected_disc"]["required_accessories"])
+            printed_code = "LABEL-07"
             change = {"components": [dict(play, expected_disc=play_disc),
-                                     dict(install, expected_disc=install_disc), self.manual]}
+                                     dict(install, printed_code=printed_code, expected_disc=install_disc), self.manual]}
             for _ in range(2):
                 response = client.patch("/items/1", json=change)
                 response.raise_for_status()
@@ -157,13 +169,16 @@ class EditionTests(unittest.TestCase):
                                  [play["id"], install["id"], self.manual["id"]])
                 self.assertEqual([part["expected_disc"] for part in saved["components"]],
                                  [play_disc, install_disc, None])
+                self.assertEqual(saved["components"][1]["printed_codes"], [printed_code])
                 self.assertEqual(saved["owned_copies"], copies)
             with closing(sqlite3.connect(self.db)) as connection:
                 self.assertEqual(connection.execute("SELECT COUNT(*) FROM detail_record").fetchone(), (4,))
             for field, invalid_values in (
                 ("region", (" ", "EU\nUS", "x" * 257, 1)),
+                ("catalog_id", (" ", "ID\n002", "ID\x00", "x" * 257, 1)),
                 ("original_version", (" ", "Build\n002", "x" * 257, 1)),
                 ("extra_download", ("false", 0, "yes")),
+                ("required_accessories", (" ", "Adapter\nCable", "Adapter\x00", "x" * 257, ["Adapter"])),
             ):
                 for invalid in invalid_values:
                     response = client.patch("/items/1", json={"components": [
@@ -175,23 +190,158 @@ class EditionTests(unittest.TestCase):
             self.assertEqual(client.patch(f"/items/{book['id']}", json=invalid).status_code, 422)
         with open_collection(self.db) as client:
             self.assertEqual(client.get("/items/1").json(), saved)
+            reordered = client.patch("/items/1", json={"components": [install, play, self.manual]})
+            reordered.raise_for_status()
+            self.assertEqual([(part["id"], part["expected_disc"]) for part in reordered.json()["components"]],
+                             [(install["id"], install_disc), (play["id"], play_disc), (self.manual["id"], None)])
+            self.assertEqual(reordered.json()["components"][0]["printed_codes"], [printed_code])
+            saved = reordered.json()
             backup = export(client, "full")
+            clear_accessories = client.patch("/items/1", json={"components": [
+                dict(install, expected_disc={"required_accessories": None}), play, self.manual,
+            ]})
+            clear_accessories.raise_for_status()
+            self.assertEqual([part["expected_disc"] for part in clear_accessories.json()["components"]],
+                             [{**install_disc, "required_accessories": None}, play_disc, None])
+            self.assertEqual(clear_accessories.json()["owned_copies"], copies)
             changed = client.patch("/items/1", json={"format_id": None, "components": [
-                play, dict(install, expected_disc={"region": None, "extra_download": None}), self.manual,
+                play, dict(install, expected_disc={"region": None, "catalog_id": None, "extra_download": None}),
+                self.manual,
             ]})
             changed.raise_for_status()
             self.assertEqual([part["expected_disc"] for part in changed.json()["components"]],
-                             [play_disc, {**install_disc, "region": None, "extra_download": None}, None])
+                             [play_disc, {**install_disc, "region": None, "catalog_id": None, "extra_download": None,
+                                          "required_accessories": None}, None])
+            self.assertEqual(changed.json()["components"][1]["printed_codes"], [printed_code])
             # Removing an unused part clears its editor-owned disc record and source.
             cleared = client.patch("/items/1", json={"components": [dict(install, expected_disc=None), self.manual]})
             cleared.raise_for_status()
             self.assertEqual(cleared.json()["owned_copies"], copies)
+            self.assertEqual(cleared.json()["components"][0]["printed_codes"], [printed_code])
             with closing(sqlite3.connect(self.db)) as connection:
-                for table in ("detail_record", "catalog_source"):
-                    self.assertEqual(connection.execute(f"SELECT COUNT(*) FROM {table}").fetchone(), (0,))
+                self.assertEqual(connection.execute("SELECT COUNT(*) FROM detail_record").fetchone(), (0,))
+                self.assertEqual(connection.execute("SELECT COUNT(*) FROM catalog_source").fetchone(), (1,))
             apply(client, upload(client, backup).json()).raise_for_status()
         with open_collection(self.db) as client:
             self.assertEqual(client.get("/items/1").json(), saved)
+
+    def test_digital_release_partial_updates_keep_public_ids_through_restart_and_restore(self):
+        listing = {"provider": "Harbor Store", "product_id": "00017-a", "package_id": "org.harbor.Game_02"}
+        details = {**listing, "release_type": None}
+        with open_collection(self.db) as client:
+            formats = client.get("/reference/formats", params={"item_type": "game"}).json()
+            digital = next(entry["id"] for entry in formats if entry["name"] == "Digital")
+            created = item(client, format_id=digital, digital_release=listing, components=[self.manual])
+            self.assertEqual(created["digital_release"], details)
+            other = item(client, digital_release={"product_id": listing["product_id"]})
+            self.assertEqual(other["digital_release"], {
+                "provider": None, "product_id": "00017-a", "package_id": None, "release_type": None,
+            })
+            copy = client.post("/items/1/copies", json={"request_id": str(uuid4()), "inventory": [{
+                "id": str(uuid4()), "component_id": self.manual["id"], "state": "present",
+            }]})
+            copy.raise_for_status()
+            copies = copy.json()["owned_copies"]
+            change = {"format_id": None, "digital_release": {"package_id": " 00020/Windows "}}
+            for _ in range(2):
+                response = client.patch("/items/1", json=change)
+                response.raise_for_status()
+                saved = response.json()
+                self.assertEqual(saved["digital_release"], {**details, "package_id": " 00020/Windows "})
+                self.assertIsNone(saved["format"])
+                self.assertEqual(saved["owned_copies"], copies)
+                self.assertEqual(saved["components"], created["components"])
+            for invalid in ({"product_id": 17}, {"package_id": " "}, {"provider": "Line\nBreak"},
+                            {"package_id": "x" * 257}, {"activation_key": "FORBIDDEN-FIELD"}):
+                response = client.patch("/items/1", json={"digital_release": invalid})
+                self.assertEqual(response.status_code, 422, response.text)
+            book = item(client, details={"type_name": "book"})
+            response = client.patch(f"/items/{book['id']}", json={"digital_release": listing, "description": "Rollback"})
+            self.assertEqual(response.status_code, 422)
+            self.assertEqual(client.get(f"/items/{book['id']}").json(), book)
+        with open_collection(self.db) as client:
+            self.assertEqual(client.get("/items/1").json(), saved)
+            with closing(sqlite3.connect(self.db)) as connection:
+                self.assertCountEqual(connection.execute("""
+                    SELECT scheme, value, copy_id, component_id FROM catalog_identifier WHERE item_id=1
+                """).fetchall(), [
+                    ("store_product", "00017-a", None, None), ("store_package", " 00020/Windows ", None, None),
+                ])
+                connection.execute("""
+                    INSERT INTO catalog_identifier (id, item_id, scheme, value, source_id)
+                    SELECT ?, item_id, scheme, 'duplicate', source_id FROM catalog_identifier
+                    WHERE item_id=1 AND scheme='store_product'
+                """, (uuid4().hex,))
+                with self.assertRaisesRegex(InvalidBackup, "digital release identifier"):
+                    validate_catalog(connection, version=5)
+                connection.rollback()
+            backup = export(client, "full")
+            partial = client.patch("/items/1", json={"digital_release": {"product_id": None}})
+            partial.raise_for_status()
+            self.assertEqual(partial.json()["digital_release"], {
+                "provider": "Harbor Store", "product_id": None, "package_id": " 00020/Windows ", "release_type": None,
+            })
+            cleared = client.patch("/items/1", json={"digital_release": None})
+            cleared.raise_for_status()
+            self.assertIsNone(cleared.json()["digital_release"])
+            self.assertEqual(cleared.json()["owned_copies"], copies)
+            with closing(sqlite3.connect(self.db)) as connection:
+                self.assertIsNone(connection.execute("SELECT id FROM catalog_source WHERE item_id=1").fetchone())
+            apply(client, upload(client, backup).json()).raise_for_status()
+        with open_collection(self.db) as client:
+            self.assertEqual(client.get("/items/1").json(), saved)
+            self.assertEqual(client.get("/items/2").json(), other)
+
+    def test_digital_release_type_preserves_existing_storefront_and_ids(self):
+        listing = {"provider": "Harbor Store", "product_id": "ADD-001", "package_id": "org.harbor.AddOn"}
+        with open_collection(self.db) as client:
+            base = item(client, digital_release={"release_type": "base_game"})
+            self.assertEqual(base["digital_release"], {
+                "provider": None, "product_id": None, "package_id": None, "release_type": "base_game",
+            })
+            legacy = item(client, digital_release=listing)
+            legacy_url = f"/items/{legacy['id']}"
+            with closing(sqlite3.connect(self.db)) as connection:
+                record = connection.execute(
+                    "SELECT id, data_json FROM detail_record WHERE item_id=?", (legacy["id"],),
+                ).fetchone()
+                self.assertEqual(record[1], '{"provider":"Harbor Store"}')
+            self.assertIsNone(legacy["digital_release"]["release_type"])
+            for release_type in ("dlc", "bundle", "bundle"):
+                response = client.patch(legacy_url, json={"digital_release": {"release_type": release_type}})
+                response.raise_for_status()
+                self.assertEqual(response.json()["digital_release"], {**listing, "release_type": release_type})
+            for invalid in ("add_on", "", False):
+                response = client.patch(legacy_url, json={"digital_release": {"release_type": invalid}})
+                self.assertEqual(response.status_code, 422, response.text)
+            with closing(sqlite3.connect(self.db)) as connection:
+                self.assertEqual(connection.execute(
+                    "SELECT id FROM detail_record WHERE item_id=?", (legacy["id"],),
+                ).fetchall(), [(record[0],)])
+                connection.execute(
+                    "UPDATE detail_record SET data_json=? WHERE id=?", ('{"release_type":"trial"}', record[0]),
+                )
+                with self.assertRaises(InvalidBackup):
+                    validate_catalog(connection, version=5)
+                connection.rollback()
+
+        with open_collection(self.db) as client:
+            expected = {**listing, "release_type": "bundle"}
+            self.assertEqual(client.get(legacy_url).json()["digital_release"], expected)
+            backup = export(client, "full")
+            response = client.patch(legacy_url, json={"digital_release": {"provider": None}})
+            response.raise_for_status()
+            self.assertEqual(response.json()["digital_release"], {**expected, "provider": None})
+            response = client.patch(legacy_url, json={"digital_release": {"release_type": None}})
+            response.raise_for_status()
+            self.assertEqual(response.json()["digital_release"], {**expected, "provider": None, "release_type": None})
+            with closing(sqlite3.connect(self.db)) as connection:
+                self.assertIsNone(connection.execute("SELECT id FROM detail_record WHERE id=?", (record[0],)).fetchone())
+            apply(client, upload(client, backup).json()).raise_for_status()
+
+        with open_collection(self.db) as client:
+            self.assertEqual(client.get(legacy_url).json()["digital_release"], expected)
+            self.assertEqual(client.get(f"/items/{base['id']}").json(), base)
 
     def test_invalid_writes_leave_both_items_unchanged(self):
         with open_collection(self.db) as client:

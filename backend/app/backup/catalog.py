@@ -5,7 +5,10 @@ import json
 from pydantic import TypeAdapter
 
 from app.backup.archive import InvalidBackup, unique_object
-from app.db.schemas.catalog import EXPECTED_DISC_PROFILES, EXPECTED_DISC_SOURCE, validate_detail
+from app.db.schemas.catalog import (
+    DIGITAL_RELEASE_ID_SCHEMES, DIGITAL_RELEASE_SOURCE, EXPECTED_DISC_PROFILES, EXPECTED_DISC_SOURCE,
+    DigitalReleaseDetails, PrintedMarking, validate_detail,
+)
 from app.db.schemas.parts import UnitSerial
 from app.names import name_key
 
@@ -68,5 +71,34 @@ def validate_catalog(connection, *, version: int):
                 raise InvalidBackup("An expected disc profile must belong to one distinct game component.")
             EXPECTED_DISC_PROFILES[kind].model_validate_json(data)
             discs.add(owner)
+        validate_digital_releases(connection)
     except (ValueError, RecursionError) as error:
         raise InvalidBackup("A catalog observation is invalid.") from error
+
+
+def validate_digital_releases(connection) -> None:
+    identifiers = set()
+    public_id = TypeAdapter(PrintedMarking)
+    for item, item_type, copy, component, scheme, value in connection.execute("""
+        SELECT c.item_id, t.name, c.copy_id, c.component_id, c.scheme, c.value
+        FROM catalog_identifier c JOIN catalog_source s ON s.id=c.source_id
+        JOIN item i ON i.id=c.item_id JOIN item_type t ON t.id=i.item_type_id
+        WHERE s.method='manual' AND s.locator=?
+    """, (DIGITAL_RELEASE_SOURCE,)):
+        owner = (item, scheme)
+        if (item_type != "game" or copy is not None or component is not None
+                or scheme not in DIGITAL_RELEASE_ID_SCHEMES.values() or owner in identifiers):
+            raise InvalidBackup("A digital release identifier must belong to one distinct game edition.")
+        public_id.validate_python(value, strict=True)
+        identifiers.add(owner)
+    releases = set()
+    for item, item_type, copy, component, data in connection.execute("""
+        SELECT d.item_id, t.name, d.copy_id, d.component_id, d.data_json
+        FROM detail_record d JOIN catalog_source s ON s.id=d.source_id
+        JOIN item i ON i.id=d.item_id JOIN item_type t ON t.id=i.item_type_id
+        WHERE d.kind='digital' AND d.status='accepted' AND s.method='manual' AND s.locator=?
+    """, (DIGITAL_RELEASE_SOURCE,)):
+        if item_type != "game" or copy is not None or component is not None or item in releases:
+            raise InvalidBackup("Digital release details must belong to one distinct game edition.")
+        DigitalReleaseDetails.model_validate_json(data)
+        releases.add(item)

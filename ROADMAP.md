@@ -58,6 +58,10 @@ Store shared facts once in Page Editor. Use Copy Editor for what the collector o
 - [ ] In **Page Editor**, edit [format-specific edition details](docs/specs/ALPHA_0_2.md#format-implementation-checklist), model compatibility and the ordered list of expected parts without changing any copy’s inventory.
 - [x] Record [disc family and region](docs/releases/alpha-0.2/INVENTORY.md#expected-game-disc-details) for each expected game disc. Reopen the saved details and order in Explorer and Layout preview.
 - [x] Record the [intended build and download requirement](docs/releases/alpha-0.2/INVENTORY.md#expected-disc-builds-and-downloads) on each expected game disc. Preserve an explicit Not required separately from Unknown.
+- [x] Record a [catalog ID](docs/releases/alpha-0.2/INVENTORY.md#expected-disc-catalog-ids) per expected game disc. Keep each ID with its disc during reorder and allow edits independently of the printed code.
+- [x] Record [required accessories](docs/releases/alpha-0.2/INVENTORY.md#expected-disc-accessories) for each expected game disc. Reopen the requirement after reordering, restart and full restore.
+- [x] Save the [storefront and public product and package IDs](docs/releases/alpha-0.2/INVENTORY.md#digital-game-storefront-and-ids) for a digital game edition and reopen them after restart and full restore.
+- [x] [Classify a digital game edition](docs/releases/alpha-0.2/INVENTORY.md#digital-game-release-type) as a base game, DLC or bundle. Keep older editions unclassified.
 - [x] In **Copy Editor**, compare one copy with the expected parts. Record counts, substitutions, extras and part notes. Distinguish unchecked contents from confirmed missing parts.
 - [x] Attach [photos to individual inventory rows](docs/releases/alpha-0.2/INVENTORY.md#inventory-row-photos) in **Copy Editor**. Show thumbnails in the inventory list, Explorer and Layout preview. Open them in Image Viewer and preserve their row links through backups.
 - [x] Record a [save memory report](docs/releases/alpha-0.2/INVENTORY.md#gba-save-memory-reports) for one observed GBA cartridge and show the reported type and source in Copies.

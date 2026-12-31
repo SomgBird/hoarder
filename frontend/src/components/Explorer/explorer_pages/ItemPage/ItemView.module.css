@@ -82,6 +82,6 @@
 
 .expectedParts { margin: 0; padding-inline-start: 1.5em; }
 .expectedParts li + li { margin-top: 0.5em; }
-.printedCode { white-space: pre-wrap; }
+.printedCode { white-space: pre-wrap; overflow-wrap: anywhere; }
 .section td:has(.expectedParts) { vertical-align: top; }
 .section tr:has(.expectedParts) td:first-child { vertical-align: top; }

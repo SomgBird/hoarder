@@ -37,9 +37,11 @@ class ExampleCollectionTests(unittest.TestCase):
             self.assertEqual(optical["format"]["name"], "Optical Disc")
             self.assertEqual([(part["label"], part["expected_disc"]) for part in optical["components"]], [
                 ("Game disc", {"family": "DVD-ROM", "region": "North America",
-                               "original_version": None, "extra_download": None}),
+                               "catalog_id": None, "original_version": None, "extra_download": None,
+                               "required_accessories": None}),
                 ("Bonus disc", {"family": "CD-ROM", "region": "Worldwide",
-                                "original_version": None, "extra_download": None}),
+                                "catalog_id": None, "original_version": None, "extra_download": None,
+                                "required_accessories": None}),
                 ("Manual", None),
             ])
             inventory_states = {line["component_id"]: line["state"] for line in optical["owned_copies"][0]["inventory"]}

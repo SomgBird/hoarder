@@ -935,6 +935,110 @@ test("Edition blocks removal for linked copies and keeps the edited draft when r
   ] });
 });
 
+test("Page Editor cancels and retries per-disc accessory edits through the normal item route", async () => {
+  storedItem.item_type = { id: 2, name: "game" };
+  storedItem.details = { type_name: "game" };
+  storedItem.format = { id: 4, name: "Optical Disc" };
+  const disc = { id: "install", label: "Install disc", kind: "Disc" };
+  storedItem.components = [{ ...disc, expected_disc: {
+    catalog_id: "INST-001", extra_download: false, required_accessories: "USB adapter",
+  } }];
+
+  await render(routed("/page-editor?itemId=42"));
+  assert.ok(container.querySelector('a[href="/help?topic=edit-item&window=1"]'));
+  await click(tab("Edition"));
+  const accessories = () => container.querySelector('input[aria-label="Required accessories"]');
+  assert.equal(accessories().value, "USB adapter");
+  await type(accessories(), "Discard this");
+  await click(button("Cancel"));
+  assert.equal(calls.some((call) => call.method !== "GET"), false);
+  assert.match(container.textContent, /Required accessories USB adapter/);
+  await click(editButton());
+  await click(tab("Edition"));
+  assert.equal(accessories().value, "USB adapter");
+  await type(accessories(), "USB adapter and memory card");
+  failUpdate = true;
+  await click(button("Save"));
+  assert.match(container.querySelector('[role="alert"]').textContent, /Update failed/);
+  assert.equal(accessories().value, "USB adapter and memory card");
+  failUpdate = false;
+  await click(button("Save"));
+  const updates = calls.filter((call) => call.method === "PATCH").map((call) => JSON.parse(call.body));
+  const expectedUpdate = { components: [
+    { ...disc, expected_disc: { required_accessories: "USB adapter and memory card" } },
+  ] };
+  assert.deepEqual(updates, [expectedUpdate, expectedUpdate]);
+});
+
+test("Page Editor exposes digital release fields and keeps them through a failed save", async () => {
+  storedItem.item_type = { id: 2, name: "game" };
+  storedItem.details = { type_name: "game" };
+  storedItem.format = { id: 4, name: "Digital" };
+  storedItem.digital_release = {
+    provider: "Harbor Store", product_id: "00017-a", package_id: "org.harbor.Game_02",
+  };
+
+  await render(routed("/page-editor?itemId=42"));
+  assert.ok(container.querySelector('a[href="/help?topic=edit-item&window=1"]'));
+  await click(tab("Layout"));
+  assert.match(container.textContent, /Storefront:Harbor Store.*Public product ID:00017-a.*Public package ID:org\.harbor\.Game_02/s);
+  await click(tab("Edition"));
+  const field = (name) => section("Digital release").querySelector(`input[aria-label="${name}"]`);
+  assert.equal(field("Storefront").value, "Harbor Store");
+  assert.equal(field("Public product ID").value, "00017-a");
+  await type(field("Public package ID"), "Discard this");
+  await click(button("Cancel"));
+  assert.equal(calls.some((call) => call.method !== "GET"), false);
+  assert.match(container.textContent, /Public package ID:org\.harbor\.Game_02/);
+  await click(editButton());
+  await click(tab("Edition"));
+  assert.equal(field("Public package ID").value, "org.harbor.Game_02");
+  await type(field("Public package ID"), "00020/Windows");
+  failUpdate = true;
+  await click(button("Save"));
+  assert.match(container.querySelector('[role="alert"]').textContent, /Update failed/);
+  assert.equal(field("Public package ID").value, "00020/Windows");
+  failUpdate = false;
+  await click(button("Save"));
+  const updates = calls.filter((call) => call.method === "PATCH").map((call) => JSON.parse(call.body));
+  const expected = { digital_release: { package_id: "00020/Windows" } };
+  assert.deepEqual(updates, [expected, expected]);
+});
+
+test("digital release type shows its saved label and saves a change separately from other edition fields", async () => {
+  storedItem.item_type = { id: 2, name: "game" };
+  storedItem.details = { type_name: "game" };
+  storedItem.format = null;
+  storedItem.digital_release = { provider: "Harbor Store", product_id: "ADD-001", release_type: "dlc" };
+
+  await render(routed("/page-editor?itemId=42"));
+  await click(tab("Layout"));
+  assert.match(container.textContent, /Release type:DLC/);
+  await click(tab("Edition"));
+  const typeSelect = () => section("Digital release").querySelector('select[aria-label="Release type"]');
+  assert.deepEqual([...typeSelect().options].map((option) => [option.value, option.text]), [
+    ["", "Unknown"], ["base_game", "Base game"], ["dlc", "DLC"], ["bundle", "Bundle"],
+  ]);
+  assert.equal(typeSelect().value, "dlc");
+  await choose(typeSelect(), "bundle");
+  await click(button("Cancel"));
+  assert.equal(calls.some((call) => call.method !== "GET"), false);
+  assert.match(container.textContent, /Release type:DLC/);
+  await click(editButton());
+  await click(tab("Edition"));
+  assert.equal(typeSelect().value, "dlc");
+  await choose(typeSelect(), "");
+  failUpdate = true;
+  await click(button("Save"));
+  assert.match(container.querySelector('[role="alert"]').textContent, /Update failed/);
+  assert.equal(typeSelect().value, "");
+  failUpdate = false;
+  await click(button("Save"));
+  const updates = calls.filter((call) => call.method === "PATCH").map((call) => JSON.parse(call.body));
+  const clearType = { digital_release: { release_type: null } };
+  assert.deepEqual(updates, [clearType, clearType]);
+});
+
 test("React95 hints explain edition parts on hover and keyboard focus without changing the draft", async () => {
   const item = { ...storedItem, components: [
     { id: "disc", label: "Disc 1", kind: "disc", role: "installation", quantity: 1 },

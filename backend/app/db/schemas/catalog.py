@@ -30,11 +30,13 @@ class DetailFields(BaseModel):
 class ExpectedDiscMedia(DetailFields):
     family: PrintedMarking | None = None
     region: PrintedMarking | None = None
+    catalog_id: PrintedMarking | None = None
 
 
 class ExpectedDiscBuild(DetailFields):
     original_version: PrintedMarking | None = None
     extra_download: bool | None = None
+    required_accessories: PrintedMarking | None = None
 
 
 class ExpectedDisc(ExpectedDiscMedia, ExpectedDiscBuild):
@@ -42,6 +44,20 @@ class ExpectedDisc(ExpectedDiscMedia, ExpectedDiscBuild):
 
 
 EXPECTED_DISC_PROFILES = {"disc": ExpectedDiscMedia, "game_build": ExpectedDiscBuild}
+
+DIGITAL_RELEASE_SOURCE = "page_editor_digital_release"
+DIGITAL_RELEASE_ID_SCHEMES = {"product_id": "store_product", "package_id": "store_package"}
+DigitalReleaseType = Literal["base_game", "dlc", "bundle"]
+
+
+class DigitalReleaseDetails(DetailFields):
+    provider: PrintedMarking | None = None
+    release_type: DigitalReleaseType | None = None
+
+
+class DigitalRelease(DigitalReleaseDetails):
+    product_id: PrintedMarking | None = None
+    package_id: PrintedMarking | None = None
 
 
 class LegacyServiceEventFacts(DetailFields):
@@ -99,18 +115,20 @@ PROFILES = {
                            complement_valid=bool, rom_bytes=Count, ram_bytes=Count),
     "game_build": profile("GameBuild", "channel original_version installed_version update_version branch region timing "
                           "delivery_window required_firmware modes host_restrictions", addon=bool, install_bytes=Count,
-                          storage_blocks=Count, on_carrier=bool, extra_download=bool),
+                          storage_blocks=Count, on_carrier=bool, extra_download=bool,
+                          required_accessories=PrintedMarking),
     "board_part": profile("BoardPart", "pcb_revision panel_position designator function maker marking lot date_code "
                           "chemistry purpose inferred_date", capacity_bytes=Count),
     "disc": profile("Disc", "family side role volume_id region_scheme region revision track_layout playback",
-                    diameter_mm=Quantity, layers=Positive, index=Positive, count=Positive, capacity_bytes=Count),
+                    catalog_id=PrintedMarking, diameter_mm=Quantity, layers=Positive, index=Positive, count=Positive,
+                    capacity_bytes=Count),
     "video": profile("Video", "cut censorship standard cassette speed aspect resolution codec gamut hdr",
                      anamorphic=bool, frame_rate_numerator=Positive, frame_rate_denominator=Positive, bit_depth=Positive),
     "track": profile("Track", "type language code codec channels", position=Count, sample_rate=Positive,
                      bitrate=Positive, duration_seconds=Count, commentary=bool, captions=bool, forced=bool,
                      descriptive=bool, default=bool),
     "digital": profile("Digital", "provider delivery access_model version build os architecture runtime requirements "
-                       "offline network container", file_bytes=Count),
+                       "offline network container", release_type=DigitalReleaseType, file_bytes=Count),
     "machine": profile("Machine", "cpu gpu drive medium display inputs outputs radio connector power firmware "
                        "installed_firmware features accessories", ram_bytes=Count, storage_bytes=Count),
     "inspection": profile("Inspection", "manufacture_country assembly_date seal appearance inscriptions markings "
