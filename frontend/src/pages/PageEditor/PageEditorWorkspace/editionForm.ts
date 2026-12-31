@@ -48,13 +48,13 @@ export class EditionError extends Error {}
 
 function writePart({ part, index, initial }: { part: PartDraft; index: number; initial?: PartDraft }): Part {
   const { id, kind, label, quantity, medium, role, optional, printed_code } = part;
-  if (!label.trim() || !kind.trim()) throw new EditionError(`Part ${index + 1} needs a name and type.`);
+  if (!label.trim() || !kind.trim()) throw new EditionError(`Open Expected contents. Part ${index + 1} needs a name and type.`);
   const result: Part = { id, label, kind };
   // A reorder replaces membership. Leave untouched observations and source references on the server.
   if (quantity !== initial?.quantity) {
     const count = quantity.trim();
     if (count && (!/^\d+$/.test(count) || !Number.isSafeInteger(Number(count)) || Number(count) < 1)) {
-      throw new EditionError(`Part ${index + 1} needs a positive whole quantity or a blank for unknown.`);
+      throw new EditionError(`Open Expected contents. Part ${index + 1} needs a positive whole quantity or a blank for unknown.`);
     }
     result.quantity = count ? Number(count) : null;
   }
@@ -105,7 +105,7 @@ export function editionChanges(draft: EditionDraft, initial = editionDraft()): S
     const size = draft.digitalRelease.file_bytes.trim();
     const byteCount = Number(size);
     if (size && (!/^\d+$/.test(size) || !Number.isSafeInteger(byteCount))) {
-      throw new EditionError("Enter the published package size as a whole number of bytes, or leave it blank.");
+      throw new EditionError("In Digital release → Download & distribution, enter the package size as a whole number of bytes or leave it blank.");
     }
     changes.digital_release ??= {};
     changes.digital_release.file_bytes = size ? byteCount : null;

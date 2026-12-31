@@ -1,6 +1,6 @@
 import type { ItemRead } from "@types";
 import {
-  digitalReleaseFields, digitalReleaseTypeLabel, digitalReleaseTypes, publishedPackageSizeLabel,
+  digitalGroups, digitalReleaseTypeLabel, digitalReleaseTypes, publishedPackageSizeLabel,
 } from "@config/digitalRelease";
 import type { Row } from "./rows";
 import styles from "./ItemView.module.css";
@@ -22,15 +22,23 @@ export function editionRows({ edition, components, digital_release: digitalRelea
     );
   }
   if (digitalRelease) {
-    const releaseType = digitalReleaseTypes.find(([type]) => type === digitalRelease.release_type);
-    if (releaseType) rows.push({ label: digitalReleaseTypeLabel, value: releaseType[1] });
-    for (const [key, label] of digitalReleaseFields) {
-      const value = digitalRelease[key];
-      if (value) rows.push({ label, value: <span className={styles.printedCode}>{value}</span> });
-    }
-    const packageBytes = digitalRelease.file_bytes;
-    if (packageBytes != null) {
-      rows.push({ label: publishedPackageSizeLabel, value: `${packageBytes.toLocaleString()} bytes` });
+    for (const group of digitalGroups) {
+      const details: Row[] = [];
+      if (group.special === "release_type") {
+        const releaseType = digitalReleaseTypes.find(([type]) => type === digitalRelease.release_type);
+        if (releaseType) details.push({ label: digitalReleaseTypeLabel, value: releaseType[1] });
+      }
+      for (const [key, label] of group.fields) {
+        const value = digitalRelease[key];
+        if (value) details.push({ label, value: <span className={styles.printedCode}>{value}</span> });
+      }
+      if (group.special === "file_bytes" && digitalRelease.file_bytes != null) {
+        details.push({ label: publishedPackageSizeLabel, value: `${digitalRelease.file_bytes.toLocaleString()} bytes` });
+      }
+      if (details.length) {
+        details[0].heading = group.title;
+        rows.push(...details);
+      }
     }
   }
   if (components?.length) {

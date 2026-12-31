@@ -85,3 +85,5 @@
 .printedCode { white-space: pre-wrap; overflow-wrap: anywhere; }
 .section td:has(.expectedParts) { vertical-align: top; }
 .section tr:has(.expectedParts) td:first-child { vertical-align: top; }
+
+.view .infoHeading { text-align: left; padding-top: 8px; border-bottom: 1px solid var(--page-border); }

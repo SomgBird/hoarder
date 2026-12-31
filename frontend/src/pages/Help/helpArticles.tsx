@@ -163,7 +163,8 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
       <h2>Adding details</h2>
       <p>Hover over a dotted label or use Tab to focus it for a hint.</p>
       <p>On <strong>Edition</strong>, enter details that apply to every copy. Use <strong>Release as printed</strong>
-        for wording such as March 2003 and choose Month under <strong>Date detail</strong>. An exact date belongs on General.
+        for wording such as March 2003. Open <strong>Additional edition details</strong> to choose Month
+        under <strong>Date detail</strong>. An exact date belongs on General. Open <strong>Expected contents</strong> first.
         Choose <strong>Add part</strong> for each expected part, enter its name and type, and leave the quantity blank
         when unknown. Mark optional parts separately. Use <strong>Printed code</strong> for the code on each cartridge,
         box or manual. Leave the field blank if unknown. Save to show these details in Info.</p>
@@ -183,7 +184,10 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
       <p>If the page is already open in Explorer, choose <strong>Edit → Edit page…</strong> or click Edit in the toolbar. Cancel returns to Explorer.</p>
       <h2>Saving changes</h2>
       <p>Update the item’s title, description, references, credits, languages, barcodes, or other details. Click <strong>Save</strong> to view the changes in Explorer.</p>
-      <p>On <strong>Edition</strong>, select an expected part to edit it. Choose Move up or Move down,
+      <p>On <strong>Edition</strong>, the first three fields depend on the item type.
+        Open <strong>Additional edition details</strong> for the other fields. Numbers beside headings count
+        filled fields or expected parts. Closing a group keeps your edits. In <strong>Expected contents</strong>,
+        select a part to edit it. Choose Move up or Move down,
         or press Alt+Up or Alt+Down in the list. Reordering preserves copy records. Restore a removed part
         before saving to undo its removal. A part used by a copy must stay until its inventory is reviewed.
         Clear <strong>Printed code</strong> to remove the code from that expected part. Use Copy Editor for the
@@ -196,21 +200,20 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
         needed to use the disc under <strong>Required accessories</strong>. Enter <strong>None</strong> if confirmed
         or leave the field blank if unknown. Give install, play and bonus discs separate rows so you can describe
         and reorder them individually.</p>
-      <p>For a digital game, open <strong>Digital release</strong> on Edition. Under <strong>Release type</strong>,
-        choose Base game, DLC, Bundle or Unknown. Enter the store or service
-        under <strong>Storefront</strong>, the public listing ID under <strong>Public product ID</strong>, and the
-        distribution package identifier under <strong>Public package ID</strong>. Use public identifiers only.
-        Enter the version and build published for this edition under <strong>Advertised version</strong> and
-        <strong> Advertised build</strong>. Record the supported operating systems and processor architectures
-        under <strong>Advertised operating system</strong> and <strong>Advertised architecture</strong>.
-        Enter the published size with its unit under <strong>Advertised download size</strong>, for example
-        “3.5 GB”. Enter <strong>Published package size (bytes)</strong> when an exact byte count is available.
-        Leave unknown fields blank.</p>
-      <p>Use <strong>Advertised access model</strong> for the public offer, such as “One-time purchase” or
-        “Included with a subscription”. <strong>Delivery method</strong> describes how the game is supplied,
-        such as a launcher download or cloud streaming. <strong>Package format</strong> records the installer
-        or archive type. Enter any required launcher or runtime, minimum system requirements and network
-        conditions. Use <strong>Offline support</strong> for what the publisher says is playable offline.</p>
+      <p>For games, <strong>Digital release</strong> opens automatically with the Digital format.
+        Open it manually for a physical edition with a download. Use the store or publisher’s public details.
+        Choose Base game, DLC or Bundle under <strong>Release type</strong>. Choose Unknown to clear it.
+        Pick a <strong>Storefront</strong> and <strong>Access model</strong> or type your own values.
+        Enter the public listing’s <strong>Product ID</strong> and <strong>Version</strong> when known.</p>
+      <ul>
+        <li><strong>Compatibility &amp; requirements</strong> covers operating systems, architecture,
+          runtime, system and network requirements, and offline support.</li>
+        <li><strong>Download &amp; distribution</strong> covers delivery method, package format and
+          download size with units, such as “Up to 3.5 GB”. Use <strong>Published package size (bytes)</strong>
+          only for an exact byte count.</li>
+        <li><strong>Technical identifiers</strong> holds the public <strong>Package ID</strong> and
+          <strong> Build</strong>. Leave unknown details blank. Keep personal license keys out of Edition.</li>
+      </ul>
       <p>For hardware and games, open <strong>Catalog</strong> to change platform compatibility.
         Use a separate relationship for each connection. Remove a row to clear that claim. The game’s primary platform stays on General.</p>
       <p>The item keeps its type and Explorer address. Save applies the fields you changed. When you edit a list such as alternative titles or credits, Save replaces that list with the rows shown in the editor.</p>

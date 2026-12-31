@@ -2,13 +2,10 @@ import { CatalogLabel } from "@components/CatalogLabel/CatalogLabel";
 import { Button, Checkbox, Input } from "@react95/core";
 import { useId, useRef, useState } from "react";
 import { SelectField } from "@components/SelectField/SelectField";
+import type { ItemRead, ItemType } from "@types";
+import { EditionFields, EditionGroup } from "./EditionFields";
 import {
-  digitalReleaseFields, digitalReleaseTypeLabel, digitalReleaseTypes, publishedPackageSizeLabel,
-} from "@config/digitalRelease";
-import type { ItemRead } from "@types";
-import { Box } from "./FormControls";
-import {
-  editionFields, expectedDiscFields, movePart, releasePrecision, type EditionDraft, type PartDraft,
+  expectedDiscFields, movePart, type EditionDraft, type PartDraft,
 } from "./editionForm";
 import styles from "./PageEditorWorkspace.module.css";
 
@@ -21,12 +18,14 @@ interface Props {
   value: EditionDraft;
   onChange: (draft: EditionDraft) => void;
   item?: ItemRead;
-  isGame: boolean;
+  itemType: ItemType | null;
+  digitalFormat: boolean;
 }
 
-export function EditionEditor({ value, onChange, item, isGame }: Props) {
+export function EditionEditor({ value, onChange, item, itemType, digitalFormat }: Props) {
+  const isGame = itemType === "game";
   const prefix = useId();
-  const { fields, parts, digitalRelease } = value;
+  const { parts } = value;
   const [selected, setSelected] = useState(parts[0]?.id);
   const list = useRef<HTMLSelectElement>(null);
   const index = parts.findIndex((part) => part.id === selected);
@@ -71,53 +70,8 @@ export function EditionEditor({ value, onChange, item, isGame }: Props) {
   }
 
   return <>
-    <Box title="Edition details">
-      <div className={styles.editionFields}>
-        {editionFields.map(([key, label]) => <div key={key} className={styles.field}>
-          <CatalogLabel label={label} htmlFor={prefix + key} />
-          <Input id={prefix + key} aria-label={label} value={fields[key] ?? ""}
-            onChange={(event) => onChange({ ...value, fields: { ...fields, [key]: event.target.value } })} />
-        </div>)}
-        <div className={styles.field}>
-          <CatalogLabel label="Date detail" htmlFor={prefix + "precision"} />
-          <SelectField id={prefix + "precision"} aria-label="Date detail" value={fields.release_precision ?? ""}
-            onChange={(event) => onChange({ ...value, fields: { ...fields,
-              release_precision: releasePrecision.find((option) => option === event.target.value) ?? null,
-            } })}>
-            <option value="">Unknown</option>
-            {releasePrecision.map((option) => <option key={option} value={option}>
-              {option === "label" ? "Other wording" : option[0].toUpperCase() + option.slice(1)}
-            </option>)}
-          </SelectField>
-        </div>
-      </div>
-    </Box>
-    {isGame && <Box title="Digital release">
-      <div className={styles.editionFields}>
-        <div className={styles.field}>
-          <CatalogLabel label={digitalReleaseTypeLabel} htmlFor={prefix + "release_type"} />
-          <SelectField id={prefix + "release_type"} aria-label={digitalReleaseTypeLabel}
-            value={digitalRelease.release_type ?? ""} onChange={(event) => {
-              const releaseType = digitalReleaseTypes.find(([type]) => type === event.target.value)?.[0] ?? null;
-              onChange({ ...value, digitalRelease: { ...digitalRelease, release_type: releaseType } });
-            }}>
-            <option value="">Unknown</option>
-            {digitalReleaseTypes.map(([type, label]) => <option key={type} value={type}>{label}</option>)}
-          </SelectField>
-        </div>
-        {digitalReleaseFields.map(([key, label]) => <div className={styles.field} key={key}>
-          <CatalogLabel label={label} htmlFor={prefix + key} />
-          <Input id={prefix + key} aria-label={label} value={digitalRelease[key] ?? ""} maxLength={256}
-            onChange={(event) => onChange({ ...value, digitalRelease: { ...digitalRelease, [key]: event.target.value } })} />
-        </div>)}
-        <div className={styles.field}>
-          <CatalogLabel label={`${publishedPackageSizeLabel} (bytes)`} htmlFor={prefix + "file_bytes"} />
-          <Input id={prefix + "file_bytes"} inputMode="numeric" value={digitalRelease.file_bytes}
-            onChange={(event) => onChange({ ...value, digitalRelease: { ...digitalRelease, file_bytes: event.target.value } })} />
-        </div>
-      </div>
-    </Box>}
-    <Box title="Expected contents">
+    <EditionFields value={value} onChange={onChange} itemType={itemType} digitalFormat={digitalFormat} />
+    <EditionGroup title="Expected contents" count={parts.length}>
       <p className={styles.partHint}>List what came with this edition. Leave quantity blank if unknown.
         {isGame && " Use Disc as the part type to enter disc details."}</p>
       <div className={styles.columns}>
@@ -182,6 +136,6 @@ export function EditionEditor({ value, onChange, item, isGame }: Props) {
           </div>
         </div>}
       </div>
-    </Box>
+    </EditionGroup>
   </>;
 }

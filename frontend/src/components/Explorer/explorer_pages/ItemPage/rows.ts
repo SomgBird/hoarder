@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { AuthorCreditRead, CompanyCreditRead } from "@types";
 
 // One label/value line in the Info table.
-export type Row = { label: string; value: ReactNode };
+export type Row = { heading?: string; label: string; value: ReactNode };
 
 // Empty values (null, undefined, "", []) are not worth a row.
 export function isEmpty(value: ReactNode): boolean {

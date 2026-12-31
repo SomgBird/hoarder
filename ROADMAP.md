@@ -44,7 +44,7 @@ The owner prioritized wanted tracking before scanning and a dedicated Notificati
 
 ### Catalog upgrade
 
-Store shared facts once in Page Editor. Use Copy Editor for what the collector owns, observes or does to one copy. [Field rules and examples](docs/specs/CATALOG_DATABASE.md#field-ownership) apply across formats.
+Store shared facts once in Page Editor. Use Copy Editor for what the collector owns, observes or does to one copy. [Field rules and examples](docs/specs/CATALOG_DATABASE.md#field-ownership) apply across formats. For each new catalog field, review [form size, grouping and copy safety](docs/development/CODING_GUIDELINES.md#keeping-catalog-forms-compact) before exposing it by default.
 
 | Subject | What to save |
 | --- | --- |
@@ -55,6 +55,7 @@ Store shared facts once in Page Editor. Use Copy Editor for what the collector o
 
 - [x] Upgrade existing collections to schema 2 and restore Alpha 0.1 backups without changing item or copy numbers.
 - [x] Upgrade to [schema 3](docs/releases/alpha-0.2/SCHEMA_THREE.md) with new facts unknown. Keep existing item fields, copy histories and wanted searches intact.
+- [x] Start [Edition](docs/specs/CATALOG_DATABASE.md#edition-form) with three fields per item type and five more for digital games. Keep specialist details and expected parts accessible in [counted groups](docs/releases/alpha-0.2/INVENTORY.md#compact-edition-form).
 - [ ] In **Page Editor**, edit [format-specific edition details](docs/specs/ALPHA_0_2.md#format-implementation-checklist), model compatibility and the ordered list of expected parts without changing any copy’s inventory.
 - [x] Record [disc family and region](docs/releases/alpha-0.2/INVENTORY.md#expected-game-disc-details) for each expected game disc. Reopen the saved details and order in Explorer and Layout preview.
 - [x] Record the [intended build and download requirement](docs/releases/alpha-0.2/INVENTORY.md#expected-disc-builds-and-downloads) on each expected game disc. Preserve an explicit Not required separately from Unknown.

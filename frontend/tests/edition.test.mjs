@@ -215,7 +215,7 @@ test("disc catalog IDs and accessory requirements can be edited independently af
   function Editor() {
     const [edition, setEdition] = useState(initial.edition);
     draft = { ...initial, edition };
-    return createElement(EditionEditor, { value: edition, onChange: setEdition, isGame: true });
+    return createElement(EditionEditor, { value: edition, onChange: setEdition, itemType: "game", digitalFormat: false });
   }
   await act(async () => root.render(createElement(Editor)));
   const list = container.querySelector('select[aria-label="Expected parts"]');
@@ -254,4 +254,37 @@ test("disc catalog IDs and accessory requirements can be edited independently af
   assert.equal((html.match(/Disc catalog ID/g) ?? []).length, 2);
   assert.match(html, /Play disc.*Required accessories <span[^>]*>None<\/span>.*Install disc.*Required accessories <span[^>]*>USB adapter and memory card<\/span>.*Manual/);
   assert.equal((html.match(/Required accessories/g) ?? []).length, 2);
+});
+
+test("each item type starts with three relevant fields and retains every secondary field", async () => {
+  const { EditionFields } = await import("../src/pages/PageEditor/PageEditorWorkspace/EditionFields.tsx");
+  const value = itemToFormState(game).edition;
+  const media = ["Edition name", "Series", "Release as printed"];
+  const print = ["Edition name", "Series", "Volume"];
+  const objects = ["Edition name", "Variant", "Packaging"];
+  const expected = {
+    game: media, film: media, book: print, journal_issue: print,
+    hardware: objects, figurine: objects, miniature: objects, lego_set: objects,
+    board_game: ["Edition name", "Printing", "Variant"],
+  };
+  for (const [itemType, labels] of Object.entries(expected)) {
+    const html = renderToStaticMarkup(createElement(EditionFields, { value, itemType, digitalFormat: false }));
+    const document = new JSDOM(html).window.document;
+    const fields = [...document.querySelectorAll("input, select")];
+    assert.equal(fields.length, itemType === "game" ? 25 : 8, itemType);
+    assert.deepEqual(fields.filter((field) => !field.closest("details:not([open])"))
+      .map((field) => field.getAttribute("aria-label")), labels, itemType);
+    assert.equal(document.querySelector('[aria-label="Printing"]').value, "002");
+    assert.equal(document.querySelectorAll("details[open]").length, 0);
+    document.defaultView.close();
+  }
+});
+
+test("read-only release headers only introduce populated groups and preserve zero bytes", () => {
+  const rows = editionRows({ digital_release: { provider: "Harbor", file_bytes: 0, build: "001" } });
+  assert.deepEqual(rows.map(({ heading, label }) => [heading, label]), [
+    ["Digital release", "Storefront"], ["Download & distribution", "Published package size"],
+    ["Technical identifiers", "Build"],
+  ]);
+  assert.equal(rows[1].value, "0 bytes");
 });

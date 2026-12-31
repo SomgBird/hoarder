@@ -45,6 +45,13 @@ Hoarder uses `@react95/core` for components and `@react95/icons` for icons. Use 
 - Open file inputs with an accessible React95 **Browse…** or **Add…** button. Keep the native input hidden and display selected filenames or previews in the app. Give the button a specific accessible name when a screen has more than one picker.
 - Build custom controls with React95 theme colors and bevels. Preserve semantic elements, keyboard behavior and system high-contrast support. Check desktop and narrow layouts and confirm that focus and disabled states are visible with the default scheme and another built-in scheme.
 
+### Keeping catalog forms compact
+
+- Before adding an Edition or Copy Editor field, identify who supplies the fact and whether it belongs to the release, an expected part, a copy or its inventory. Explain shared context once above the group. Use short labels and offer editable suggestions for open vocabularies.
+- For unfamiliar terms or similar fields, add a [shared hint](../../frontend/src/config/catalogHints.ts) with a concrete example. Check hover and keyboard focus in the editor and saved views. Keep the explanation out of the default form layout.
+- Review the whole tab for the affected item types. Keep everyday entry short. Place specialist facts in a named, keyboard-accessible group. Show counts for filled fields or parts. Distinguish unknown from zero and explicit negative answers. Keep mixed and custom formats reachable.
+- Collapsing a group must retain drafts and saved data. Make validation errors easy to locate. Test switching formats, clearing one field, cancelling and retrying, and verify linked copy inventory. Check narrow layouts, Help, Explorer and Layout preview. See the [Edition form](../specs/CATALOG_DATABASE.md#edition-form) for current defaults.
+
 ## Comments and tests
 
 - Improve unclear names and expressions first. Write complete sentences for non-obvious constraints, sources, empty-value semantics and tradeoffs. For example, explain why omitting a layout on PATCH preserves it while sending null resets it. Remove commentary that only repeats the code. Keep experiments and plans in project notes. Document module roles and connections in guides instead of duplicating function inventories.

@@ -114,7 +114,9 @@ const type = (node, value) => act(async () => {
   Object.getOwnPropertyDescriptor(prototype, "value").set.call(node, value);
   node.dispatchEvent(new Event("input", { bubbles: true }));
 });
-const section = (title) => [...container.querySelectorAll("fieldset")].find((node) => node.querySelector(":scope > legend")?.textContent === title);
+const section = (title) => [...container.querySelectorAll("details")].find((node) =>
+  node.querySelector(":scope > summary")?.firstChild.textContent === title)
+  ?? [...container.querySelectorAll("fieldset")].find((node) => node.querySelector(":scope > legend")?.textContent === title);
 const tab = (title) => container.querySelector(`[role="tab"][id="editor-tab-${title}"]`);
 
 test("article galleries select existing copy images, retry, reorder, cancel and open the saved original", async () => {
@@ -983,31 +985,31 @@ test("Page Editor exposes digital release fields and keeps them through a failed
   await render(routed("/page-editor?itemId=42"));
   assert.ok(container.querySelector('a[href="/help?topic=edit-item&window=1"]'));
   await click(tab("Layout"));
-  assert.match(container.textContent, /Storefront:Harbor Store.*Public product ID:00017-a.*Public package ID:org\.harbor\.Game_02/s);
-  assert.match(container.textContent, /Advertised version:v1\.02 RC-1.*Advertised build:00042\/Linux/s);
-  assert.match(container.textContent, /Advertised operating system:Windows 11 \/ Ubuntu 24\.04.*Advertised architecture:x86-64 \/ ARM64/s);
+  assert.match(container.textContent, /Storefront:Harbor Store.*Product ID:00017-a.*Package ID:org\.harbor\.Game_02/s);
+  assert.match(container.textContent, /Version:v1\.02 RC-1.*Build:00042\/Linux/s);
+  assert.match(container.textContent, /Operating system:Windows 11 \/ Ubuntu 24\.04.*Architecture:x86-64 \/ ARM64/s);
   await click(tab("Edition"));
   const field = (name) => section("Digital release").querySelector(`input[aria-label="${name}"]`);
   assert.equal(field("Storefront").value, "Harbor Store");
-  assert.equal(field("Public product ID").value, "00017-a");
-  assert.equal(field("Advertised version").value, "v1.02 RC-1");
-  assert.equal(field("Advertised operating system").value, "Windows 11 / Ubuntu 24.04");
-  await type(field("Advertised architecture"), "Discard this too");
-  await type(field("Advertised build"), "Discard this");
+  assert.equal(field("Product ID").value, "00017-a");
+  assert.equal(field("Version").value, "v1.02 RC-1");
+  assert.equal(field("Operating system").value, "Windows 11 / Ubuntu 24.04");
+  await type(field("Architecture"), "Discard this too");
+  await type(field("Build"), "Discard this");
   await click(button("Cancel"));
   assert.equal(calls.some((call) => call.method !== "GET"), false);
-  assert.match(container.textContent, /Advertised build:00042\/Linux/);
-  assert.match(container.textContent, /Advertised architecture:x86-64 \/ ARM64/);
+  assert.match(container.textContent, /Build:00042\/Linux/);
+  assert.match(container.textContent, /Architecture:x86-64 \/ ARM64/);
   await click(editButton());
   await click(tab("Edition"));
-  assert.equal(field("Advertised build").value, "00042/Linux");
-  await type(field("Advertised build"), "00043/Windows");
-  await type(field("Advertised architecture"), "ARM64");
+  assert.equal(field("Build").value, "00042/Linux");
+  await type(field("Build"), "00043/Windows");
+  await type(field("Architecture"), "ARM64");
   failUpdate = true;
   await click(button("Save"));
   assert.match(container.querySelector('[role="alert"]').textContent, /Update failed/);
-  assert.equal(field("Advertised build").value, "00043/Windows");
-  assert.equal(field("Advertised architecture").value, "ARM64");
+  assert.equal(field("Build").value, "00043/Windows");
+  assert.equal(field("Architecture").value, "ARM64");
   failUpdate = false;
   await click(button("Save"));
   const updates = calls.filter((call) => call.method === "PATCH").map((call) => JSON.parse(call.body));
@@ -1022,14 +1024,14 @@ test("advertised download size appears in both item views and retries an indepen
 
   await render(routed("/page-editor?itemId=42"));
   await click(tab("Layout"));
-  assert.match(container.textContent, /Advertised download size:Up to 3\.5 GB/);
+  assert.match(container.textContent, /Download size:Up to 3\.5 GB/);
   await click(tab("Edition"));
-  const sizeInput = () => section("Digital release").querySelector('input[aria-label="Advertised download size"]');
+  const sizeInput = () => section("Digital release").querySelector('input[aria-label="Download size"]');
   assert.equal(sizeInput().value, "Up to 3.5 GB");
   await type(sizeInput(), "850 MiB");
   await click(button("Cancel"));
   assert.equal(calls.some((call) => call.method !== "GET"), false);
-  assert.match(container.textContent, /Advertised download size:Up to 3\.5 GB/);
+  assert.match(container.textContent, /Download size:Up to 3\.5 GB/);
   await click(editButton());
   await click(tab("Edition"));
   assert.equal(sizeInput().value, "Up to 3.5 GB");
@@ -1054,7 +1056,7 @@ test("digital distribution details appear in both item views and retry only the 
     runtime: "Harbor Launcher 2", requirements: "8 GB RAM", network: "First launch", offline: "Single-player",
   };
   const savedRows = [
-    "Advertised access model:Subscription or purchase", "Delivery method:Launcher download",
+    "Access model:Subscription or purchase", "Delivery method:Launcher download",
     "Package format:ZIP", "Published package size:0 bytes", "Required runtime:Harbor Launcher 2",
     "System requirements:8 GB RAM", "Network requirements:First launch", "Offline support:Single-player",
   ];
@@ -1148,4 +1150,70 @@ test("React95 hints explain edition parts on hover and keyboard focus without ch
   assert.equal(partType.querySelector('[role="tooltip"]'), null);
   await click(button("Save"));
   assert.deepEqual(savedPayload, {});
+});
+
+test("digital defaults, editable suggestions and collapsed counts preserve a minimal patch", async () => {
+  const item = {
+    ...storedItem, item_type: { id: 2, name: "game" }, details: { type_name: "game" },
+    format: { id: 9, name: "Digital" }, digital_release: { file_bytes: 0, build: "007" },
+  };
+  await render(createElement(PageEditorWorkspace, { existingItem: item, onClose() {} }));
+  await click(tab("Edition"));
+  const digital = section("Digital release");
+  const download = section("Download & distribution");
+  const compatibility = section("Compatibility & requirements");
+  const field = (name) => digital.querySelector(`input[aria-label="${name}"]`);
+  assert.equal(digital.open, true);
+  assert.equal(download.open, false);
+  assert.equal(download.querySelector("summary").textContent, "Download & distribution (1)");
+  assert.equal(digital.querySelector("summary").textContent, "Digital release (2)");
+  assert.equal([...digital.querySelectorAll("input, select")].filter((field) => !field.closest("details:not([open])")).length, 5);
+  assert.ok([...field("Storefront").list.options].some((option) => option.value === "GOG"));
+  assert.ok([...field("Access model").list.options].some((option) => option.value === "Subscription"));
+  await type(field("Storefront"), "Local store");
+  await type(field("Access model"), "Library loan");
+  await click(compatibility.querySelector("summary"));
+  assert.equal(compatibility.open, true);
+  await type(field("Architecture"), "ARM64");
+  await click(compatibility.querySelector("summary"));
+  assert.equal(compatibility.open, false);
+  assert.equal(compatibility.querySelector("summary").textContent, "Compatibility & requirements (1)");
+  await click(digital.querySelector("summary"));
+  assert.equal(digital.open, false);
+  assert.equal(digital.querySelector("summary").textContent, "Digital release (5)");
+  await click(button("Save"));
+  assert.deepEqual(savedPayload, { digital_release: {
+    provider: "Local store", access_model: "Library loan", architecture: "ARM64",
+  } });
+});
+
+test("digital hints distinguish similar fields and explain exact bytes in the editor and saved views", async () => {
+  storedItem.item_type = { id: 2, name: "game" };
+  storedItem.details = { type_name: "game" };
+  storedItem.format = { id: 9, name: "Digital" };
+  storedItem.digital_release = { file_bytes: 0, version: "1.2", build: "0042" };
+  await render(routed("/page-editor?itemId=42"));
+  await click(tab("Edition"));
+  const digital = section("Digital release");
+  const labels = [...digital.querySelectorAll("label")];
+  assert.equal(labels.length, 17);
+  for (const label of labels) assert.ok(label.closest("[aria-description]"), label.textContent);
+  const hint = (name) => labels.find((label) => label.textContent === name).closest("[aria-description]");
+  assert.match(hint("Product ID").getAttribute("aria-description"), /private activation key/);
+  assert.match(hint("Package ID").getAttribute("aria-description"), /several packages/);
+  await click(section("Download & distribution").querySelector("summary"));
+  const bytes = hint("Published package size (bytes)");
+  await act(async () => bytes.focus());
+  const explanation = bytes.querySelector('[role="tooltip"]').textContent;
+  assert.match(explanation, /exact byte count.*Download size/);
+  const checkReadOnly = () => {
+    const label = [...container.querySelectorAll("td [aria-description]")]
+      .find((element) => element.textContent === "Published package size");
+    assert.equal(label.getAttribute("aria-description"), explanation);
+  };
+  await click(tab("Layout"));
+  checkReadOnly();
+  await click(button("Cancel"));
+  checkReadOnly();
+  assert.equal(calls.some((call) => call.method !== "GET"), false);
 });

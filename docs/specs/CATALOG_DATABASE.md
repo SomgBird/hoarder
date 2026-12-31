@@ -88,9 +88,22 @@ Add a unique index on the existing `owned_copy(item_id,id)` to support a composi
 - For an unlisted extra require state `extra`, a nonblank `extra_label`, NULL `component_id` and positive or unknown count. SQLite permits multiple such lines per copy. All other states require a component and NULL extra label. Keep extras out of shared contents and completeness calculations. A publisher-listed optional spare remains an expected component. A separately collected release can have an `item_relation`. Neither creates an owned copy automatically.
 - Reorder by UUID with collision-safe position updates in one transaction. Preserve component IDs across edits. Show affected copies before deleting a referenced component and require explicit removal or reassignment of observations. A normal change of format or platform never deletes contents.
 
+### Edition form
+
+The [Edition fields](../../frontend/src/pages/PageEditor/PageEditorWorkspace/EditionFields.tsx) start with three shared fields. These defaults guide entry. Every field remains optional and available for every type in its original scope.
+
+| Item type | First fields |
+| --- | --- |
+| Book, journal issue | Edition name, Series, Volume |
+| Film, video game | Edition name, Series, Release as printed |
+| Board game | Edition name, Printing, Variant |
+| Figurine, miniature, LEGO set, hardware | Edition name, Variant, Packaging |
+
+**Additional edition details** holds the other fields and Date detail. Keep exact Release date on General. **Expected contents** opens on demand for any item. Its count is the number of parts, independent of quantities and copy inventory. Other headings count populated fields, including a published zero byte count. Closing a group keeps pending changes. Reopening the editor restores saved values with the default groups open.
+
 ### Expected disc details
 
-On a game’s **Edition** tab, use **Disc** as the part type to edit that part’s **Disc family** and **Disc region**. This works with optical-disc, mixed-media and custom-format games. Use separate parts for install, play and bonus discs. Their order and purpose come from the expected parts list. Both read-only Info views show the saved details beside each disc.
+On a game’s **Edition** tab, open **Expected contents** and use **Disc** as the part type to edit that part’s **Disc family** and **Disc region**. This works with optical-disc, mixed-media and custom-format games. Use separate parts for install, play and bonus discs. Their order and purpose come from the expected parts list. Both read-only Info views show the saved details beside each disc.
 
 The item API accepts optional `components[].expected_disc` with `family`, `region`, `catalog_id`, `original_version`, `extra_download` and `required_accessories`. The text fields accept up to 256 characters on one line and preserve the wording as entered. The catalog ID identifies the expected disc in the publisher’s catalog and can be edited independently of the part’s printed code. **Required download** maps to true for Required, false for Not required and null for Unknown. Info shows the requirement when known. Omit a field to preserve it or send null to clear it. Send null for `expected_disc` to clear all editor-managed disc facts.
 
@@ -100,17 +113,28 @@ Family, region and catalog ID use the `disc` detail profile. The intended build,
 
 ### Digital game release
 
-Enter the **Storefront**, **Public product ID** and **Public package ID** in the **Digital release** section of the game's **Edition** tab. The product ID identifies the public store listing and the package ID identifies the distributed package. Enter public identifiers from the store or publisher and leave unknown fields blank. The fields are available for games with any format, including a custom or unset format. Changing format preserves the saved values. Explorer Info and Layout preview show the saved details.
+Selecting **Digital** in Catalog opens this group for games. Physical, custom and unset formats start collapsed and keep the same controls available for mixed releases. Use the [same field groups](../../frontend/src/config/digitalRelease.ts) in the form and both read-only Info views. Omit empty groups in Info.
+
+| Group | Fields |
+| --- | --- |
+| Digital release | Release type, Storefront, Product ID, Access model, Version |
+| Compatibility & requirements | Operating system, Architecture, Required runtime, System requirements, Network requirements, Offline support |
+| Download & distribution | Download size, Delivery method, Package format, Published package size (bytes) |
+| Technical identifiers | Package ID, Build |
+
+Storefront and Access model offer suggestions and accept custom text. The whole section describes the public offer, so labels state each fact once. Hover over a dotted label or focus it with Tab for an example. Escape dismisses the hint. Digital fields share their explanations with Explorer and Layout preview.
+
+Enter the **Storefront**, **Product ID** and **Package ID** in the **Digital release** section of the game's **Edition** tab. The product ID identifies the public store listing and the package ID identifies the distributed package. Enter public identifiers from the store or publisher and leave unknown fields blank. The fields are available for games with any format, including a custom or unset format. Changing format preserves the saved values. Explorer Info and Layout preview show the saved details.
 
 Choose **Base game**, **DLC** or **Bundle** under **Release type**. Select **Unknown** to clear the classification. Editions saved before this field was introduced reopen as Unknown.
 
-Use **Advertised version** and **Advertised build** for the publisher’s version label and build identifier. Each field is optional and can be cleared independently. Earlier records reopen with both unknown. Observed installations belong with copy evidence.
+Use **Version** and **Build** for the publisher’s version label and build identifier. Each field is optional and can be cleared independently. Earlier records reopen with both unknown. Observed installations belong with copy evidence.
 
-Use **Advertised operating system** and **Advertised architecture** to record published compatibility for the edition. Either field can list several targets, such as “Windows 11 / Ubuntu 24.04” or “x86-64 / ARM64”. Leave either field blank if unknown. Explorer Info and Layout preview show the saved wording.
+Use **Operating system** and **Architecture** to record published compatibility for the edition. Either field can list several targets, such as “Windows 11 / Ubuntu 24.04” or “x86-64 / ARM64”. Leave either field blank if unknown. Explorer Info and Layout preview show the saved wording.
 
-Use **Advertised download size** for the size stated by the store or publisher. Include the published unit and any qualifier, as in “Up to 3.5 GB”. Explorer Info and Layout preview show the saved text. Leave the field blank if unknown. Exact file byte counts and installed storage are separate facts.
+Use **Download size** for the size stated by the store or publisher. Include the published unit and any qualifier, as in “Up to 3.5 GB”. Explorer Info and Layout preview show the saved text. Leave the field blank if unknown. Exact file byte counts and installed storage are separate facts.
 
-Use **Advertised access model** for the public offer, such as “One-time purchase or included with a subscription”. Use **Delivery method** for how the title is supplied and **Package format** for the file or installer type. **Published package size (bytes)** stores an exact count when the distributor supplies one. A count of zero is distinct from unknown. The collector’s acquired license, expiry and redemption belong with copy evidence.
+Use **Access model** for the public offer, such as “One-time purchase or included with a subscription”. Use **Delivery method** for how the title is supplied and **Package format** for the file or installer type. **Published package size (bytes)** stores an exact count when the distributor supplies one. A count of zero is distinct from unknown. The collector’s acquired license, expiry and redemption belong with copy evidence.
 
 Use **Required runtime**, **System requirements**, **Network requirements** and **Offline support** to preserve the publisher’s conditions, including qualifications such as “Single-player after activation”. Verified offline behavior belongs with the particular copy or installation.
 

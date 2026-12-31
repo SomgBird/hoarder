@@ -23,6 +23,7 @@ Copy into PLAN.md when advancing a release. Replace placeholders; retain unresol
 - [ ] Happy path with concrete inputs/results.
 - [ ] Restart and pre-existing data behavior.
 - [ ] Meaningful failure/cancel/retry cases.
+- [ ] For catalog fields, review [default visibility and grouping](CODING_GUIDELINES.md#keeping-catalog-forms-compact) and test collapsed edits and linked copies.
 - [ ] Applicable keyboard/narrow viewport/Help checks.
 - [ ] Automated checks and evidence location.
 

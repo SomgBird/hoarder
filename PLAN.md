@@ -6,8 +6,9 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 
 - **Status** — In progress. [Tracker and schema 2](docs/releases/alpha-0.2/TRACKER.md) are implemented on this branch. The [release](ROADMAP.md#alpha-02--wanted-tracking-catalog-upgrade-shopping-and-barcode-printing) remains in progress.
 - **Owner requirements** — Include [editor and read-only Explorer item page updates](ROADMAP.md#catalog-upgrade) in the Alpha 0.2 database upgrade. Cover media and platform combinations, including Game Boy Advance cartridges and consoles. Keep wanted tracking ahead of scanning. Shopping and barcode printing stay in 0.2.
-- **Collector action** — Describe a digital game’s public offer, package and advertised requirements in the Edition tab.
-- **After reopening** — Explorer Info and Layout preview show the complete digital release at the original item address. Each fact can be cleared independently.
+- **Owner requirement** — Simplify Edition for all item types, preserve Copy Editor behavior and document the approach for future fields.
+- **Collector action** — Enter common details first, expand specialist groups when needed and see which groups contain data.
+- **After reopening** — Edition reopens with type-specific defaults and counts. Explorer and Layout preview show populated digital groups. Copies retain their linked parts.
 - **Existing support** — The [GBA collection](docs/releases/alpha-0.2/INVENTORY.md#catalog-upgrade-and-backup-verification) and [digital release details](docs/specs/CATALOG_DATABASE.md#digital-game-release) survive restart and restore.
 - **First missing piece** — Record the acquired entitlement and expiry on one digital game copy.
 - **Proposed scope** — Continue copy-specific digital evidence in the [game checklist](docs/specs/ALPHA_0_2.md#game-checklist) using the [catalog field ownership rules](docs/specs/CATALOG_DATABASE.md#field-ownership).
@@ -50,6 +51,7 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 34. Added [advertised digital operating system and architecture](docs/releases/alpha-0.2/INVENTORY.md#advertised-digital-operating-system-and-architecture) to the same views.
 35. Added [advertised digital download size](docs/releases/alpha-0.2/INVENTORY.md#advertised-digital-download-size) to the same views.
 36. Completed the [digital release access, distribution and requirements](docs/releases/alpha-0.2/INVENTORY.md#digital-release-access-distribution-and-requirements) fields in Page Editor and both read-only views.
+37. Reworked [Edition for all nine item types](docs/releases/alpha-0.2/INVENTORY.md#compact-edition-form) and updated Help, Info and the form review checklist.
 
 ## Acceptance checks
 
@@ -92,6 +94,7 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 - [x] Record advertised operating system and architecture, clear each independently, and reopen both after retry, restart and full restore. Preserve the existing version and build.
 - [x] Reopen the advertised download size with its published wording through retry, restart and full restore. Clear the size independently and reopen earlier editions with size unknown.
 - [x] Reopen the complete digital release through retry, restart and full restore, including a mixed access offer and separate network and offline conditions. Keep a published zero byte count distinct from unknown and clear each field independently.
+- [x] Verify three shared fields and five extra for Digital games, custom values, collapsed edits, format switches, Cancel, retry and linked Copy Editor inventory after restart.
 
 ## Decisions and invariants
 
@@ -105,9 +108,9 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 
 | Field | Checkpoint |
 | --- | --- |
-| Date, branch, revision | 2026-12-31 on `hoarder-alpha-0.2`. The commit containing this handoff records the verified digital release changes based on `bc5ba9e`. |
-| Outcome | Page Editor records the complete advertised digital release. Explorer and Layout preview show the saved details. |
-| Checks | See [digital release access, distribution and requirements](docs/releases/alpha-0.2/INVENTORY.md#digital-release-access-distribution-and-requirements). |
-| Decision | Preserve public offer and requirements as optional text. Store an exact package count separately from the advertised size, bounded by the browser’s safe integer range. |
+| Date, branch, revision | 2026-12-31 on `hoarder-alpha-0.2` based on `21abd8e`. The commit containing this handoff includes the Edition UI, tests, Help, roadmap and documentation. |
+| Outcome | All nine item types have compact defaults. All 17 digital fields have shared hints. Optional groups retain drafts, and Copy Editor keeps linked inventory. |
+| Checks | [Compact Edition form](docs/releases/alpha-0.2/INVENTORY.md#compact-edition-form) covers 216 frontend tests, lint, build, Chrome and restart. Backend suite and restore were not rerun. |
+| Decision | Keep exact dates on General and release wording on Edition. Use [type-specific defaults](docs/specs/CATALOG_DATABASE.md#edition-form) and review [new fields](docs/development/CODING_GUIDELINES.md#keeping-catalog-forms-compact) before expanding forms. |
 | Open issues | Live walkthroughs for disc catalog IDs and disc accessories remain open, along with the release-wide alternate-theme review. Closing the restore tab can lose its pending token. See [navigation and manual create retry findings](docs/development/CODE_REVIEW.md#remaining-findings). |
 | Next action | Add acquired digital entitlement and expiry to Copy Editor and the read-only Copies views. |

@@ -27,6 +27,11 @@ export function PageEditorWorkspace({ onClose, onSaved, ...source }: PageEditorW
   } = useItemEditor(source, onSaved);
   const typeName = metadata.itemType ? ITEM_TYPE_LABELS[metadata.itemType] : "Item";
 
+  const formatId = metadata.item.format_id;
+  const format = existingItem?.format && String(existingItem.format.id) === formatId
+    ? existingItem.format.name
+    : references.options.formats.find((option) => option.value === formatId)?.label;
+
   return <ReferenceContext.Provider value={references}>
     <PageEditorWindow className={styles.workspace} onClose={onClose} busy={busy} editing={!!existingItem}>
       <header className={styles.identity}>
@@ -39,7 +44,8 @@ export function PageEditorWorkspace({ onClose, onSaved, ...source }: PageEditorW
       <Frame className={styles.sheet} bgColor="$material" boxShadow="$out">
         <fieldset disabled={locked || savedItem !== null} className={styles.field_group}>
           <EditorPanel title="Edition" active={active}>
-            <EditionEditor value={edition} onChange={setEdition} item={existingItem} isGame={metadata.itemType === "game"} />
+            <EditionEditor value={edition} onChange={setEdition} item={existingItem}
+              itemType={metadata.itemType} digitalFormat={format?.trim().toLowerCase() === "digital"} />
           </EditorPanel>
           <ItemMetadataPanels metadata={metadata} active={active} editing={!!existingItem} />
         </fieldset>

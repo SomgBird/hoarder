@@ -135,3 +135,22 @@
   }
 }
 .optionalPart { display: flex; align-items: center; gap: 4px; }
+
+.editionGroup {
+  min-width: 0;
+  box-shadow: var(--r95-shadow-out);
+}
+.editionGroup summary {
+  padding: 7px 10px;
+  cursor: pointer;
+  font-weight: bold;
+}
+.editionGroup summary:focus-visible { outline: 1px dotted currentColor; outline-offset: -4px; }
+.editionGroup > div { padding: 4px 10px 10px; }
+.box .editionGroup, .editionGroup .editionGroup {
+  margin-top: 8px;
+  box-shadow: none;
+  border-top: 1px solid var(--r95-color-borderDark);
+}
+.box .editionGroup summary, .editionGroup .editionGroup summary { padding-inline: 2px; font-weight: normal; }
+.box .editionGroup > div, .editionGroup .editionGroup > div { padding: 4px 0; }

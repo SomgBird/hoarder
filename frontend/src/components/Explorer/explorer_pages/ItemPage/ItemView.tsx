@@ -53,7 +53,10 @@ function ItemView({ item, layout = item.page_layout }: Props) {
 
   const sections: Record<SectionName, ReactNode> = {
     info: infoRows.length > 0 ? <><h2>Info</h2><table><tbody>
-      {infoRows.map((row) => <tr key={row.label}><td><CatalogLabel label={row.label} />:</td><td>{row.value}</td></tr>)}
+      {infoRows.map((row) => <Fragment key={row.label}>
+        {row.heading && <tr><th colSpan={2} className={styles.infoHeading}>{row.heading}</th></tr>}
+        <tr><td><CatalogLabel label={row.label} />:</td><td>{row.value}</td></tr>
+      </Fragment>)}
     </tbody></table></> : null,
     description: item.description ? <><h2>Description</h2><div className={styles.prose}>{item.description}</div></> : null,
     copies: <OwnedCopies item={item} />,
