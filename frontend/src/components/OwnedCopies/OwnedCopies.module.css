@@ -22,6 +22,7 @@
 .inventory { padding-left: 18px; margin: 8px 0; }
 .inventory li { margin-block: 4px; }
 .inventory div { white-space: pre-wrap; }
+.printedCode { white-space: pre-wrap; overflow-wrap: anywhere; }
 .serviceHistory { padding-left: 18px; margin: 6px 0 10px; }
 .serviceHistory li { margin-block: 5px; overflow-wrap: anywhere; }
 .serviceHistory div { white-space: pre-wrap; }

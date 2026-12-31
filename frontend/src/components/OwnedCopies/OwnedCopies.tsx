@@ -53,8 +53,19 @@ export function CopyPhotoList({ copy, onOpen }: { copy: OwnedCopyRead; onOpen: (
   </ul>;
 }
 
-export function CartridgeDetails({ line }: { line?: OwnedCopyRead["inventory"][number] }) {
+export function CartridgeDetails({ line, expectedCodes = [] }: {
+  line?: OwnedCopyRead["inventory"][number]; expectedCodes?: string[];
+}) {
+  const labelCodes = line?.label_product_codes ?? [];
+  const hasDifferentLabel = expectedCodes.length > 0 && labelCodes.some((code) => !expectedCodes.includes(code));
   return <>
+    {labelCodes.map((code, index) => <div key={index}>
+      Label product code <span className={styles.printedCode}>{code}</span>
+    </div>)}
+    {labelCodes.length > 1 && <div>Multiple label product codes recorded</div>}
+    {hasDifferentLabel && <div>Label differs from expected printed code{" "}
+      <span className={styles.printedCode}>{expectedCodes.join(" / ")}</span>
+    </div>}
     {line?.case_stamps?.map((stamp, index) => <div key={index}>Case stamp {stamp}</div>)}
     {line?.pcb_revisions?.map((revision) => <div key={revision}>PCB revision {revision}</div>)}
     {line?.panel_positions?.map((position) => <div key={position}>Panel position {position}</div>)}
@@ -77,7 +88,7 @@ export function CopyInventoryList({ item, copy }: { item: ItemRead; copy: OwnedC
       <strong>{part ? describePart(part) : line?.extra_label}</strong>
       {" — "}{stateLabels[line?.state ?? "unknown"]}
       {line?.quantity_seen != null && ` · seen ${line.quantity_seen}`}
-      <CartridgeDetails line={line} />
+      <CartridgeDetails line={line} expectedCodes={part?.printed_codes} />
       {line?.notes && <div>{line.notes}</div>}
     </li>)}
   </ul>;

@@ -37,6 +37,90 @@ class InventoryTests(unittest.TestCase):
         return client.post(COPIES + "/with-photos", data={"draft": json.dumps(draft)},
                            files={"files": ("front.png", self.photo, "image/png")})
 
+    def test_label_product_code_survives_retry_restart_and_restore_on_its_cartridge(self):
+        expected = "AGB-AXVE-USA"
+        printed = " 00-AGB-AXVE  EUR "
+        header = {"game_code": "AXVE", "revision": 0}
+        line = observation(self.cart, "substituted")
+        draft = {"request_id": str(uuid4()), "descriptions": ["Front label"], "inventory": [
+            dict(line, label_product_code=printed, case_stamp="012 A", gba_header=header),
+        ]}
+        with open_collection(self.db) as client:
+            item(client, components=[dict(self.cart, printed_code=expected), self.box],
+                 details={"type_name": "game", "game_platform_id": platform(client)})
+            first_draft = {"request_id": str(uuid4()), "inventory": [
+                observation(self.cart, "present", label_product_code=expected),
+            ]}
+            client.post(COPIES, json=first_draft).raise_for_status()
+            response = self.submit(client, draft)
+            response.raise_for_status()
+            saved = response.json()
+            self.assertEqual(self.submit(client, draft).json(), saved)
+            first, second = sorted(saved["owned_copies"], key=lambda copy: copy["id"])
+            self.assertEqual(first["inventory"][0]["label_product_codes"], [expected])
+            self.assertEqual(second["inventory"][0]["label_product_codes"], [printed])
+            address = COPIES + "/" + str(second["id"])
+            for invalid in [
+                dict(line, label_product_code=" "), dict(line, label_product_code="A\nB"),
+                dict(line, label_product_code="a" * 257), dict(line, state="unknown", label_product_code="A"),
+                dict(line, state="missing", label_product_code="A"),
+                observation(self.box, "present", label_product_code="A"),
+            ]:
+                self.assertEqual(client.put(address, json={"inventory": [invalid]}).status_code, 422)
+            changed = dict(draft, inventory=[dict(draft["inventory"][0], label_product_code="changed")])
+            self.assertEqual(self.submit(client, changed).status_code, 409)
+            with closing(sqlite3.connect(self.db)) as connection:
+                codes = connection.execute("""
+                    SELECT identifier.value, source.method, identifier.component_id
+                    FROM catalog_identifier AS identifier JOIN catalog_source AS source ON source.id=identifier.source_id
+                    WHERE identifier.copy_id=? AND identifier.scheme='product' AND identifier.location='front_label'
+                """, (second["id"],)).fetchall()
+                self.assertEqual(codes, [(printed, "inspection", None)])
+        with open_collection(self.db) as client:
+            self.assertEqual(client.get("/items/1").json(), saved)
+            backup = export(client, "full")
+            for fields, readings in [
+                ({"notes": "Label checked"}, [printed]),
+                ({"label_product_code": "AGB-AXVE-EUR"}, ["AGB-AXVE-EUR"]),
+                ({"label_product_code": None}, []),
+            ]:
+                response = client.put(address, json={"inventory": [dict(line, **fields)]})
+                response.raise_for_status()
+                updated = response.json()
+                untouched, edited = sorted(updated["owned_copies"], key=lambda copy: copy["id"])
+                self.assertEqual(untouched, first)
+                self.assertEqual(updated["components"], saved["components"])
+                part, = edited["inventory"]
+                self.assertEqual(part["label_product_codes"], readings)
+                self.assertEqual(part["case_stamps"], ["012 A"])
+                self.assertEqual(part["gba_headers"], [header])
+            apply(client, upload(client, backup).json()).raise_for_status()
+        with open_collection(self.db) as client:
+            self.assertEqual(self.submit(client, draft).json(), saved)
+
+    def test_multiple_label_product_codes_block_changes_to_that_field_only(self):
+        line = observation(self.cart, "present")
+        with open_collection(self.db) as client:
+            item(client, components=[self.cart], details={"type_name": "game", "game_platform_id": platform(client)})
+            response = client.post(COPIES, json={"request_id": str(uuid4()), "inventory": [
+                dict(line, label_product_code="AGB-AXVE-USA"),
+            ]})
+            response.raise_for_status()
+        with closing(sqlite3.connect(self.db)) as connection, connection:
+            connection.execute("""
+                INSERT INTO catalog_identifier (id,item_id,copy_id,inventory_id,source_id,scheme,location,value)
+                SELECT ?,item_id,copy_id,inventory_id,source_id,scheme,location,'AGB-AXVE-EUR' FROM catalog_identifier
+            """, (uuid4().hex,))
+        with open_collection(self.db) as client:
+            address = COPIES + "/1"
+            blocked = client.put(address, json={"inventory": [dict(line, label_product_code=None)]})
+            self.assertEqual(blocked.status_code, 409)
+            response = client.put(address, json={"inventory": [dict(line, case_stamp="12")]})
+            response.raise_for_status()
+            part, = response.json()["owned_copies"][0]["inventory"]
+            self.assertCountEqual(part["label_product_codes"], ["AGB-AXVE-USA", "AGB-AXVE-EUR"])
+            self.assertEqual(part["case_stamps"], ["12"])
+
     def test_board_part_markings_have_separate_sources_and_survive_retry_restart_and_restore(self):
         line = observation(self.cart, "present")
         inspected = dict(line, rom_marking="AGB-AXVE-0", flash_marking="MX29L010TC-15",

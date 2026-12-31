@@ -149,3 +149,11 @@ On 2026-12-31, working from `74f0a75`, the [edition API tests](../../../backend/
 In Chrome with a disposable profile and collection, opened the Page Editor Help, tabbed to Printed code, entered `AGB-AXVE-USA`, reordered the cartridge and saved at 1200 px. Reopened at 390 px in modernDark, checked field fit and cancelled a change. Explorer and Layout preview showed the saved printed code with the copy’s separate AXVE header. Cleared the printed code in Page Editor and verified the header still reopened.
 
 From backend, `python -m unittest discover -s tests` passed 149 tests with one Windows symlink skip. From frontend, `npm.cmd test` passed 196 tests. Lint, build, type generation and the generated API check passed. The build reported the existing chunk-size warning.
+
+## GBA front-label product codes
+
+On 2026-12-31, working from `47d1b02`, the [inventory tests](../../../backend/tests/test_inventory.py) recorded two front-label codes through JSON and multipart writes. They covered exact text, invalid inputs and targets, save retries, omitted codes, correcting and clearing a code, restart and full restore. The expected part kept its printed code, and the second cartridge retained its own case stamp and AXVE software header. Multiple label readings remained visible and blocked edits to that code while allowing a case stamp change. The [editor regression](../../../frontend/tests/owned-copies.test.mjs) verified failed save retry, mismatch display and independent clearing.
+
+In Chrome with a disposable profile and collection, opened Copy Editor Help, entered `AGB-AXVE-EUR` on copy #2, tabbed to Case stamp and saved at 1200 px. Reopened at 390 px in modernDark, checked field fit and cancelled an edit. Explorer and Layout preview flagged the label on copy #2 against the expected `AGB-AXVE-USA`. Copy #1 matched the expected code. The copy’s AXVE header and stamp reopened separately.
+
+From backend, `python -m unittest discover -s tests` passed 151 tests with one Windows symlink skip. From frontend, `npm.cmd test` passed 197 tests. Lint, build, type generation and the generated API check passed. The build reported the existing chunk-size warning.

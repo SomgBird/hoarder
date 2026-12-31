@@ -571,6 +571,48 @@ test("PCB revision is a cartridge observation and clears without rewriting the s
   }
 });
 
+test("a differing cartridge label retries and clears without changing the expected code, stamp or header", async (t) => {
+  const expected = "AGB-AXVE-USA";
+  const observed = "AGB-AXVE-EUR";
+  item.details = { type_name: "game", game_platform: { name: "Game Boy Advance" } };
+  item.components = [
+    { id: "cart", kind: "cartridge", label: "Cartridge", printed_codes: [expected] },
+    { id: "box", kind: "box", label: "Box" },
+  ];
+  const line = {
+    id: "seen", component_id: "cart", state: "present", case_stamps: ["012"], gba_headers: [{ game_code: "AXVE" }],
+  };
+  const original = { ...first, inventory: [line] };
+  const saved = { ...first, inventory: [{ ...line, label_product_codes: [observed] }] };
+  const save = t.mock.method(itemService, "updateCopy", async () => ({ ...item, owned_copies: [saved] }));
+  save.mock.mockImplementationOnce(async () => { throw new Error("Save failed"); });
+  await render([original]);
+  await click("Edit copy");
+  await click("Inventory");
+  assert.equal(field("Label product code").value, "");
+  assert.match(inventoryGroups()[0].textContent, /Expected printed code AGB-AXVE-USA/);
+  assert.doesNotMatch(inventoryGroups()[1].textContent, /Label product code/);
+  await change("Label product code", observed);
+  await click("Save copy");
+  assert.equal(field("Label product code").value, observed);
+  await click("Save copy");
+  assert.match(details().textContent, /Label product code AGB-AXVE-EUR.*Label differs from expected printed code AGB-AXVE-USA/);
+  assert.match(details().textContent, /Case stamp 012.*Game code AXVE/);
+  await click("Edit copy");
+  await click("Inventory");
+  assert.equal(field("Label product code").value, observed);
+  await change("Label product code", "");
+  save.mock.mockImplementation(async () => ({ ...item, owned_copies: [original] }));
+  await click("Save copy");
+  assert.doesNotMatch(details().textContent, /Label product code|Label differs/);
+  const writes = save.mock.calls.map((call) => call.arguments[2].inventory[0]);
+  assert.deepEqual(writes[0], writes[1]);
+  assert.deepEqual(writes.map((part) => part.label_product_code), [observed, observed, null]);
+  for (const part of writes) {
+    assert.ok(!("case_stamp" in part || "gba_header" in part || "printed_code" in part));
+  }
+});
+
 test("case stamps keep leading zeros, survive failed saves and clear independently of headers", async (t) => {
   item.details = { type_name: "game", game_platform: { name: "Game Boy Advance" } };
   item.components = [{ id: "cart", kind: "cartridge", label: "Cartridge" }, { id: "box", kind: "box", label: "Box" }];

@@ -52,6 +52,7 @@ class InventoryLine(_Strict):
 class InventoryWrite(InventoryLine):
     gba_header: GbaHeader | None = None
     case_stamp: PrintedMarking | None = None
+    label_product_code: PrintedMarking | None = None
     pcb_revision: PrintedMarking | None = None
     panel_position: PrintedMarking | None = None
     rom_marking: PrintedMarking | None = None
@@ -68,4 +69,5 @@ class InventoryRead(InventoryLine, _Read):
     panel_positions: list[str] = Field(default_factory=list)
     pcb_revisions: list[str] = Field(default_factory=list)
     case_stamps: list[str] = Field(default_factory=list)
+    label_product_codes: list[str] = Field(default_factory=list)
     gba_headers: list[GbaHeader] = Field(default_factory=list)

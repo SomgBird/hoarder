@@ -1,4 +1,4 @@
-"""GBA headers, board markings and case stamps scoped to a cartridge in one copy."""
+"""GBA headers and physical markings scoped to a cartridge in one copy."""
 from datetime import datetime, timezone
 import json
 from uuid import UUID, uuid4
@@ -15,7 +15,11 @@ BOARD_FIELDS = {"pcb_revision": "PCB revisions", "panel_position": "panel positi
 PART_MARKING_FUNCTIONS = {
     "rom_marking": "ROM", "flash_marking": "flash", "rtc_marking": "RTC", "battery_marking": "battery",
 }
-CARTRIDGE_FIELDS = {"gba_header", "case_stamp", *BOARD_FIELDS, *PART_MARKING_FUNCTIONS}
+PRINTED_IDENTIFIERS = {
+    "case_stamp": ("stamp", "case", "case stamps"),
+    "label_product_code": ("product", "front_label", "label product codes"),
+}
+CARTRIDGE_FIELDS = {"gba_header", *PRINTED_IDENTIFIERS, *BOARD_FIELDS, *PART_MARKING_FUNCTIONS}
 
 
 def _details(session: Session, item_id: int, kind: str, inventory_id: UUID | None = None):
@@ -37,10 +41,11 @@ def _headers(session: Session, item_id: int, inventory_id: UUID | None = None):
             yield record, facts, GbaHeader(game_code=facts.get("game_code"), revision=facts.get("revision"))
 
 
-def _case_stamps(item_id: int):
+def _printed_identifiers(item_id: int, field: str):
+    scheme, location, _ = PRINTED_IDENTIFIERS[field]
     return select(CatalogIdentifier).where(
         CatalogIdentifier.item_id == item_id, CatalogIdentifier.inventory_id.is_not(None),
-        CatalogIdentifier.scheme == "stamp", CatalogIdentifier.location == "case",
+        CatalogIdentifier.scheme == scheme, CatalogIdentifier.location == location,
     ).order_by(CatalogIdentifier.id)
 
 
@@ -66,8 +71,10 @@ def read_cartridges(session: Session, item_id: int, lines: dict[UUID, InventoryR
         for field, value in _board_values(facts).items():
             if value not in readings[field]:
                 readings[field].append(value)
-    for stamp in session.exec(_case_stamps(item_id)):
+    for stamp in session.exec(_printed_identifiers(item_id, "case_stamp")):
         lines[stamp.inventory_id].case_stamps.append(stamp.value)
+    for label in session.exec(_printed_identifiers(item_id, "label_product_code")):
+        lines[label.inventory_id].label_product_codes.append(label.value)
     for record, _, header in _headers(session, item_id):
         readings = lines[record.inventory_id].gba_headers
         if header not in readings:
@@ -76,7 +83,8 @@ def read_cartridges(session: Session, item_id: int, lines: dict[UUID, InventoryR
 
 def update_cartridge(session: Session, item_id: int, copy_id: int, line: InventoryWrite) -> None:
     board = line.model_dump(include=BOARD_FIELDS.keys() | PART_MARKING_FUNCTIONS.keys(), exclude_unset=True)
-    if line.gba_header is not None or line.case_stamp is not None or any(board.values()):
+    printed = line.model_dump(include=PRINTED_IDENTIFIERS.keys(), exclude_unset=True)
+    if line.gba_header is not None or any(printed.values()) or any(board.values()):
         game = session.get(VideoGame, item_id)
         platform = game.game_platform if game else None
         part = session.get(Component, line.component_id) if line.component_id else None
@@ -87,28 +95,31 @@ def update_cartridge(session: Session, item_id: int, copy_id: int, line: Invento
 
     if board:
         _replace_board_markings(session, item_id, copy_id, line.id, board)
-    if "case_stamp" in line.model_fields_set:
-        _replace_stamp(session, item_id, copy_id, line)
+    for field, value in printed.items():
+        _replace_printed_identifier(session, item_id, copy_id, line.id, field=field, value=value)
     if "gba_header" in line.model_fields_set:
         _replace_header(session, item_id, copy_id, line)
 
 
-def _replace_stamp(session: Session, item_id: int, copy_id: int, line: InventoryWrite) -> None:
-    stamps = session.exec(_case_stamps(item_id).where(CatalogIdentifier.inventory_id == line.id)).all()
-    if len(stamps) > 1:
-        raise ConflictError("Review multiple case stamps before editing.")
-    if stamps:
-        if line.case_stamp is None:
-            session.delete(stamps[0])
+def _replace_printed_identifier(session: Session, item_id: int, copy_id: int, inventory_id: UUID,
+                                *, field: str, value: str | None) -> None:
+    scheme, location, label = PRINTED_IDENTIFIERS[field]
+    query = _printed_identifiers(item_id, field).where(CatalogIdentifier.inventory_id == inventory_id)
+    current = session.exec(query).all()
+    if len(current) > 1:
+        raise ConflictError(f"Review multiple {label} before editing.")
+    if current:
+        if value is None:
+            session.delete(current[0])
         else:
-            stamps[0].value = line.case_stamp
-    elif line.case_stamp is not None:
+            current[0].value = value
+    elif value is not None:
         source = CatalogSource(id=uuid4(), item_id=item_id, method="inspection")
         session.add(source)
         session.flush()
         session.add(CatalogIdentifier(
-            id=uuid4(), item_id=item_id, copy_id=copy_id, inventory_id=line.id, source_id=source.id,
-            scheme="stamp", location="case", value=line.case_stamp,
+            id=uuid4(), item_id=item_id, copy_id=copy_id, inventory_id=inventory_id, source_id=source.id,
+            scheme=scheme, location=location, value=value,
         ))
 
 

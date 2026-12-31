@@ -4,6 +4,7 @@ import type { CopyWithPhotosWrite, ItemRead, OwnedCopyRead } from "@types";
 type Observation = OwnedCopyRead["inventory"][number];
 
 const markingFields = [
+  ["label_product_code", "label_product_codes", "Label product code"],
   ["case_stamp", "case_stamps", "Case stamp"],
   ["pcb_revision", "pcb_revisions", "PCB revision"],
   ["panel_position", "panel_positions", "Panel position"],

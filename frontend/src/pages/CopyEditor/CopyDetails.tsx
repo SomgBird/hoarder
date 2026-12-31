@@ -36,7 +36,7 @@ export function CopyDetails({ item, copy, onOpenPhoto }: Props) {
             <span>{part?.label ?? line?.extra_label}{part?.optional && " · optional"}</span>
             <strong>{stateLabels[line?.state ?? "unknown"]}</strong>
             <span>{line?.quantity_seen ?? "—"}{part?.quantity != null && ` of ${part.quantity}`}</span>
-            <CartridgeDetails line={line} />
+            <CartridgeDetails line={line} expectedCodes={part?.printed_codes} />
             {line?.notes && <div>{line.notes}</div>}
           </li>)}
         </ul>

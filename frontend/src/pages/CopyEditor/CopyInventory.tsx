@@ -54,12 +54,16 @@ export function CopyInventory({ rows, gba, serviceEvents, testEvents, disabled, 
       {rows.map((row) => {
         const fixed = row.state === "unknown" || row.state === "missing";
         const title = row.part ? describePart(row.part) : "Extra";
+        const isGbaCartridge = gba && ["cartridge", "game"].includes(row.part?.kind.trim().toLowerCase() ?? "");
         return <fieldset key={row.id} disabled={disabled} className={styles.inventoryRow} aria-label={title}>
           <div className={styles.inventoryFields}>
             <div className={styles.partName}>
               <strong>{row.part?.label ?? "Extra"}</strong>
               {row.part && <div>{[row.part.quantity != null && `Expected ${row.part.quantity}`, row.part.optional && "Optional"]
                 .filter(Boolean).join(" · ")}</div>}
+              {isGbaCartridge && row.part?.printed_codes?.map((code) => <div key={code}>
+                Expected printed code <span className={styles.printedCode}>{code}</span>
+              </div>)}
             </div>
             {row.part ? <label><span>Status</span>
               <SelectField value={row.state} onChange={(event) => {
@@ -96,7 +100,7 @@ export function CopyInventory({ rows, gba, serviceEvents, testEvents, disabled, 
               });
             }}>Clear observation</Button>}
           </div>
-          {gba && row.part && ["cartridge", "game"].includes(row.part.kind.trim().toLowerCase()) &&
+          {isGbaCartridge &&
             <div className={styles.headerFields}>
               {row.markings.map((mark) => mark.saved.length > 1
                 ? <p key={mark.field}>Multiple readings for {mark.label}. See copy details.</p>

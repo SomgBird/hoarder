@@ -1591,6 +1591,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Label Product Codes */
+            label_product_codes: string[];
             /** Notes */
             notes: string | null;
             /** Panel Positions */
@@ -1629,6 +1631,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Label Product Code */
+            label_product_code?: string | null;
             /** Notes */
             notes?: string | null;
             /** Panel Position */
