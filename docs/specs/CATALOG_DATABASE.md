@@ -158,6 +158,14 @@ The copy API accepts `digital_evidence.acquisition.date`, `digital_evidence.game
 
 Schema 5 stores these facts in the existing whole-copy `entitlement`, `acquisition`, `game_build` and `file_report` profiles. The editor’s manual sources distinguish its current records from other observations. The original license and expiry record keeps its existing shape so earlier schema 5 builds can still read it. Backup validation checks the owner, uniqueness and typed values. Earlier copies reopen with any unrecorded facts unknown.
 
+### Observed game disc pressing
+
+In Copy Editor, mark a game’s expected disc Present, Partial or Substituted, then expand **Disc pressing** on that inventory row. Enter the code on the disc label, the observed side or the verified layer count. Add each matrix, mastering or mould marking separately. Include the location if known, such as Side A, layer 0 or Clear hub. The same code may appear at different locations. Explorer, Copy Editor details and Layout preview display the transcription with its location on that particular disc. Edition continues to show the shared expected catalog ID.
+
+The copy API accepts `inventory[].observed_disc` with `catalog_id`, `side`, `layers` and up to 64 `ring_marks`, each with a `kind`, optional `location` and `value`. Text fields are single-line transcriptions that preserve spaces, punctuation and leading zeros. Omit a field to keep it, send null to clear it, or replace the ring list to add or remove markings. Exact duplicates at one location are rejected. Null on the object clears the pressing. An omitted pressing stays unknown on older copies. Pressing evidence already recorded stays visible when the item’s format changes or a disc is subsequently marked missing. Removing the inventory observation clears its pressing.
+
+Use the existing revision 1 `disc` detail and inventory-owned catalog identifiers with an inspection source. Backup validation checks the inventory owner, field values and duplicate markings. These records use schema 5.
+
 ### Inventory row photos
 
 Attach one or more photos to an expected-part observation or extra in Copy Editor. Save the copy to upload them. The compact thumbnails open Image Viewer from the Inventory tab, Copy Editor’s saved details, and Copies in Explorer and Layout preview. A photo by itself leaves a previously unchecked part unchecked. Clearing a row keeps its photos under general copy photos. Removing a photo uses the existing shared-media reference checks.

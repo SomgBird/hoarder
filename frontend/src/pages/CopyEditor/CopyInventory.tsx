@@ -7,6 +7,8 @@ import type { OwnedCopyRead } from "@types";
 import { isRecordedObservation, type DraftLine } from "./inventoryDraft";
 import type { DraftPhoto } from "./CopyPhotos";
 import { InventoryRowPhotos } from "./InventoryRowPhotos";
+import { DiscPressingEditor } from "./DiscPressingEditor";
+import { startDiscPressing } from "./discPressingDraft";
 import styles from "./CopyEditor.module.css";
 
 const states = ["unknown", "present", "missing", "partial", "substituted"] as const;
@@ -14,6 +16,7 @@ const states = ["unknown", "present", "missing", "partial", "substituted"] as co
 interface Props {
   rows: DraftLine[];
   gba: boolean;
+  game: boolean;
   serviceEvents: OwnedCopyRead["service_events"];
   testEvents: OwnedCopyRead["test_events"];
   disabled: boolean;
@@ -23,7 +26,7 @@ interface Props {
   onRemovePhoto: (key: string) => void;
 }
 
-export function CopyInventory({ rows, gba, serviceEvents, testEvents, disabled, photos, onChange,
+export function CopyInventory({ rows, gba, game, serviceEvents, testEvents, disabled, photos, onChange,
   onAddPhotos, onRemovePhoto }: Props) {
   const addButton = useRef<HTMLButtonElement>(null);
   const expected = rows.filter((row) => row.part);
@@ -61,6 +64,7 @@ export function CopyInventory({ rows, gba, serviceEvents, testEvents, disabled, 
         const fixed = row.state === "unknown" || row.state === "missing";
         const title = row.part ? describePart(row.part) : "Extra";
         const isGbaCartridge = gba && ["cartridge", "game"].includes(row.part?.kind.trim().toLowerCase() ?? "");
+        const isGameDisc = game && row.part?.kind?.trim().toLowerCase() === "disc";
         const recorded = isRecordedObservation(row);
         const rowPhotos = photos.filter((photo) => photo.inventoryId === row.id && (recorded || photo.file));
         return <fieldset key={row.id} disabled={disabled} className={styles.inventoryRow} aria-label={title}>
@@ -104,6 +108,7 @@ export function CopyInventory({ rows, gba, serviceEvents, testEvents, disabled, 
               event.currentTarget.closest("fieldset")?.querySelector("select")?.focus();
               edit(row, {
                 recorded: false, state: "unknown", count: "", notes: "",
+                discPressing: row.discPressing ? { ...startDiscPressing(), saved: row.discPressing.saved } : undefined,
                 markings: row.markings.map((mark) => ({ ...mark, value: "" })), gameCode: "", revision: "",
                 saveMemoryTechnology: "", saveMemorySource: "",
               }, row.id);
@@ -111,6 +116,9 @@ export function CopyInventory({ rows, gba, serviceEvents, testEvents, disabled, 
           </div>
           <InventoryRowPhotos title={row.part?.label || row.label.trim() || title} photos={rowPhotos}
             onAdd={(files) => onAddPhotos(row.id, files)} onRemove={onRemovePhoto} />
+          {row.discPressing && (isGameDisc || row.discPressing.saved) && <DiscPressingEditor
+            draft={row.discPressing} disabled={fixed || !isGameDisc}
+            onChange={(discPressing) => edit(row, { discPressing })} />}
           {isGbaCartridge &&
             <div className={styles.headerFields}>
               {row.markings.map((mark) => mark.saved.length > 1
@@ -143,6 +151,7 @@ export function CopyInventory({ rows, gba, serviceEvents, testEvents, disabled, 
             </div>}
           {(row.markings.some((mark) => mark.saved.length > 0) || !!row.headers?.length ||
             !!row.saveMemoryReports?.length) && <p>Removing this observation also removes its cartridge evidence.</p>}
+          {row.discPressing?.saved && <p>Removing this observation also removes its disc pressing evidence.</p>}
           {serviceEvents.some((event) => event.inventory_id === row.id) &&
             <p>Removing this observation and saving also removes its service history.</p>}
           {testEvents.some((event) => event.inventory_id === row.id) &&

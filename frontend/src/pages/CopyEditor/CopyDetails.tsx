@@ -1,6 +1,7 @@
 import { Controls3000, FileText, Wangimg130 } from "@react95/icons";
 import { FirmwareEvidence } from "@components/OwnedCopies/FirmwareEvidence";
 import { CopyDigitalFacts } from "@components/OwnedCopies/CopyDigitalFacts";
+import { DiscPressing } from "@components/OwnedCopies/DiscPressing";
 import { CopyPhotoList, CartridgeDetails, InventoryPhotoList } from "@components/OwnedCopies/OwnedCopies";
 import { describeCompleteness } from "@components/OwnedCopies/completeness";
 import { inventoryRows, stateLabels } from "@components/OwnedCopies/inventory";
@@ -40,6 +41,7 @@ export function CopyDetails({ item, copy, onOpenPhoto }: Props) {
             <strong>{stateLabels[line?.state ?? "unknown"]}</strong>
             <span>{line?.quantity_seen ?? "—"}{part?.quantity != null && ` of ${part.quantity}`}</span>
             <CartridgeDetails line={line} expectedCodes={part?.printed_codes} />
+            <DiscPressing disc={line?.observed_disc} />
             {line?.notes && <div>{line.notes}</div>}
             <InventoryPhotoList photos={copy.photos} inventoryId={line?.id} onOpen={onOpenPhoto} />
           </li>)}

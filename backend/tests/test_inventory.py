@@ -8,6 +8,8 @@ import unittest
 from unittest.mock import patch
 from uuid import uuid4
 
+from app.backup.archive import InvalidBackup
+from app.backup.catalog import validate_catalog
 from catalog_fixtures import build_collection, read_fixture
 from test_articles import open_collection
 from test_hardware import platform
@@ -36,6 +38,104 @@ class InventoryTests(unittest.TestCase):
     def submit(self, client, draft):
         return client.post(COPIES + "/with-photos", data={"draft": json.dumps(draft)},
                            files={"files": ("front.png", self.photo, "image/png")})
+
+    def test_game_disc_pressings_follow_inventory_through_retries_and_restore(self):
+        game_disc = {"id": str(uuid4()), "kind": "disc", "label": "Game disc",
+                     "expected_disc": {"catalog_id": "RETAIL-01", "family": "DVD-ROM"}}
+        bonus_disc = {"id": str(uuid4()), "kind": "disc", "label": "Bonus disc"}
+        matrix = {"kind": "matrix", "location": "Side A, layer 0", "value": " 001-A "}
+        second_matrix = {"kind": "matrix", "location": "Side A, layer 1", "value": " 001-A "}
+        mould = {"kind": "mould", "location": None, "value": "IFPI 0007"}
+        pressing = {"catalog_id": "LABEL-002", "side": "A", "layers": 2,
+                    "ring_marks": [matrix, second_matrix, mould]}
+        game = observation(game_disc, "substituted", observed_disc=pressing)
+        bonus = observation(bonus_disc, "present", observed_disc={"ring_marks": [
+            {"kind": "mastering", "location": None, "value": "IFPI L007"},
+        ]})
+        legacy = {"request_id": str(uuid4()), "inventory": [observation(game_disc, "present")]}
+        draft = {"request_id": str(uuid4()), "inventory": [game, bonus], "descriptions": ["Game disc"],
+                 "photo_inventory_ids": [game["id"]]}
+        with open_collection(self.db) as client:
+            item(client, components=[game_disc, bonus_disc, self.box])
+            response = client.post(COPIES, json=legacy)
+            response.raise_for_status()
+            first, = response.json()["owned_copies"]
+            self.assertIsNone(first["inventory"][0]["observed_disc"])
+            response = self.submit(client, draft)
+            self.assertEqual(response.status_code, 200, response.text)
+            saved = response.json()
+            self.assertEqual(self.submit(client, draft).json(), saved)
+            self.assertEqual(client.post(COPIES, json=legacy).json(), saved)
+            second = saved["owned_copies"][1]
+            observed = {row["id"]: row["observed_disc"] for row in second["inventory"]}
+            self.assertEqual(observed[game["id"]], pressing)
+            self.assertEqual(observed[bonus["id"]]["ring_marks"], bonus["observed_disc"]["ring_marks"])
+            self.assertEqual(second["photos"][0]["inventory_id"], game["id"])
+            photo_bytes = {path.name: path.read_bytes() for path in self.photos.iterdir()}
+            address = f"{COPIES}/{second['id']}"
+            for invalid in (
+                dict(game, state="missing", quantity_seen=0),
+                dict(game, observed_disc={"layers": 0}),
+                dict(game, observed_disc={"ring_marks": [matrix, matrix]}),
+                observation(self.box, "present", observed_disc=pressing),
+            ):
+                self.assertEqual(client.put(address, json={"inventory": [invalid]}).status_code, 422)
+                self.assertEqual(client.get("/items/1").json(), saved)
+            response = client.patch("/items/1", json={"components": [bonus_disc, game_disc, self.box]})
+            response.raise_for_status()
+            reordered = response.json()
+            self.assertEqual([part["id"] for part in reordered["components"]], [bonus_disc["id"], game_disc["id"], self.box["id"]])
+            self.assertEqual(reordered["owned_copies"], saved["owned_copies"])
+
+        with open_collection(self.db) as client:
+            self.assertEqual(client.get("/items/1").json(), reordered)
+            backup = export(client, "full")
+            for patch, expected in (
+                ({"notes": "Reviewed label"}, pressing),
+                ({"observed_disc": {"catalog_id": None, "ring_marks": [second_matrix, mould]}},
+                 dict(pressing, catalog_id=None, ring_marks=[second_matrix, mould])),
+                ({"observed_disc": {"ring_marks": None}}, dict(pressing, catalog_id=None, ring_marks=None)),
+                ({"observed_disc": None}, None),
+            ):
+                for _ in range(2):
+                    response = client.put(address, json={"inventory": [dict(
+                        {key: value for key, value in game.items() if key != "observed_disc"}, **patch,
+                    ), {key: value for key, value in bonus.items() if key != "observed_disc"}]})
+                    response.raise_for_status()
+                    updated = response.json()
+                    self.assertEqual(updated["owned_copies"][0], first)
+                    rows = {row["id"]: row["observed_disc"] for row in updated["owned_copies"][1]["inventory"]}
+                    self.assertEqual(rows, {game["id"]: expected, bonus["id"]: observed[bonus["id"]]})
+                    self.assertEqual(updated["components"], reordered["components"])
+                    self.assertEqual(updated["owned_copies"][1]["photos"], second["photos"])
+            apply(client, upload(client, backup).json()).raise_for_status()
+
+        with open_collection(self.db) as client:
+            self.assertEqual(self.submit(client, draft).json(), reordered)
+            self.assertEqual({path.name: path.read_bytes() for path in self.photos.iterdir()}, photo_bytes)
+            with closing(sqlite3.connect(self.db)) as connection:
+                connection.execute("UPDATE catalog_identifier SET location=NULL WHERE scheme='matrix'")
+                with self.assertRaises(InvalidBackup):
+                    validate_catalog(connection, version=5)
+                connection.rollback()
+
+    def test_upgraded_collection_can_record_pressing_without_replacing_legacy_copies(self):
+        build_collection(self.root, version=4)
+        disc = {"id": str(uuid4()), "kind": "disc", "label": "Bonus disc"}
+        with open_collection(self.db) as client:
+            before = client.get("/items/1").json()["owned_copies"]
+            client.patch("/items/1", json={"components": [disc]}).raise_for_status()
+            line = observation(disc, "present", observed_disc={"catalog_id": "0002"})
+            response = client.put(f"{COPIES}/{before[0]['id']}", json={
+                "notes": before[0]["notes"], "inventory": [line],
+            })
+            response.raise_for_status()
+            updated = response.json()
+            self.assertEqual(updated["owned_copies"][0]["id"], before[0]["id"])
+            self.assertEqual(updated["owned_copies"][0]["photos"], before[0]["photos"])
+            self.assertEqual(updated["owned_copies"][1:], before[1:])
+        with open_collection(self.db) as client:
+            self.assertEqual(client.get("/items/1").json(), updated)
 
     def test_row_photos_keep_their_owner_on_retry_restart_and_full_restore(self):
         expected = observation(self.cart, "unknown")

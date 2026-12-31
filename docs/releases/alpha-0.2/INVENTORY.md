@@ -314,3 +314,13 @@ Verified on 2026-12-31 on `hoarder-alpha-0.2` with changes based on `21abd8e`. S
 - The [API regressions](../../../backend/tests/test_entitlements.py) cover schema upgrade, earlier access records, JSON and multipart receipts, independent clears, rejected partial digests, atomic writes and full restore. The focused suite passed four tests.
 - From `backend/`, `../.venv/bin/python -m unittest discover -s tests` ran 169 tests with one Windows-only skip and no failures.
 - From `frontend/`, all 216 tests passed. Lint, build, generated API types and the drift check passed. Vite reported its chunk size warning.
+
+## Observed game disc pressing
+
+2026-12-31 on `hoarder-alpha-0.2` at `45edaa7` with local changes. Copy Editor records the [observed pressing](../../specs/CATALOG_DATABASE.md#observed-game-disc-pressing) on the individual inventory row. Multiple matrix, mastering and mould readings can be recorded with separate locations.
+
+- At 1200 px in Chrome, used the keyboard to expand the pressing group and read a field hint. Recorded the label code, side, layer count and two matrix marks on a game disc. Recorded a separate label and mastering mark on its bonus disc. Verified the focused control after adding each marking, saved from a collapsed group, and opened contextual Help. A lost response produced an identical retry without duplicate evidence. Explorer and Layout preview kept the expected catalog ID in Info and the observed label and marks under the disc in Copies.
+- At 390 px in Modern Dark, the pressing inputs fit. The editor rejected a zero layer count, and Cancel preserved the original count and markings. Reordered expected discs, changed the item format, cleared a pressing and restored a full archive. All three views reopened the restored facts after backend and browser restart.
+- The [inventory regressions](../../../backend/tests/test_inventory.py) verify JSON and multipart submissions, independent clears, stable inventory and photo links, schema upgrade, invalid owners and duplicate marks, restart and full restore. The two focused pressing tests passed.
+- The previous build at `45edaa7` reopened and exported a copy of the disposable collection. Restoring that archive in the current build preserved the pressing facts and ring markings on both discs.
+- The backend suite ran 171 tests with one Windows-only skip and no failures. All 216 frontend tests passed, along with lint, build, generated API types and the drift check. Vite reported its chunk size warning.

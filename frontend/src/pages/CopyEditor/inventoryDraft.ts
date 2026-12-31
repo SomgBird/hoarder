@@ -1,5 +1,6 @@
 import { describePart, inventoryRows } from "@components/OwnedCopies/inventory";
 import type { CopyWithPhotosWrite, ItemRead, OwnedCopyRead } from "@types";
+import { buildDiscPressing, discPressingChanged, hasDraftPressing, startDiscPressing, type DraftDisc } from "./discPressingDraft";
 
 type Observation = OwnedCopyRead["inventory"][number];
 
@@ -29,6 +30,7 @@ export interface DraftLine {
   count: string;
   notes: string;
   recorded: boolean;
+  discPressing?: DraftDisc;
   markings: ReturnType<typeof startMarkings>;
   headers?: Observation["gba_headers"];
   gameCode?: string;
@@ -43,6 +45,8 @@ export function startInventory(parts: ItemRead["components"], observations: Obse
     part, id: line?.id ?? crypto.randomUUID(), state: line?.state ?? "unknown",
     label: line?.extra_label ?? "", count: String(line?.quantity_seen ?? ""),
     notes: line?.notes ?? "", recorded: !!line,
+    discPressing: (line?.observed_disc || part?.kind?.trim().toLowerCase() === "disc") ?
+      startDiscPressing(line?.observed_disc) : undefined,
     markings: part ? startMarkings(line) : [],
     headers: line?.gba_headers ?? [],
     gameCode: line?.gba_headers?.[0]?.game_code ?? "",
@@ -60,14 +64,15 @@ export function inventoryChanged(rows: DraftLine[], initial: DraftLine[]) {
       || row.count !== saved.count || row.label !== saved.label || row.notes !== saved.notes
       || row.markings.some((mark, i) => mark.value !== saved.markings[i]?.value)
       || row.gameCode !== saved.gameCode || row.revision !== saved.revision
-      || row.saveMemoryTechnology !== saved.saveMemoryTechnology || row.saveMemorySource !== saved.saveMemorySource;
+      || row.saveMemoryTechnology !== saved.saveMemoryTechnology || row.saveMemorySource !== saved.saveMemorySource
+      || discPressingChanged(row.discPressing, saved.discPressing);
   });
 }
 
 export function isRecordedObservation(row: DraftLine) {
   return row.recorded || row.state !== "unknown" || row.notes !== ""
     || row.markings.some((mark) => !!mark.value) || !!row.gameCode || !!row.revision
-    || !!row.saveMemoryTechnology || !!row.saveMemorySource;
+    || !!row.saveMemoryTechnology || !!row.saveMemorySource || hasDraftPressing(row.discPressing);
 }
 
 function markingChanges(row: DraftLine, name: string) {
@@ -131,10 +136,16 @@ export function buildInventory(rows: DraftLine[]) {
     if (row.state === "present" && expected && quantity !== null && quantity < expected) {
       throw new Error(`${name} — choose Partial for a short count.`);
     }
+    const pressing = buildDiscPressing(row.discPressing, name);
+    if ((row.state === "missing" || row.state === "unknown") &&
+        (pressing?.catalog_id || pressing?.side || pressing?.layers || pressing?.ring_marks?.length)) {
+      throw new Error(`${name} needs an observed status before saving disc pressing evidence.`);
+    }
     return {
       ...markingChanges(row, name),
       ...headerChange(row, name),
       ...saveMemoryChange(row, name),
+      ...(pressing && { observed_disc: pressing }),
       id: row.id, component_id: row.part?.id ?? null, extra_label: row.part ? null : row.label,
       state: row.state, quantity_seen: quantity, notes: row.notes || null,
     };

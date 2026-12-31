@@ -1313,6 +1313,18 @@ export interface components {
             /** Version */
             version?: string | null;
         };
+        /** DiscRingMark */
+        DiscRingMark: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "matrix" | "mastering" | "mould";
+            /** Location */
+            location?: string | null;
+            /** Value */
+            value: string;
+        };
         /** Download */
         Download: {
             /** Filename */
@@ -1693,6 +1705,7 @@ export interface components {
             label_product_codes: string[];
             /** Notes */
             notes: string | null;
+            observed_disc: components["schemas"]["ObservedDisc"] | null;
             /** Panel Positions */
             panel_positions: string[];
             /** Pcb Revisions */
@@ -1735,6 +1748,7 @@ export interface components {
             label_product_code?: string | null;
             /** Notes */
             notes?: string | null;
+            observed_disc?: components["schemas"]["ObservedDisc"] | null;
             /** Panel Position */
             panel_position?: string | null;
             /** Pcb Revision */
@@ -2284,6 +2298,17 @@ export interface components {
             type_name: "miniature";
             /** Width */
             width: number | null;
+        };
+        /** ObservedDisc */
+        ObservedDisc: {
+            /** Catalog Id */
+            catalog_id?: string | null;
+            /** Layers */
+            layers?: number | null;
+            /** Ring Marks */
+            ring_marks?: components["schemas"]["DiscRingMark"][] | null;
+            /** Side */
+            side?: string | null;
         };
         /** OwnedCopyCreate */
         OwnedCopyCreate: {

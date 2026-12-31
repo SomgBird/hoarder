@@ -5,7 +5,7 @@ from uuid import UUID
 from pydantic import Field, Strict, model_validator
 
 from .base import _Read, _Strict
-from .catalog import Byte, Count, PrintedMarking, Text, validate_detail
+from .catalog import Byte, Count, ObservedDisc, PrintedMarking, Text, validate_detail
 
 
 class GbaHeader(_Strict):
@@ -60,6 +60,7 @@ class InventoryLine(_Strict):
 
 
 class InventoryWrite(InventoryLine):
+    observed_disc: ObservedDisc | None = None
     gba_header: GbaHeader | None = None
     case_stamp: PrintedMarking | None = None
     label_product_code: PrintedMarking | None = None
@@ -73,6 +74,7 @@ class InventoryWrite(InventoryLine):
 
 
 class InventoryRead(InventoryLine, _Read):
+    observed_disc: ObservedDisc | None = None
     rom_markings: list[str] = Field(default_factory=list)
     flash_markings: list[str] = Field(default_factory=list)
     rtc_markings: list[str] = Field(default_factory=list)

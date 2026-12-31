@@ -2,7 +2,7 @@
 from datetime import date
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, create_model
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, create_model, model_validator
 
 
 Text = Annotated[str, StringConstraints(min_length=1, max_length=4096, pattern=r"\S")]
@@ -44,6 +44,34 @@ class ExpectedDisc(ExpectedDiscMedia, ExpectedDiscBuild):
 
 
 EXPECTED_DISC_PROFILES = {"disc": ExpectedDiscMedia, "game_build": ExpectedDiscBuild}
+
+OBSERVED_DISC_SOURCE = "copy_editor_observed_disc"
+DiscRingKind = Literal["matrix", "mastering", "mould"]
+MAX_DISC_RING_MARKS = 64
+
+
+class ObservedDiscMedia(DetailFields):
+    catalog_id: PrintedMarking | None = None
+    side: PrintedMarking | None = None
+    layers: Annotated[int, Field(ge=1, le=2**53 - 1)] | None = None
+
+
+class DiscRingMark(DetailFields):
+    kind: DiscRingKind
+    location: PrintedMarking | None = None
+    value: PrintedMarking
+
+
+class ObservedDisc(ObservedDiscMedia):
+    ring_marks: list[DiscRingMark] | None = Field(default=None, max_length=MAX_DISC_RING_MARKS)
+
+    @model_validator(mode="after")
+    def validate_ring_marks(self):
+        marks = self.ring_marks or []
+        if len({(mark.kind, mark.location, mark.value) for mark in marks}) != len(marks):
+            raise ValueError("Record each ring marking once per location.")
+        return self
+
 
 DIGITAL_RELEASE_SOURCE = "page_editor_digital_release"
 DIGITAL_RELEASE_ID_SCHEMES = {"product_id": "store_product", "package_id": "store_package"}

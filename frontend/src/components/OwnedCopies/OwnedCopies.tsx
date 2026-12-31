@@ -7,6 +7,7 @@ import { FirmwareEvidence } from "./FirmwareEvidence";
 import { CopyServiceHistory } from "./CopyServiceHistory";
 import { CopyTestHistory } from "./CopyTestHistory";
 import { CopyDigitalFacts } from "./CopyDigitalFacts";
+import { DiscPressing } from "./DiscPressing";
 import { describeCompleteness } from "./completeness";
 import styles from "./OwnedCopies.module.css";
 
@@ -120,6 +121,7 @@ export function CopyInventoryList({ item, copy, onOpenPhoto }: {
       {" — "}{stateLabels[line?.state ?? "unknown"]}
       {line?.quantity_seen != null && ` · seen ${line.quantity_seen}`}
       <CartridgeDetails line={line} expectedCodes={part?.printed_codes} />
+      <DiscPressing disc={line?.observed_disc} />
       {line?.notes && <div>{line.notes}</div>}
       <InventoryPhotoList photos={copy.photos} inventoryId={line?.id} onOpen={onOpenPhoto} />
     </li>)}

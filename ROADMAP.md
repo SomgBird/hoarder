@@ -69,6 +69,7 @@ Store shared facts once in Page Editor. Use Copy Editor for what the collector o
 - [x] Save the [digital game’s advertised access, distribution and requirements](docs/releases/alpha-0.2/INVENTORY.md#digital-release-access-distribution-and-requirements) and reopen the complete release in Explorer and Layout preview.
 - [x] Save a game copy’s [acquired entitlement and expiry](docs/specs/CATALOG_DATABASE.md#digital-game-copy-access). Reopen them in Copy Editor, Explorer and Layout preview.
 - [x] Save and reopen the [digital game copy’s installation and access evidence](docs/specs/CATALOG_DATABASE.md#digital-game-copy-evidence), including applied updates, dated offline checks and a local report or file digest.
+- [x] Save and reopen the [observed pressing of a game disc](docs/specs/CATALOG_DATABASE.md#observed-game-disc-pressing) in Copy Editor, Explorer and Layout preview.
 - [x] In **Copy Editor**, compare one copy with the expected parts. Record counts, substitutions, extras and part notes. Distinguish unchecked contents from confirmed missing parts.
 - [x] Attach [photos to individual inventory rows](docs/releases/alpha-0.2/INVENTORY.md#inventory-row-photos) in **Copy Editor**. Show thumbnails in the inventory list, Explorer and Layout preview. Open them in Image Viewer and preserve their row links through backups.
 - [x] Record a [save memory report](docs/releases/alpha-0.2/INVENTORY.md#gba-save-memory-reports) for one observed GBA cartridge and show the reported type and source in Copies.

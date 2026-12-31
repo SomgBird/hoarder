@@ -7,8 +7,8 @@ from pydantic import TypeAdapter
 from app.backup.archive import InvalidBackup, unique_object
 from app.db.schemas.catalog import (
     DIGITAL_COPY_EVIDENCE_SOURCE, DIGITAL_COPY_PROFILES, DIGITAL_ENTITLEMENT_SOURCE, DIGITAL_RELEASE_ID_SCHEMES,
-    DIGITAL_RELEASE_SOURCE, EXPECTED_DISC_PROFILES, EXPECTED_DISC_SOURCE, DigitalCopyFileReport, DigitalReleaseDetails,
-    PrintedMarking, validate_detail,
+    DIGITAL_RELEASE_SOURCE, EXPECTED_DISC_PROFILES, EXPECTED_DISC_SOURCE, MAX_DISC_RING_MARKS, OBSERVED_DISC_SOURCE,
+    DigitalCopyFileReport, DigitalReleaseDetails, DiscRingMark, ObservedDiscMedia, PrintedMarking, validate_detail,
 )
 from app.db.schemas.parts import UnitSerial
 from app.names import name_key
@@ -74,6 +74,7 @@ def validate_catalog(connection, *, version: int):
             discs.add(owner)
         validate_digital_releases(connection)
         validate_digital_copies(connection)
+        validate_observed_discs(connection)
     except (ValueError, RecursionError) as error:
         raise InvalidBackup("A catalog observation is invalid.") from error
 
@@ -123,3 +124,32 @@ def validate_digital_copies(connection) -> None:
         if isinstance(details, DigitalCopyFileReport) and not details.has_complete_digest():
             raise InvalidBackup("A digital file report has an incomplete digest.")
         records.add(owner)
+
+
+def validate_observed_discs(connection) -> None:
+    parts = set()
+    for inventory, item_type, kind, data in connection.execute("""
+        SELECT d.inventory_id, t.name, d.kind, d.data_json FROM detail_record d
+        JOIN catalog_source s ON s.id=d.source_id JOIN item i ON i.id=d.item_id
+        JOIN item_type t ON t.id=i.item_type_id
+        WHERE d.status='accepted' AND s.method='inspection' AND s.locator=?
+    """, (OBSERVED_DISC_SOURCE,)):
+        if inventory is None or item_type != "game" or kind != "disc" or inventory in parts:
+            raise InvalidBackup("Observed pressing details must belong to one distinct game inventory row.")
+        ObservedDiscMedia.model_validate_json(data)
+        parts.add(inventory)
+    marks_by_part = {}
+    for inventory, item_type, scheme, location, value in connection.execute("""
+        SELECT c.inventory_id, t.name, c.scheme, c.location, c.value FROM catalog_identifier c
+        JOIN catalog_source s ON s.id=c.source_id JOIN item i ON i.id=c.item_id
+        JOIN item_type t ON t.id=i.item_type_id
+        WHERE s.method='inspection' AND s.locator=?
+    """, (OBSERVED_DISC_SOURCE,)):
+        if inventory is None or item_type != "game":
+            raise InvalidBackup("A ring marking must belong to a game inventory row.")
+        DiscRingMark(kind=scheme, location=location, value=value)
+        marks = marks_by_part.setdefault(inventory, set())
+        key = (scheme, location, value)
+        if key in marks or len(marks) >= MAX_DISC_RING_MARKS:
+            raise InvalidBackup("A game disc has duplicate or too many ring markings.")
+        marks.add(key)

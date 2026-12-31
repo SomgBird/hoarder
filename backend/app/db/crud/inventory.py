@@ -6,6 +6,10 @@ from app.db.schemas.inventory import InventoryWrite
 from app.errors import ConflictError, InvalidReferenceError
 
 from .cartridges import CARTRIDGE_FIELDS, update_cartridge
+from .observed_discs import update_observed_disc
+
+
+OBSERVATION_FIELDS = CARTRIDGE_FIELDS | {"observed_disc"}
 
 
 def count_conflict(state: str, seen: int | None, expected: int | None) -> str | None:
@@ -64,15 +68,18 @@ def replace_inventory(session: Session, item_id: int, copy_id: int, drafts: list
     for line in drafts:
         row = existing.get(line.id)
         if row is None:
-            session.add(CopyComponent(item_id=item_id, copy_id=copy_id, **line.model_dump(exclude=CARTRIDGE_FIELDS)))
+            session.add(CopyComponent(item_id=item_id, copy_id=copy_id, **line.model_dump(exclude=OBSERVATION_FIELDS)))
         else:
             row.state = line.state
             row.quantity_seen = line.quantity_seen
             row.extra_label = line.extra_label
             row.sqlmodel_update(line.model_dump(include={"notes", "source_id"}, exclude_unset=True))
 
-    changes = [line for line in drafts if CARTRIDGE_FIELDS & line.model_fields_set]
+    changes = [line for line in drafts if OBSERVATION_FIELDS & line.model_fields_set]
     if changes:
         session.flush()
         for line in changes:
-            update_cartridge(session, item_id, copy_id, line)
+            if CARTRIDGE_FIELDS & line.model_fields_set:
+                update_cartridge(session, item_id, copy_id, line)
+            if "observed_disc" in line.model_fields_set:
+                update_observed_disc(session, item_id, copy_id, line)

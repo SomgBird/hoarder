@@ -31,6 +31,7 @@ from .editions import read_components
 from .digital_release import read_digital_release
 from .digital_copy import read_digital_copies
 from .firmware import read_firmware
+from .observed_discs import read_observed_discs
 from .platforms import read_platform_support
 
 
@@ -103,7 +104,10 @@ def _to_read(session: Session, item: Item) -> ItemRead:
         inventory = select(CopyComponent).where(CopyComponent.item_id == item.id).order_by(CopyComponent.id)
         for line in session.exec(inventory):
             copies[line.copy_id].inventory.append(InventoryRead.model_validate(line))
-        read_cartridges(session, item.id, {line.id: line for copy in copies.values() for line in copy.inventory})
+        lines = {line.id: line for copy in copies.values() for line in copy.inventory}
+        read_cartridges(session, item.id, lines)
+        if read.item_type.name == "game":
+            read_observed_discs(session, item.id, lines)
         for copy_id, event in read_copy_events(session, item.id):
             copy = copies[copy_id]
             if isinstance(event, ServiceEventRead):

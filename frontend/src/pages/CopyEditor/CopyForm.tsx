@@ -318,7 +318,7 @@ export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) 
           }} />}
       </PropertyPanel>
       <PropertyPanel prefix="copy" title="Inventory" active={active} className={styles.panel}>
-        <CopyInventory rows={draft.rows}
+        <CopyInventory rows={draft.rows} game={item.item_type.name === ITEM_TYPE.game}
           gba={item.details?.type_name === "game" && ["gba", "game boy advance"].includes(
             item.details.game_platform?.name.trim().toLowerCase() ?? "",
           )}
