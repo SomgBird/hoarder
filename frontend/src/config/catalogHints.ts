@@ -11,6 +11,7 @@ const hints: Partial<Record<string, string>> = {
   "Release as printed": "Copy the wording from the item or packaging, such as March 2003 or Spring 2003.",
   "Date detail": "How specific is the date? Choose Year for 2003, Month for March 2003 or Other wording for Spring 2003.",
   "Expected contents": "List the parts supplied with this edition, even if a copy you own is missing some of them.",
+  "Printed code": "Copy the code from this part, including punctuation and leading zeros. Leave it blank if unknown.",
   "Part name": "Give the part a recognizable name, such as Disc 2 or Instruction manual.",
   "Part type": "What is the part? Examples include a cartridge, disc, booklet or box.",
   "Material or format": "What is the part made of or recorded on? Examples include paper, DVD and GBA ROM.",

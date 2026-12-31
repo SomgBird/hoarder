@@ -2,10 +2,10 @@
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import Strict, StrictBool
+from pydantic import Field, Strict, StrictBool
 
 from .base import _Read, _Strict
-from .catalog import Positive, Text
+from .catalog import Positive, PrintedMarking, Text
 
 
 class EditionWrite(_Strict):
@@ -24,7 +24,7 @@ class EditionRead(EditionWrite, _Read):
     pass
 
 
-class ComponentWrite(_Strict):
+class ComponentFields(_Strict):
     id: UUID
     kind: Text
     label: Text
@@ -35,5 +35,9 @@ class ComponentWrite(_Strict):
     source_id: UUID | None = None
 
 
-class ComponentRead(ComponentWrite, _Read):
-    pass
+class ComponentWrite(ComponentFields):
+    printed_code: PrintedMarking | None = None
+
+
+class ComponentRead(ComponentFields, _Read):
+    printed_codes: list[str] = Field(default_factory=list)

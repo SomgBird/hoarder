@@ -976,6 +976,8 @@ export interface components {
              * @default false
              */
             optional: boolean;
+            /** Printed Codes */
+            printed_codes: string[];
             /** Quantity */
             quantity: number | null;
             /** Role */
@@ -1001,6 +1003,8 @@ export interface components {
              * @default false
              */
             optional?: boolean;
+            /** Printed Code */
+            printed_code?: string | null;
             /** Quantity */
             quantity?: number | null;
             /** Role */

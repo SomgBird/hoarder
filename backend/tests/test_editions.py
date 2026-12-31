@@ -8,6 +8,7 @@ from uuid import uuid4
 from catalog_fixtures import build_collection
 from test_articles import open_collection
 from test_backups import apply, export, item, upload
+from test_hardware import platform
 
 
 class EditionTests(unittest.TestCase):
@@ -61,11 +62,74 @@ class EditionTests(unittest.TestCase):
         with open_collection(self.db) as client:
             saved = client.get("/items/1").json()
             self.assertEqual(saved["components"][0]["id"], self.box["id"])
+            self.assertEqual(saved["components"][0]["printed_codes"], [])
             self.assertEqual(saved["edition"]["series"], "New")
             self.assertEqual(saved["owned_copies"], before["owned_copies"])
             self.assertEqual(client.get("/wanted/").json(), wanted)
             for path, original in photos.items():
                 self.assertEqual(path.read_bytes(), original)
+
+    def test_printed_codes_survive_retry_restart_and_restore_independently_of_copy_headers(self):
+        cartridge = dict(self.cartridge, printed_code="AGB-AXVE-USA")
+        manual = dict(self.manual, printed_code="001-a / USA")
+        with open_collection(self.db) as client:
+            created = item(client, components=[cartridge, self.box, manual],
+                           details={"type_name": "game", "game_platform_id": platform(client)})
+            self.assertEqual([part["printed_codes"] for part in created["components"]],
+                             [["AGB-AXVE-USA"], [], ["001-a / USA"]])
+            copy = client.post("/items/1/copies", json={"request_id": str(uuid4()), "inventory": [{
+                "id": str(uuid4()), "component_id": cartridge["id"], "state": "present",
+                "gba_header": {"game_code": "AXVE", "revision": 0},
+            }]})
+            copy.raise_for_status()
+            copies = copy.json()["owned_copies"]
+            change = {"components": [self.manual, self.cartridge, dict(self.box, printed_code=" 02-b  USA ")]}
+            for _ in range(2):
+                response = client.patch("/items/1", json=change)
+                response.raise_for_status()
+                saved = response.json()
+                self.assertEqual([part["id"] for part in saved["components"]],
+                                 [self.manual["id"], self.cartridge["id"], self.box["id"]])
+                self.assertEqual([part["printed_codes"] for part in saved["components"]],
+                                 [["001-a / USA"], ["AGB-AXVE-USA"], [" 02-b  USA "]])
+                self.assertEqual(saved["owned_copies"], copies)
+            for invalid in (" ", "BOX\n002", "x" * 257):
+                change = {"components": [self.manual, self.cartridge, dict(self.box, printed_code=invalid)]}
+                self.assertEqual(client.patch("/items/1", json=change).status_code, 422)
+            self.assertEqual(client.get("/items/1").json(), saved)
+        with open_collection(self.db) as client:
+            self.assertEqual(client.get("/items/1").json(), saved)
+            backup = export(client, "full")
+            change = {"components": [self.cartridge, dict(self.box, printed_code=None)]}
+            response = client.patch("/items/1", json=change)
+            response.raise_for_status()
+            edited = response.json()
+            self.assertEqual([part["printed_codes"] for part in edited["components"]], [["AGB-AXVE-USA"], []])
+            self.assertEqual(edited["owned_copies"], copies)
+            with closing(sqlite3.connect(self.db)) as connection:
+                sources = connection.execute("SELECT method FROM catalog_source ORDER BY method").fetchall()
+                self.assertEqual(sources, [("manual",), ("manual",)])
+            apply(client, upload(client, backup).json()).raise_for_status()
+        with open_collection(self.db) as client:
+            self.assertEqual(client.get("/items/1").json(), saved)
+
+    def test_conflicting_printed_codes_block_edits_to_that_code_only(self):
+        with open_collection(self.db) as client:
+            item(client, components=[dict(self.manual, printed_code="001"), self.box])
+        with closing(sqlite3.connect(self.db)) as connection, connection:
+            connection.execute("""
+                INSERT INTO catalog_identifier (id,item_id,component_id,source_id,scheme,location,value)
+                SELECT ?,item_id,component_id,source_id,scheme,location,'002' FROM catalog_identifier
+            """, (uuid4().hex,))
+        with open_collection(self.db) as client:
+            change = {"components": [dict(self.manual, printed_code=None), self.box]}
+            self.assertEqual(client.patch("/items/1", json=change).status_code, 409)
+            change = {"components": [self.manual, dict(self.box, printed_code="BOX-001")]}
+            response = client.patch("/items/1", json=change)
+            response.raise_for_status()
+            manual, box = response.json()["components"]
+            self.assertCountEqual(manual["printed_codes"], ["001", "002"])
+            self.assertEqual(box["printed_codes"], ["BOX-001"])
 
     def test_invalid_writes_leave_both_items_unchanged(self):
         with open_collection(self.db) as client:

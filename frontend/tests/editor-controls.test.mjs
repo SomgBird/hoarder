@@ -919,17 +919,19 @@ test("Edition blocks removal for linked copies and keeps the edited draft when r
   await click(tab("Edition"));
   const field = (name) => container.querySelector(`[aria-label="${name}"]`);
   await type(field("Part name"), "Printed box");
+  await type(field("Printed code"), "BOX-001");
   await click(button("Remove part"));
   assert.equal(button("Remove part").disabled, true);
   assert.match(container.textContent, /Used by copy #7/);
   await click(button("Restore Printed box"));
   assert.equal(field("Part name").value, "Printed box");
+  assert.equal(field("Printed code").value, "BOX-001");
   await click(button("Move down", section("Expected contents")));
   assert.equal(field("Expected parts").value, "box");
   await click(button("Save"));
   assert.deepEqual(savedPayload, { components: [
     { id: "cart", kind: "game", label: "Cartridge" },
-    { id: "box", kind: "packaging", label: "Printed box" },
+    { id: "box", kind: "packaging", label: "Printed box", printed_code: "BOX-001" },
   ] });
 });
 

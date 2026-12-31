@@ -15,7 +15,8 @@ const game = {
   ...existingItem, item_type: { name: "game" }, details: { type_name: "game" },
   edition: { edition_label: "USA", printing: "002", release_label: "2003", release_precision: "year", source_id: "s" },
   components: [
-    { ...cartridge, medium: "GBA", role: "Main", quantity: 1, optional: false, source_id: "s" },
+    { ...cartridge, medium: "GBA", role: "Main", quantity: 1, optional: false, source_id: "s",
+      printed_codes: ["AGB-AXVE-USA"] },
     { ...manual, medium: null, role: null, quantity: null, optional: true, source_id: null },
   ],
 };
@@ -24,7 +25,7 @@ test("create sends shared details, optional parts and unknown quantities without
   const payload = buildItemCreate(itemToFormState(game));
   assert.deepEqual(payload.edition, { edition_label: "USA", printing: "002", release_label: "2003", release_precision: "year" });
   assert.deepEqual(payload.components, [
-    { ...cartridge, medium: "GBA", role: "Main", quantity: 1, optional: false },
+    { ...cartridge, medium: "GBA", role: "Main", quantity: 1, optional: false, printed_code: "AGB-AXVE-USA" },
     { ...manual, medium: null, role: null, quantity: null, optional: true },
   ]);
 });
@@ -36,12 +37,17 @@ test("reorder and retry preserve part IDs and leave unrelated fields and copy ob
   assert.deepEqual(buildItemUpdate(draft, initial), { components: [manual, cartridge] });
   draft.edition.parts[1].medium = "";
   draft.edition.parts[1].quantity = "";
+  draft.edition.parts[1].printed_code = "";
+  draft.edition.parts[0].printed_code = " 001-a USA ";
   draft.edition.parts[0].optional = false;
   draft.edition.fields.printing = "  ";
   for (let attempt = 0; attempt < 2; attempt++) {
     assert.deepEqual(buildItemUpdate(draft, initial), {
       edition: { printing: null },
-      components: [{ ...manual, optional: false }, { ...cartridge, medium: null, quantity: null }],
+      components: [
+        { ...manual, optional: false, printed_code: " 001-a USA " },
+        { ...cartridge, medium: null, quantity: null, printed_code: null },
+      ],
     });
   }
   draft.edition.parts = [];
@@ -67,6 +73,7 @@ test("Info shows ordered expected parts, an optional unknown count and no editin
   assert.equal(rows.find((row) => row.label === "Printing").value, "002");
   const html = renderToStaticMarkup(rows.find((row) => row.label === "Expected contents").value);
   assert.match(html, /Cartridge.*× 1.*game · GBA · Main.*Manual.*Quantity unknown.*optional/);
+  assert.match(html, /Cartridge.*Printed code <span[^>]*>AGB-AXVE-USA<\/span>.*Manual/);
   assert.doesNotMatch(html, /<button|<input|source_id/);
   assert.deepEqual(editionRows({ edition: null, components: [] }), []);
 });

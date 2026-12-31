@@ -24,6 +24,10 @@ export function editionRows({ edition, components }: Pick<ItemRead, "edition" | 
           <strong>{part.label}</strong>{part.quantity === null ? " · Quantity unknown" : ` × ${part.quantity}`}
           {part.optional && " (optional)"}
           <div>{[part.kind, part.medium, part.role].filter(Boolean).join(" · ")}</div>
+          {part.printed_codes?.map((code) => <div key={code}>
+            Printed code <span className={styles.printedCode}>{code}</span>
+          </div>)}
+          {(part.printed_codes?.length ?? 0) > 1 && <div>Printed code needs review</div>}
         </li>)}
       </ol>,
     });

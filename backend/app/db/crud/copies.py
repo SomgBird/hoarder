@@ -1,6 +1,6 @@
 """Writes for the editable fields of an individual owned copy."""
 from hashlib import sha256
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from sqlalchemy import delete, func, text
 from sqlalchemy.dialects.sqlite import insert
@@ -206,8 +206,10 @@ def save_copy_with_photos(session: Session, item_id: int, payload: CopyWithPhoto
     return removed
 
 
-def remove_unused_sources(session: Session, item_id: int) -> None:
+def remove_unused_sources(session: Session, item_id: int, *, source_ids: set[UUID] | None = None) -> None:
     unused = delete(CatalogSource).where(CatalogSource.item_id == item_id)
+    if source_ids is not None:
+        unused = unused.where(CatalogSource.id.in_(source_ids))
     for model in (CatalogIdentifier, Component, CopyComponent, DetailRecord, Edition, Hardware,
                   ItemRelation, PlatformSupport):
         unused = unused.where(~select(model.source_id).where(model.source_id == CatalogSource.id).exists())

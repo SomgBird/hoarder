@@ -16,9 +16,9 @@ from app.db.models import (
     OwnedCopy,
     Title,
 )
-from app.db.models.catalog import CatalogIdentifier, Component, CopyComponent, Edition
+from app.db.models.catalog import CatalogIdentifier, CopyComponent, Edition
 from app.db.schemas.inventory import InventoryRead
-from app.db.schemas.editions import ComponentRead, EditionRead
+from app.db.schemas.editions import EditionRead
 from app.db.schemas import ItemListEntryRead, ItemRead, ItemSortDirection, ItemSortField, Page
 from app.db.schemas.service_events import ServiceEventRead
 from app.errors import NotFoundError
@@ -27,6 +27,7 @@ from app.names import name_key
 from .cartridges import read_cartridges
 from .copy_events import read_copy_events
 from .details import _SUBTYPES
+from .editions import read_components
 from .firmware import read_firmware
 from .platforms import read_platform_support
 
@@ -77,8 +78,7 @@ def _to_read(session: Session, item: Item) -> ItemRead:
     edition = session.get(Edition, item.id)
     if edition is not None:
         read.edition = EditionRead.model_validate(edition)
-    contents = select(Component).where(Component.item_id == item.id).order_by(Component.position)
-    read.components = [ComponentRead.model_validate(row) for row in session.exec(contents)]
+    read.components = read_components(session, item.id)
     copies = {copy.id: copy for copy in read.owned_copies}
     if copies:
         read_firmware(session, item.id, copies)

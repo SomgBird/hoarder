@@ -141,3 +141,11 @@ On 2026-12-31, working from `01bcd9b` and the uncommitted RTC changes, the [inve
 In Chrome with a disposable profile and collection, opened Copy Editor Help, tabbed from RTC marking through Battery cell marking to GBA game code, and saved copy #2 at 1200 px. At 390 px in modernDark, reopened the marking, checked field fit and cancelled an edit. Copy #1 had no battery marking. Explorer and Layout preview showed `CR1616` and `S-3511A`. The first attempt timed out in sandboxed DevTools. A second run used a frontend origin outside the development CORS allowlist. The final run on port 5173 passed.
 
 From backend, `python -m unittest discover -s tests` passed 147 tests with one Windows symlink skip. From frontend, `npm.cmd test` passed 196 tests. Lint, build, type generation and the generated API check passed. The build reported the existing chunk-size warning.
+
+## Printed codes on expected parts
+
+On 2026-12-31, working from `74f0a75`, the [edition API tests](../../../backend/tests/test_editions.py) recorded separate cartridge, box and manual codes. They covered reorder, retry, exact text, invalid input, clearing, removing an unused coded part, restart and full restore. The copy kept its AXVE software header and original inventory reference. Conflicting codes stayed visible and blocked edits to the affected code while another part could still be edited. A schema 2 fixture reopened with codes unknown. The [frontend tests](../../../frontend/tests/edition.test.mjs) verified create and patch payloads and the Info renderer. The Page Editor regression kept a code when a removed part was restored to the draft.
+
+In Chrome with a disposable profile and collection, opened the Page Editor Help, tabbed to Printed code, entered `AGB-AXVE-USA`, reordered the cartridge and saved at 1200 px. Reopened at 390 px in modernDark, checked field fit and cancelled a change. Explorer and Layout preview showed the saved printed code with the copy’s separate AXVE header. Cleared the printed code in Page Editor and verified the header still reopened.
+
+From backend, `python -m unittest discover -s tests` passed 149 tests with one Windows symlink skip. From frontend, `npm.cmd test` passed 196 tests. Lint, build, type generation and the generated API check passed. The build reported the existing chunk-size warning.

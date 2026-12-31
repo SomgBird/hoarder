@@ -104,6 +104,7 @@
 }
 .editionFields > .field { margin-top: 0; min-width: 0; }
 .editionFields input:not([type="checkbox"]) { min-width: 0; width: 100%; box-sizing: border-box; }
+.printedCodes { margin: 0; padding-inline-start: 1.5em; white-space: pre-wrap; overflow-wrap: anywhere; }
 .partHint { margin: 0 0 8px; }
 .partsList {
   width: 100%;

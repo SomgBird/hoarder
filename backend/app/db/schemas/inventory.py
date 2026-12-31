@@ -5,7 +5,7 @@ from uuid import UUID
 from pydantic import Field, Strict, model_validator
 
 from .base import _Read, _Strict
-from .catalog import Byte, Count, Text, validate_detail
+from .catalog import Byte, Count, PrintedMarking, Text, validate_detail
 
 
 class GbaHeader(_Strict):
@@ -49,18 +49,15 @@ class InventoryLine(_Strict):
         return self
 
 
-CartridgeMarking = Annotated[str, Field(max_length=256, pattern=r"^[^\r\n\x00]*[^\s\x00][^\r\n\x00]*$")]
-
-
 class InventoryWrite(InventoryLine):
     gba_header: GbaHeader | None = None
-    case_stamp: CartridgeMarking | None = None
-    pcb_revision: CartridgeMarking | None = None
-    panel_position: CartridgeMarking | None = None
-    rom_marking: CartridgeMarking | None = None
-    flash_marking: CartridgeMarking | None = None
-    rtc_marking: CartridgeMarking | None = None
-    battery_marking: CartridgeMarking | None = None
+    case_stamp: PrintedMarking | None = None
+    pcb_revision: PrintedMarking | None = None
+    panel_position: PrintedMarking | None = None
+    rom_marking: PrintedMarking | None = None
+    flash_marking: PrintedMarking | None = None
+    rtc_marking: PrintedMarking | None = None
+    battery_marking: PrintedMarking | None = None
 
 
 class InventoryRead(InventoryLine, _Read):

@@ -11,7 +11,7 @@ export const editionFields = [
 
 export const releasePrecision = ["year", "month", "day", "label"] as const;
 
-export type PartDraft = Omit<Part, "quantity" | "source_id"> & { quantity: string };
+export type PartDraft = Omit<Part, "quantity" | "source_id"> & { quantity: string; printedCodes?: string[] };
 export interface EditionDraft {
   fields: Omit<Edition, "source_id">;
   parts: PartDraft[];
@@ -21,8 +21,9 @@ export function editionDraft(source?: ItemRead): EditionDraft {
   const fields: EditionDraft["fields"] = {};
   for (const [key] of editionFields) fields[key] = source?.edition?.[key] ?? "";
   fields.release_precision = source?.edition?.release_precision ?? null;
-  const parts = (source?.components ?? []).map(({ id, label, kind, role, medium, optional, quantity }) => ({
-    id, label, kind, role, medium, optional, quantity: String(quantity ?? ""),
+  const parts = (source?.components ?? []).map((part) => ({
+    id: part.id, label: part.label, kind: part.kind, role: part.role, medium: part.medium, optional: part.optional,
+    quantity: String(part.quantity ?? ""), printed_code: part.printed_codes?.[0], printedCodes: part.printed_codes,
   }));
   return { fields, parts };
 }
@@ -30,7 +31,7 @@ export function editionDraft(source?: ItemRead): EditionDraft {
 export class EditionError extends Error {}
 
 function writePart({ part, index, initial }: { part: PartDraft; index: number; initial?: PartDraft }): Part {
-  const { id, kind, label, quantity, medium, role, optional } = part;
+  const { id, kind, label, quantity, medium, role, optional, printed_code } = part;
   if (!label.trim() || !kind.trim()) throw new EditionError(`Part ${index + 1} needs a name and type.`);
   const result: Part = { id, label, kind };
   // A reorder replaces membership. Leave untouched observations and source references on the server.
@@ -43,6 +44,7 @@ function writePart({ part, index, initial }: { part: PartDraft; index: number; i
   }
   if (medium !== initial?.medium) result.medium = medium?.trim() ? medium : null;
   if (role !== initial?.role) result.role = role?.trim() ? role : null;
+  if (printed_code !== initial?.printed_code) result.printed_code = printed_code?.trim() ? printed_code : null;
   if (optional !== initial?.optional) result.optional = optional;
   return result;
 }

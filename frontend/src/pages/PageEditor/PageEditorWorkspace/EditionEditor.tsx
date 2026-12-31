@@ -9,7 +9,7 @@ import styles from "./PageEditorWorkspace.module.css";
 
 const partFields = [
   ["label", "Part name"], ["kind", "Part type"], ["medium", "Material or format"],
-  ["role", "Purpose"], ["quantity", "Expected quantity"],
+  ["role", "Purpose"], ["printed_code", "Printed code"], ["quantity", "Expected quantity"],
 ] as const;
 
 interface Props {
@@ -112,10 +112,16 @@ export function EditionEditor({ value, onChange, item }: Props) {
             onClick={() => restorePart(entry)}>Restore {entry.part.label || "unnamed part"}</Button>)}
         </div>
         {part && <div className={styles.editionFields} key={part.id}>
-          {partFields.map(([key, label]) => <div className={styles.field} key={key}>
+          {partFields.map(([key, label]) => key === "printed_code" && (part.printedCodes?.length ?? 0) > 1 ? (
+            <div className={styles.field} key={key}>
+              <strong>Printed code needs review</strong>
+              <ul className={styles.printedCodes}>{part.printedCodes?.map((code) => <li key={code}>{code}</li>)}</ul>
+            </div>
+          ) : <div className={styles.field} key={key}>
             <CatalogLabel label={label} htmlFor={prefix + key} required={key === "label" || key === "kind"} />
             <Input id={prefix + key} aria-label={label} value={part[key] ?? ""}
               autoFocus={key === "label" && !part.label} inputMode={key === "quantity" ? "numeric" : undefined}
+              maxLength={key === "printed_code" ? 256 : undefined}
               onChange={(event) => changePart({ [key]: event.target.value })} />
           </div>)}
           <div className={styles.optionalPart}>
