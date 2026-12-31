@@ -1,5 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing
+from contextlib import closing, contextmanager
 from hashlib import sha256
 from io import BytesIO
 import json
@@ -31,7 +31,8 @@ from test_item_layouts import default_blocks
 INTERRUPTED_EXIT_CODE = 71
 
 
-def interrupt_install(root, preview, destination, step):
+@contextmanager
+def interrupt_after_rename(step, *, matching=None):
     # Exit in the child without unwinding the installer's exception handlers.
     replace = Path.replace
     remaining = step
@@ -39,12 +40,19 @@ def interrupt_install(root, preview, destination, step):
     def interrupt_after_replace(source, target):
         nonlocal remaining
         result = replace(source, target)
+        if matching is not None and not matching(source, target):
+            return result
         remaining -= 1
         if remaining == 0:
             os._exit(INTERRUPTED_EXIT_CODE)
         return result
 
-    with own_collection(root), patch.object(Path, "replace", interrupt_after_replace):
+    with patch.object(Path, "replace", interrupt_after_replace):
+        yield
+
+
+def interrupt_install(root, preview, destination, step):
+    with own_collection(root), interrupt_after_rename(step):
         recovery.install(root, CollectionAccess(), preview["token"], preview["mode"], destination=destination)
 
 

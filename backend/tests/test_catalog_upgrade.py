@@ -1,6 +1,7 @@
 from contextlib import closing
 import base64
 import json
+import multiprocessing
 from pathlib import Path
 import sqlite3
 from tempfile import TemporaryDirectory
@@ -8,13 +9,32 @@ import unittest
 from unittest.mock import patch
 from uuid import uuid4
 
+from sqlalchemy.engine import URL
+from sqlmodel import create_engine
+
 from app.backup import archive, database, recovery
 from app.backup.archive import InvalidBackup
+from app.backup.service import Backups, inventory
+from app.backup.upgrade import initialize
 from app.database import SCHEMA_VERSION
 from app.db.schemas.catalog import validate_detail
+from app.storage import CollectionAccess, ensure_media, own_collection
 from catalog_fixtures import build_collection, read_fixture
 from test_articles import open_collection
-from test_backups import apply, export, item, upload
+from test_backups import INTERRUPTED_EXIT_CODE, apply, export, interrupt_after_rename, item, upload
+
+
+def interrupt_local_upgrade(root, step):
+    database_url = URL.create("sqlite", database=str(root / "collection.db"))
+    work = root / recovery.WORKSPACE
+
+    def publishes_upgrade(source, target):
+        return source.parent in (root, work) or target.parent in (root, work)
+
+    with own_collection(root), interrupt_after_rename(step, matching=publishes_upgrade):
+        recovery.prepare_storage(root)
+        ensure_media(root)
+        initialize(Backups(root, create_engine(database_url), CollectionAccess()))
 
 
 class CatalogUpgradeTests(unittest.TestCase):
@@ -44,6 +64,47 @@ class CatalogUpgradeTests(unittest.TestCase):
             self.assertEqual(client.get("/wanted/").json(), [])
         checkpoint, = (self.root / recovery.WORKSPACE).glob("before-upgrade-*/collection.db")
         self.assertEqual(checkpoint.read_bytes(), before)
+
+    def test_process_loss_during_local_upgrade_recovers_the_correct_generation(self):
+        # Retain the checkpoint, publish pending, move the old DB, install the new DB, commit.
+        cases = ("checkpoint", "pending", "old database", "new database", "commit")
+        for step, case in enumerate(cases, start=1):
+            with self.subTest(case=case):
+                root = self.root / str(step)
+                root.mkdir()
+                build_collection(root, version=2)
+                db = root / "collection.db"
+                original = db.read_bytes()
+                media = inventory(root)
+                worker = multiprocessing.get_context("spawn").Process(target=interrupt_local_upgrade, args=(root, step))
+                worker.start()
+                try:
+                    worker.join(timeout=30)
+                    self.assertEqual(worker.exitcode, INTERRUPTED_EXIT_CODE)
+                finally:
+                    if worker.is_alive():
+                        worker.kill()
+                        worker.join(timeout=5)
+                    worker.close()
+                with own_collection(root):
+                    recovery.prepare_storage(root)
+                work = root / recovery.WORKSPACE
+                checkpoint, = work.glob("before-upgrade-*/collection.db")
+                self.assertEqual(checkpoint.read_bytes(), original)
+                self.assertEqual(inventory(checkpoint.parent), media)
+                receipt = work / "upgrade.json"
+                if case == "commit":
+                    self.assertTrue(receipt.is_file())
+                    self.assertEqual(database.read_references(db, validate=True), set(media))
+                else:
+                    self.assertFalse(receipt.exists())
+                    self.assertEqual(db.read_bytes(), original)
+                for _ in range(2):
+                    with open_collection(db) as client:
+                        self.assertEqual(client.get("/wanted/").json(), read_fixture("tracker_fixture.json")["wanted"])
+                        self.assertEqual(inventory(root), media)
+                self.assertTrue(receipt.is_file())
+                self.assertEqual(checkpoint.read_bytes(), original)
 
     def test_hardware_name_collision_stops_before_install_and_exact_name_retains_id(self):
         build_collection(self.root, version=2)

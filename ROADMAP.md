@@ -76,9 +76,9 @@ Store shared facts once in Page Editor. Use Copy Editor for what the collector o
 
 ### Release checks
 
-- [ ] Reopen two wanted items, two copies of a [GBA cartridge](docs/specs/ALPHA_0_2.md#worked-example--game-boy-advance) and a compatible handheld after restart.
+- [x] Reopen two wanted items, two copies of a [GBA cartridge](docs/specs/ALPHA_0_2.md#worked-example--game-boy-advance) and a compatible handheld after restart.
 - [x] [Edit the shared edition once](docs/releases/alpha-0.2/INVENTORY.md) in Page Editor and add an extra insert and battery service note to the boxed copy in Copy Editor. After restart and restore, reopen the original Explorer item link and compare it with the preview. Both copies share the updated edition and only the boxed copy shows the insert and service.
-- [ ] Verify all three backup scopes, older archives and interrupted upgrades against the [test matrix](docs/specs/CATALOG_DATABASE.md#verification-matrix).
+- [x] Verify all three backup scopes, older archives and interrupted upgrades against the [storage cases in the test matrix](docs/releases/alpha-0.2/INVENTORY.md#catalog-upgrade-and-backup-verification).
 - [ ] Record editor, Explorer, keyboard, Help, desktop, narrow-screen and print checks.
 
 ## Alpha 0.3 — Notification Center

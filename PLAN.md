@@ -9,8 +9,7 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 - **Collector action** — Describe one [GBA edition](docs/specs/ALPHA_0_2.md#worked-example--game-boy-advance), compare loose and boxed copies with expected contents and record a compatible handheld.
 - **After reopening** — Explorer shows the edition, expected contents, distinct inventories and compatible model at their original addresses. Each copy keeps its physical grade, completeness, service history and dated tests. The edition’s wanted searches and check times survive restart and restore.
 - **Existing support** — [Item and copy routes](backend/app/routers/items.py), [Tracker](frontend/src/pages/Tracker/Tracker.tsx), [staged upgrades](backend/app/backup/upgrade.py) and [versioned archive validation](backend/app/backup/database.py). Existing games have a primary platform and format.
-- **First missing piece** — Complete the catalog upgrade verification matrix for the GBA collection, including older archives, all backup scopes and interrupted upgrades.
-- **Collector action for this slice** — Record the save memory type and optional report source for one observed GBA cartridge. After reopening, Copies shows both on that cartridge alongside its chip markings and software header.
+- **First missing piece** — Extend Page Editor and Info with format-specific expected disc details for one optical-disc game edition.
 - **Proposed scope** — Follow the [schema 3 model](docs/specs/CATALOG_DATABASE.md#relational-model) and [example records](docs/specs/CATALOG_DATABASE.md#example-records). Prove the GBA case before adding the [remaining media forms](docs/specs/ALPHA_0_2.md#format-implementation-checklist), Shopping List or printing.
 
 ## Implementation slices
@@ -40,6 +39,7 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 23. Added [front-label product codes](docs/releases/alpha-0.2/INVENTORY.md#gba-front-label-product-codes) on observed cartridges and a mismatch message in Copies.
 24. Added [inventory row photos](docs/releases/alpha-0.2/INVENTORY.md#inventory-row-photos) for expected parts and extras in Copy Editor.
 25. Added [GBA save memory reports](docs/releases/alpha-0.2/INVENTORY.md#gba-save-memory-reports) in Copy Editor and Copies using the existing file report records.
+26. Verified [catalog upgrade and backup recovery](docs/releases/alpha-0.2/INVENTORY.md#catalog-upgrade-and-backup-verification) for historical producers, all backup scopes and the current GBA collection.
 
 ## Acceptance checks
 
@@ -70,7 +70,7 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 - [x] Record a different product code on one GBA cartridge and reopen it after restart and full restore. Keep the shared expected code, case stamp, software header and other copy intact.
 - [x] Upload photos on an expected part and an extra, confirm both thumbnails open Image Viewer, and reopen the same row links after restart and full restore.
 - [x] Record the reported save memory type and source for one cartridge and reopen both after retry, restart and full restore. Preserve its chip markings, header and the other copy's unknown save memory type.
-- [ ] Preserve old item and copy addresses, submissions, searches, links, layouts, media and unknowns across upgrade, interruption and all backup scopes.
+- [x] Preserve old item and copy addresses, submissions, searches, links, layouts, media and unknowns across upgrade, interruption and all backup scopes for the GBA catalog foundation.
 - [x] For inventory, exercise Save, Cancel, retry, keyboard, Help and both 1200 px and 390 px layouts. Record applicable automated checks.
 
 ## Decisions and invariants
@@ -85,9 +85,9 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 
 | Field | Checkpoint |
 | --- | --- |
-| Date, branch, revision | 2026-12-31 on `hoarder-alpha-0.2` at `ea0a768` with uncommitted save memory report changes. |
-| Outcome | Copy Editor records the reported save memory type and source for an observed GBA cartridge. Copy details, Explorer and Layout preview show the saved report. |
-| Checks | See [GBA save memory report verification](docs/releases/alpha-0.2/INVENTORY.md#gba-save-memory-reports). |
-| Decision | Use the current `file_report` profile and an optional source label. The report is a transcription with no inference from chip markings or the header. |
-| Open issues | Windows locked-file verification and alternate-theme review outside Tracker remain open for 0.2. Closing the restore tab can lose its pending token. See [navigation and manual create retry findings](docs/development/CODE_REVIEW.md#remaining-findings). |
-| Next action | Run the [catalog upgrade verification matrix](docs/specs/CATALOG_DATABASE.md#verification-matrix) against an isolated GBA collection before extending the format coverage. |
+| Date, branch, revision | 2026-12-31 on `hoarder-alpha-0.2`. The commit containing this handoff follows the tested product revision `3e76dfb`. |
+| Outcome | GBA catalog data reopened through full, database-only and media-only restores. Schema 1 through 4 archives opened on schema 5. An interrupted local upgrade recovered the correct DB generation. |
+| Checks | 157 backend passes and one Windows symlink skip. Historical producer replay, Windows locked-file recovery and Chrome at 1200 and 390 px passed. See [upgrade and backup verification](docs/releases/alpha-0.2/INVENTORY.md#catalog-upgrade-and-backup-verification). |
+| Decision | The GBA storage checks are verified. Format-specific forms, exhaustive platform and format combinations, and print checks remain open for the release. |
+| Open issues | Release-wide alternate-theme review remains open. Closing the restore tab can lose its pending token. See [navigation and manual create retry findings](docs/development/CODE_REVIEW.md#remaining-findings). |
+| Next action | Start the [optical-disc game](docs/specs/ALPHA_0_2.md#game-checklist) form with shared disc family and region for the expected discs of one edition. Verify their order and details in Explorer and Layout preview after reopening. |

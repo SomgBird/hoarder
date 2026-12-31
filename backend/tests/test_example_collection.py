@@ -15,7 +15,7 @@ from test_backups import apply, export, upload
 
 
 class ExampleCollectionTests(unittest.TestCase):
-    def test_demo_preserves_linked_copies_tracker_pages_and_media_through_full_restore(self):
+    def test_demo_preserves_linked_copies_tracker_pages_and_media_across_backup_scopes(self):
         root = Path(self.enterContext(TemporaryDirectory())).resolve()
         db = root / "collection.db"
         images = root / "media"
@@ -56,6 +56,8 @@ class ExampleCollectionTests(unittest.TestCase):
             self.assertEqual(loose["pcb_revisions"], ["HR-F02-02"])
             self.assertEqual(loose["rom_markings"], ["AGB-HRTE-1"])
             self.assertEqual(loose["flash_markings"], ["HF29L010-15"])
+            self.assertEqual(loose["save_memory_reports"], [{"technology": "Flash", "source": "Tideglass reader 1.2"}])
+            self.assertEqual(cart["save_memory_reports"], [])
             self.assertFalse(carts["03-A"]["pcb_revisions"])
             self.assertFalse(carts["03-A"]["gba_headers"])
             self.assertEqual(sum(not copy["inventory"] for copy in copies), 1)
@@ -80,9 +82,9 @@ class ExampleCollectionTests(unittest.TestCase):
             tour = client.get("/custom-pages/1").json()
             self.assertEqual(tour["blocks"][2]["entries"][1]["path"], boxed["photos"][0]["file_path"])
             self.assertIn(reader["id"], [block.get("target_id") for block in tour["blocks"]])
-            archive = export(client, "full")
+            archives = {mode: export(client, mode) for mode in ("full", "database", "media")}
             client.delete(hardware_path).raise_for_status()
-            apply(client, upload(client, archive).json()).raise_for_status()
+            apply(client, upload(client, archives["full"]).json()).raise_for_status()
         with open_collection(db) as client:
             self.assertEqual(client.get(reader_path).json(), reader)
             self.assertEqual(client.get(hardware_path).json(), hardware)
@@ -90,3 +92,42 @@ class ExampleCollectionTests(unittest.TestCase):
             self.assertEqual(client.get("/wanted/").json(), wanted)
             self.assertEqual(client.get("/custom-pages/1").json(), tour)
             self.assertEqual(inventory(root), original)
+
+            photo = boxed["photos"][0]["file_path"].lstrip("/")
+            missing = next(path for path in original if path != photo)
+            extra = "media/copies/extra.png"
+            (root / photo).write_bytes(b"Different photo bytes")
+            (root / missing).unlink()
+            (root / extra).write_bytes(b"Destination-only photo bytes")
+            changed_media = inventory(root)
+            client.patch(paths["Harbor Routes"], json={"description": "Destination edit"}).raise_for_status()
+            before = db.read_bytes()
+            preview = upload(client, archives["database"]).json()
+            self.assertEqual((preview["missing"], preview["conflicts"], preview["removed"]), ([missing], [photo], []))
+            self.assertEqual(apply(client, preview).json()["code"], "review_media")
+            self.assertEqual(db.read_bytes(), before)
+            apply(client, preview, accept=True).raise_for_status()
+            self.assertEqual(inventory(root), changed_media)
+        with open_collection(db) as client:
+            self.assertEqual(inventory(root), changed_media)
+            self.assertEqual(client.get(paths["Harbor Routes"]).json(), game)
+            self.assertEqual(client.get("/wanted/").json(), wanted)
+            self.assertEqual(client.get("/custom-pages/1").json(), tour)
+            edit = client.patch(paths["Harbor Routes"], json={"description": "Keep during media restore"})
+            edit.raise_for_status()
+            wanted_after_edit = client.get("/wanted/").json()
+            before = db.read_bytes()
+            preview = upload(client, archives["media"]).json()
+            self.assertEqual((preview["source_schema"], preview["target_schema"]), (None, None))
+            self.assertEqual((preview["missing"], preview["conflicts"], preview["removed"]), ([], [photo], [extra]))
+            self.assertEqual(apply(client, preview).json()["code"], "review_media")
+            apply(client, preview, accept=True).raise_for_status()
+            self.assertEqual(db.read_bytes(), before)
+        with open_collection(db) as client:
+            self.assertEqual(db.read_bytes(), before)
+            self.assertEqual(inventory(root), original)
+            self.assertEqual(client.get(paths["Harbor Routes"]).json(), edit.json())
+            self.assertEqual(client.get(reader_path).json(), reader)
+            self.assertEqual(client.get(hardware_path).json(), hardware)
+            self.assertEqual(client.get("/wanted/").json(), wanted_after_edit)
+            self.assertEqual(client.get("/custom-pages/1").json(), tour)
