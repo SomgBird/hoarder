@@ -30,3 +30,5 @@
 .serviceHistory { padding-left: 18px; margin: 6px 0 10px; }
 .serviceHistory li { margin-block: 5px; overflow-wrap: anywhere; }
 .serviceHistory div { white-space: pre-wrap; }
+.entitlement dt { font-weight: bold; }
+.entitlement dd { margin: 0 0 6px; white-space: pre-wrap; }

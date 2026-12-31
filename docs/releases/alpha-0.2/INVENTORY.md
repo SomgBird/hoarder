@@ -292,3 +292,13 @@ Verified on 2026-12-31 on `hoarder-alpha-0.2` with changes based on `21abd8e`. S
 - Other item types received automated coverage. Backend tests and backup restoration were outside this UI change. The broader release theme review remains open.
 
 **Hint follow-up** — Added examples for digital fields and checked that all 17 labels have hints. The frontend suite passed all 216 tests. Lint and build passed with the same chunk warning. In Chrome, verified Product ID hover at 1200 px, keyboard focus and Escape for the byte count at 390 px, and matching hover text in Layout preview and Explorer. The first Explorer hover timed out during navigation. It passed after the page settled and the label was scrolled into view.
+
+## Digital copy access
+
+2026-12-31 on `hoarder-alpha-0.2` at `3bd2ae3` with local changes. Copy Editor’s General tab has a collapsed [Digital access group](../../specs/CATALOG_DATABASE.md#digital-game-copy-access) for game copies. Its count shows how many fields are filled. Copy details, Explorer and Layout preview use the same field labels and hints.
+
+- The [API tests](../../../backend/tests/test_entitlements.py) cover JSON and multipart saves, stable retry IDs, no write for invalid input, independent clears, preservation of another copy and advertised terms, restart and full restore. An existing schema 4 fixture upgrades with access unknown and keeps its original copy IDs and photo bytes.
+- From `backend/`, `../.venv/bin/python -m unittest discover -s tests` ran 168 tests with one Windows-only skip and no failures. The focused entitlement suite passed all three tests.
+- In headless Chrome at 1200 px, opened the group by keyboard, read the entitlement hint, entered both facts, collapsed it and opened contextual Help. Simulated a lost response after the server saved the copy. The retry reused the original request and returned the same copy. At 390 px in Modern Dark, verified the input bounds, recovery from an invalid expiry, Cancel, clearing just the expiry with Apply, and saving it again.
+- Reopened the results in Copy Editor, Explorer and Layout preview after a backend and browser restart against the same disposable data root.
+- From `frontend/`, all 216 tests passed. Lint, build, API type generation and the generated-type check passed. Vite reported its chunk size warning.

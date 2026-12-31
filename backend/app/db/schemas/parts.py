@@ -6,7 +6,7 @@ from uuid import UUID
 from pydantic import ConfigDict, Field as PField, model_validator
 
 from .base import NonBlank, _Read, _Strict
-from .catalog import Text
+from .catalog import DigitalEntitlement, Text
 from .inventory import InventoryRead, InventoryWrite
 from .service_events import ServiceEventRead, ServiceEventWrite
 from .test_events import TestEventRead, TestEventWrite
@@ -164,6 +164,7 @@ class OwnedCopyRead(_Read):
     id: int
     unit_serial: UnitSerial | None = None
     installed_firmware: Text | None = None
+    digital_entitlement: DigitalEntitlement | None = None
     notes: str | None = None
     condition: Optional[ConditionRead] = None
     completeness: CopyCompleteness | None = None
@@ -177,6 +178,7 @@ class OwnedCopyWrite(_Strict):
     firmware_resolution: FirmwareResolution | None = None
     unit_serial: UnitSerial | None = None
     installed_firmware: Text | None = None
+    digital_entitlement: DigitalEntitlement | None = None
     condition_type_id: int | None = PField(default=None, ge=1)
     condition_notes: str | None = None
     completeness: CopyCompleteness | None = None

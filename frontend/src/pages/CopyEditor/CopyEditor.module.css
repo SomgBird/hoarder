@@ -179,6 +179,9 @@
 .group textarea { resize: vertical; min-height: 42px; }
 .group input[type="date"] { max-width: 100%; width: fit-content; }
 .group input[type="date"]:focus-visible { outline: 1px dotted currentColor; outline-offset: 2px; }
+.digitalAccess summary { cursor: pointer; padding: 6px; }
+.digitalAccess summary:focus-visible { outline: 1px dotted currentColor; outline-offset: -1px; }
+.digitalAccess fieldset { display: grid; gap: 9px; min-width: 0; }
 .servicedPart { width: 100%; }
 .removeService { margin-top: 8px; }
 .grade { width: min(100%, 210px); }

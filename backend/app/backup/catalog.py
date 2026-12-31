@@ -6,8 +6,9 @@ from pydantic import TypeAdapter
 
 from app.backup.archive import InvalidBackup, unique_object
 from app.db.schemas.catalog import (
-    DIGITAL_RELEASE_ID_SCHEMES, DIGITAL_RELEASE_SOURCE, EXPECTED_DISC_PROFILES, EXPECTED_DISC_SOURCE,
-    DigitalReleaseDetails, PrintedMarking, validate_detail,
+    DIGITAL_ENTITLEMENT_SOURCE, DIGITAL_RELEASE_ID_SCHEMES, DIGITAL_RELEASE_SOURCE,
+    EXPECTED_DISC_PROFILES, EXPECTED_DISC_SOURCE, DigitalEntitlement, DigitalReleaseDetails,
+    PrintedMarking, validate_detail,
 )
 from app.db.schemas.parts import UnitSerial
 from app.names import name_key
@@ -72,6 +73,7 @@ def validate_catalog(connection, *, version: int):
             EXPECTED_DISC_PROFILES[kind].model_validate_json(data)
             discs.add(owner)
         validate_digital_releases(connection)
+        validate_digital_entitlements(connection)
     except (ValueError, RecursionError) as error:
         raise InvalidBackup("A catalog observation is invalid.") from error
 
@@ -102,3 +104,17 @@ def validate_digital_releases(connection) -> None:
             raise InvalidBackup("Digital release details must belong to one distinct game edition.")
         DigitalReleaseDetails.model_validate_json(data)
         releases.add(item)
+
+
+def validate_digital_entitlements(connection) -> None:
+    copies = set()
+    for copy, component, inventory, item_type, data in connection.execute("""
+        SELECT d.copy_id, d.component_id, d.inventory_id, t.name, d.data_json
+        FROM detail_record d JOIN catalog_source s ON s.id=d.source_id
+        JOIN item i ON i.id=d.item_id JOIN item_type t ON t.id=i.item_type_id
+        WHERE d.kind='entitlement' AND d.status='accepted' AND s.method='manual' AND s.locator=?
+    """, (DIGITAL_ENTITLEMENT_SOURCE,)):
+        if copy is None or component is not None or inventory is not None or item_type != "game" or copy in copies:
+            raise InvalidBackup("A digital entitlement must belong to one distinct game copy.")
+        DigitalEntitlement.model_validate_json(data)
+        copies.add(copy)

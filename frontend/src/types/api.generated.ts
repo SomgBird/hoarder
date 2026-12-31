@@ -1077,6 +1077,7 @@ export interface components {
             copy_id?: number | null;
             /** Descriptions */
             descriptions?: (string | null)[];
+            digital_entitlement?: components["schemas"]["DigitalEntitlement"] | null;
             firmware_resolution?: components["schemas"]["FirmwareResolution"] | null;
             /** Installed Firmware */
             installed_firmware?: string | null;
@@ -1235,6 +1236,13 @@ export interface components {
             setup?: string | null;
             /** Symptom */
             symptom?: string | null;
+        };
+        /** DigitalEntitlement */
+        DigitalEntitlement: {
+            /** Expiry */
+            expiry?: string | null;
+            /** License */
+            license?: string | null;
         };
         /** DigitalRelease */
         DigitalRelease: {
@@ -2253,6 +2261,7 @@ export interface components {
             condition_notes?: string | null;
             /** Condition Type Id */
             condition_type_id?: number | null;
+            digital_entitlement?: components["schemas"]["DigitalEntitlement"] | null;
             firmware_resolution?: components["schemas"]["FirmwareResolution"] | null;
             /** Installed Firmware */
             installed_firmware?: string | null;
@@ -2277,6 +2286,7 @@ export interface components {
             /** Completeness */
             completeness: ("complete" | "incomplete") | null;
             condition: components["schemas"]["ConditionRead"] | null;
+            digital_entitlement: components["schemas"]["DigitalEntitlement"] | null;
             /** Firmware Conflicts */
             firmware_conflicts: components["schemas"]["FirmwareObservation"][];
             /** Firmware Evidence */
@@ -2306,6 +2316,7 @@ export interface components {
             condition_notes?: string | null;
             /** Condition Type Id */
             condition_type_id?: number | null;
+            digital_entitlement?: components["schemas"]["DigitalEntitlement"] | null;
             firmware_resolution?: components["schemas"]["FirmwareResolution"] | null;
             /** Installed Firmware */
             installed_firmware?: string | null;

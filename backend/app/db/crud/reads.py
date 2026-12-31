@@ -29,6 +29,7 @@ from .copy_events import read_copy_events
 from .details import _SUBTYPES
 from .editions import read_components
 from .digital_release import read_digital_release
+from .entitlements import read_entitlements
 from .firmware import read_firmware
 from .platforms import read_platform_support
 
@@ -84,6 +85,8 @@ def _to_read(session: Session, item: Item) -> ItemRead:
         read.digital_release = read_digital_release(session, item.id)
     copies = {copy.id: copy for copy in read.owned_copies}
     if copies:
+        if read.item_type.name == "game":
+            read_entitlements(session, item.id, copies)
         read_firmware(session, item.id, copies)
         photos = {photo.id: photo for copy in copies.values() for photo in copy.photos}
         if photos:

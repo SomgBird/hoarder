@@ -24,6 +24,8 @@ const hints: Partial<Record<string, string>> = {
   "Release type": "Choose Base game for the main game, DLC for an add-on or Bundle for a set sold together.",
   "Product ID": "The public code for the store listing, such as 00123. Keep leading zeros. Never enter a private activation key.",
   "Access model": "How can someone get this game? For example, a one-time purchase, a subscription or both.",
+  "Acquired entitlement": "The access you obtained for this copy, such as a one-time purchase or a subscription. Keep passwords and activation codes out of the catalog.",
+  "Access expiry": "The date access to this copy ends, if known. Leave it blank when there is no recorded expiry.",
   Version: "The release name or number shown by the publisher, such as v1.2. A later update on your device may differ.",
   "Operating system": "Which systems does the publisher support? You can list several, such as Windows 11 and macOS.",
   Architecture: "The processor type the game runs on, such as x86-64 or ARM64. Leave blank if the store doesn’t say.",

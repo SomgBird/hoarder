@@ -74,6 +74,14 @@ class DigitalRelease(DigitalReleaseDetails):
     package_id: PrintedMarking | None = None
 
 
+DIGITAL_ENTITLEMENT_SOURCE = "copy_editor_digital_entitlement"
+
+
+class DigitalEntitlement(DetailFields):
+    license: PrintedMarking | None = None
+    expiry: CalendarDate | None = None
+
+
 class LegacyServiceEventFacts(DetailFields):
     event_date: Text | None = None
     work: Text | None = None
