@@ -5,7 +5,7 @@ from uuid import UUID
 from pydantic import Field, Strict, StrictBool
 
 from .base import _Read, _Strict
-from .catalog import ExpectedDisc, Positive, PrintedMarking, Text
+from .catalog import ExpectedCartridge, ExpectedDisc, Positive, PrintedMarking, Text
 
 
 class EditionWrite(_Strict):
@@ -34,6 +34,7 @@ class ComponentFields(_Strict):
     optional: StrictBool = False
     source_id: UUID | None = None
     expected_disc: ExpectedDisc | None = None
+    expected_cartridge: ExpectedCartridge | None = None
 
 
 class ComponentWrite(ComponentFields):

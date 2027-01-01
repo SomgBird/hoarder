@@ -1,4 +1,4 @@
-import { isGbaPlatform, partTypes, presetType } from "@config/partTypes";
+import { isCartridge, isGbaPlatform, partTypes, presetType } from "@config/partTypes";
 import { editionDraft, EditionError, invalidPartQuantity, type PartIssue } from "./editionForm";
 import { useState } from "react";
 import type { ItemRead, ItemType } from "@types";
@@ -55,11 +55,17 @@ export function useItemEditor({ initialData, existingItem }: ItemEditorSource, o
     for (const [index, part] of edition.parts.entries()) {
       if (!part.label.trim()) return { index, field: "label", message: "Enter a part name." };
       if (!part.kind.trim()) return { index, field: part.custom ? "custom" : "kind", message: "Choose or enter a part type." };
+      const saved = existingItem?.components?.find((entry) => entry.id === part.id);
       if (part.custom) {
-        const match = presetType(types, part.kind) ?? (gba && part.kind.trim().toLowerCase() === "game" && "Cartridge");
-        if (match && !existingItem?.components?.some((saved) => saved.id === part.id && saved.kind === part.kind)) {
+        const match = presetType(types, part.kind) ?? (itemType === "game" && isCartridge(part.kind) && "Cartridge");
+        if (match && saved?.kind !== part.kind) {
           return { index, field: "custom", message: `Choose ${match} in Part type or enter a different custom type.` };
         }
+      }
+      const family = part.expected_cartridge?.family;
+      if (family?.trim() && family !== saved?.expected_cartridge?.family &&
+          (itemType !== "game" || part.custom || !isCartridge(part.kind))) {
+        return { index, field: "kind", message: "Choose Cartridge to save the family or clear the family." };
       }
       const count = part.quantity.trim();
       if (invalidPartQuantity(count)) {

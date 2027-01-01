@@ -49,6 +49,9 @@ export function editionRows({ edition, components, digital_release: digitalRelea
           <strong>{part.label}</strong>{part.quantity === null ? " · Quantity unknown" : ` × ${part.quantity}`}
           {part.optional && " (optional)"}
           <div>{[part.kind, part.medium, part.role].filter(Boolean).join(" · ")}</div>
+          {part.expected_cartridge?.family && <div>
+            Cartridge family <span className={styles.printedCode}>{part.expected_cartridge.family}</span>
+          </div>}
           {part.expected_disc?.family && <div>Disc family <span className={styles.printedCode}>{part.expected_disc.family}</span></div>}
           {part.expected_disc?.region && <div>Disc region <span className={styles.printedCode}>{part.expected_disc.region}</span></div>}
           {part.expected_disc?.catalog_id && <div>

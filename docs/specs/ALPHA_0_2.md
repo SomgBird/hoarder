@@ -132,7 +132,8 @@ For each format, check the edition line once the collector can save the details 
 
 - [x] Choose a primary platform and format independently. Record [platform roles, support levels and restrictions](CATALOG_DATABASE.md#hardware-and-platform-support-api).
 - [ ] **All games** — Player counts, controls, peripherals, save method, install and network requirements, bundled titles and updates.
-- [ ] **Cartridge** — Card family, product and territory codes, printed revision, expected board, save technology, clock, sensors and link features.
+- [x] **Cartridge** — Record the [expected cartridge or game card family](CATALOG_DATABASE.md#expected-cartridge-family) on each part and reopen it in Info.
+- [ ] **Cartridge** — Product and territory codes, printed revision, expected board, save technology, clock, sensors and link features.
 - [x] **Optical Disc** — Enter disc family and region for each expected disc and reopen them in order in Info. See [expected disc details](CATALOG_DATABASE.md#expected-disc-details).
 - [x] **Optical Disc** — Record the intended build and whether an additional download is required on each expected disc. Keep an explicit Not required distinct from Unknown.
 - [x] **Optical Disc** — Record a shared catalog ID per expected disc independently of its printed code.

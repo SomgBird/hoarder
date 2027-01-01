@@ -1,47 +1,48 @@
-"""Shared disc facts entered in Page Editor, using the disc and game build profiles."""
+"""Shared part facts entered in Page Editor."""
 from collections import defaultdict
 from datetime import datetime, timezone
 import json
 from uuid import UUID, uuid4
 
+from sqlalchemy import tuple_
 from sqlmodel import Session, select
 
 from app.db.models.catalog import CatalogSource, DetailRecord
-from app.db.schemas.catalog import EXPECTED_DISC_PROFILES, EXPECTED_DISC_SOURCE, DetailFields, ExpectedDisc
-from app.db.schemas.editions import ComponentWrite
+from app.db.schemas.catalog import EXPECTED_PART_PROFILES, DetailFields
 
 
-def expected_disc_records(item_id: int):
-    return select(DetailRecord).join(CatalogSource, DetailRecord.source_id == CatalogSource.id).where(
+def expected_part_records(item_id: int):
+    profiles = [(locator, kind) for locator, kinds in EXPECTED_PART_PROFILES.items() for kind in kinds]
+    return select(DetailRecord, CatalogSource.locator).join(CatalogSource, DetailRecord.source_id == CatalogSource.id).where(
         DetailRecord.item_id == item_id, DetailRecord.component_id.is_not(None),
-        DetailRecord.kind.in_(EXPECTED_DISC_PROFILES), DetailRecord.status == "accepted",
-        CatalogSource.method == "manual", CatalogSource.locator == EXPECTED_DISC_SOURCE,
+        DetailRecord.status == "accepted", CatalogSource.method == "manual",
+        tuple_(CatalogSource.locator, DetailRecord.kind).in_(profiles),
     )
 
 
-def load_expected_discs(session: Session, item_id: int, *, component_ids: set[UUID] | None = None):
-    query = expected_disc_records(item_id)
+def load_expected_parts(session: Session, item_id: int, *, component_ids: set[UUID] | None = None):
+    query = expected_part_records(item_id)
     if component_ids is not None:
         query = query.where(DetailRecord.component_id.in_(component_ids))
-    records = defaultdict(dict)
-    for record in session.exec(query):
-        records[record.component_id][record.kind] = record
+    records = defaultdict(lambda: defaultdict(dict))
+    for record, locator in session.exec(query):
+        records[record.component_id][locator][record.kind] = record
     return records
 
 
-def read_expected_disc(records: dict[str, DetailRecord]) -> ExpectedDisc:
+def read_expected_part_fields(records: dict[str, DetailRecord]) -> dict:
     fields = {}
     for record in records.values():
         fields.update(json.loads(record.data_json))
-    return ExpectedDisc.model_validate(fields)
+    return fields
 
 
-def save_expected_disc(session: Session, item_id: int, draft: ComponentWrite,
-                       records: dict[str, DetailRecord]) -> set[UUID]:
+def save_expected_part(session: Session, *, item_id: int, component_id: UUID, locator: str,
+                       draft: DetailFields | None, records: dict[str, DetailRecord]) -> set[UUID]:
     """Apply a field patch and return the source IDs whose records were cleared."""
-    changes = draft.expected_disc.model_dump(exclude_unset=True) if draft.expected_disc is not None else None
+    changes = draft.model_dump(exclude_unset=True) if draft is not None else None
     removed_sources = set()
-    for kind, profile in EXPECTED_DISC_PROFILES.items():
+    for kind, profile in EXPECTED_PART_PROFILES[locator].items():
         current = records.get(kind)
         facts = profile.model_validate_json(current.data_json) if current else profile()
         fields = facts.model_dump(exclude_none=True)
@@ -57,15 +58,17 @@ def save_expected_disc(session: Session, item_id: int, draft: ComponentWrite,
                 current.data_json = updated.model_dump_json(exclude_none=True)
                 current.recorded_at = datetime.now(timezone.utc)
             else:
-                add_expected_disc_record(session, item_id, draft.id, kind, updated)
+                add_expected_part_record(session, item_id=item_id, component_id=component_id,
+                                         locator=locator, kind=kind, fields=updated)
         elif current:
             session.delete(current)
             removed_sources.add(current.source_id)
     return removed_sources
 
 
-def add_expected_disc_record(session: Session, item_id: int, component_id: UUID, kind: str, fields: DetailFields) -> None:
-    source = CatalogSource(id=uuid4(), item_id=item_id, method="manual", locator=EXPECTED_DISC_SOURCE)
+def add_expected_part_record(session: Session, *, item_id: int, component_id: UUID, locator: str,
+                             kind: str, fields: DetailFields) -> None:
+    source = CatalogSource(id=uuid4(), item_id=item_id, method="manual", locator=locator)
     session.add(source)
     session.flush()
     session.add(DetailRecord(

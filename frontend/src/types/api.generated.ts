@@ -960,6 +960,7 @@ export interface components {
         };
         /** ComponentRead */
         ComponentRead: {
+            expected_cartridge: components["schemas"]["ExpectedCartridge"] | null;
             expected_disc: components["schemas"]["ExpectedDisc"] | null;
             /**
              * Id
@@ -988,6 +989,7 @@ export interface components {
         };
         /** ComponentWrite */
         ComponentWrite: {
+            expected_cartridge?: components["schemas"]["ExpectedCartridge"] | null;
             expected_disc?: components["schemas"]["ExpectedDisc"] | null;
             /**
              * Id
@@ -1373,6 +1375,11 @@ export interface components {
             variant?: string | null;
             /** Volume Label */
             volume_label?: string | null;
+        };
+        /** ExpectedCartridge */
+        ExpectedCartridge: {
+            /** Family */
+            family?: string | null;
         };
         /** ExpectedDisc */
         ExpectedDisc: {

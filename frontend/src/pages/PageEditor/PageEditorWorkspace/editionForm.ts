@@ -37,6 +37,7 @@ export function editionDraft(source?: ItemRead): EditionDraft {
     id: part.id, label: part.label, kind: part.kind, role: part.role, medium: part.medium, optional: part.optional,
     quantity: String(part.quantity ?? ""), printed_code: part.printed_codes?.[0], printedCodes: part.printed_codes,
     expected_disc: part.expected_disc ?? undefined,
+    expected_cartridge: part.expected_cartridge ?? undefined,
   }));
   const digitalRelease: DigitalReleaseDraft = { file_bytes: String(source?.digital_release?.file_bytes ?? "") };
   for (const [key] of digitalReleaseFields) digitalRelease[key] = source?.digital_release?.[key] ?? "";
@@ -76,6 +77,10 @@ function writePart({ part, index, initial }: { part: PartDraft; index: number; i
   if (role !== initial?.role) result.role = role?.trim() ? role : null;
   if (printed_code !== initial?.printed_code) result.printed_code = printed_code?.trim() ? printed_code : null;
   if (optional !== initial?.optional) result.optional = optional;
+  const family = part.expected_cartridge?.family ?? "";
+  if (family !== (initial?.expected_cartridge?.family ?? "")) {
+    result.expected_cartridge = { family: family.trim() ? family : null };
+  }
   for (const [key] of expectedDiscFields) {
     const value = part.expected_disc?.[key];
     if (value !== initial?.expected_disc?.[key]) {

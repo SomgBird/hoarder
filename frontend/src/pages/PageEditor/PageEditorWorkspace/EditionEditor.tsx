@@ -15,10 +15,12 @@ const partFields = [
   ["role", "Purpose"], ["printed_code", "Printed code"], ["quantity", "Expected quantity"],
 ] as const;
 
+const cartridgeFamilies = ["Game Boy Game Pak", "Game Boy Advance Game Pak", "Nintendo DS Game Card", "NES Game Pak",
+  "Nintendo Switch Game Card"];
+
 function gamePartGuide({ choice, gba }: { choice: string; gba?: boolean }) {
   if (!choice) {
-    return "Choose Disc for region and build details." +
-      (gba ? " Choose Cartridge to record cartridge readings in Copy Editor." : "");
+    return "Choose Disc for region and build details or Cartridge for the expected cartridge family.";
   }
   if (isDisc(choice)) {
     return "Record the track layout you read from a disc in Copy Editor → Inventory → Disc pressing.";
@@ -51,11 +53,13 @@ export function EditionEditor({ value, onChange, item, itemType, digitalFormat, 
   const customTypes = useRef(new Map<string, string>());
   const types = partTypes(itemType);
   const saved = item?.components?.find((entry) => entry.id === selected);
-  const legacy = gba && saved?.kind.trim().toLowerCase() === "game";
+  const legacy = isGame && saved?.kind.trim().toLowerCase() === "game";
   if (legacy) types.push("Game");
   const choice = part && (part.custom ? "custom" : presetType(types, part.kind) ?? (part.kind ? "custom" : ""));
   const guide = isGame && gamePartGuide({ choice, gba });
   const disc = isGame && choice === "Disc";
+  const cartridge = isGame && isCartridge(choice);
+  const family = part?.expected_cartridge?.family ?? "";
   const discCount = expectedDiscFields.filter(([key]) => part?.expected_disc?.[key]?.trim()).length
     + Number(part?.expected_disc?.extra_download != null);
   const showDiscFields = disc || discCount > 0;
@@ -181,7 +185,7 @@ export function EditionEditor({ value, onChange, item, itemType, digitalFormat, 
               maxLength={key === "printed_code" ? 256 : undefined}
               onChange={(event) => changePart({ [key]: event.target.value })} />
           </div>)}
-          {showDiscFields && <details className={styles.discDetails}>
+          {showDiscFields && <details className={styles.partDetails}>
             <summary>Disc details ({discCount} of 6)
               <span>Family, region, catalog ID, intended build, required accessories and required download</span>
             </summary>
@@ -208,6 +212,25 @@ export function EditionEditor({ value, onChange, item, itemType, digitalFormat, 
           {showDiscFields && !disc && <div role="status" className={styles.partType}>
             Kept from a previous type. Clear individual fields to remove them.
           </div>}
+          {(cartridge || family) && <details className={styles.partDetails}>
+            <summary>Cartridge details ({Number(!!family.trim())}) <span>Cartridge family</span></summary>
+            <div className={styles.field}>
+              <CatalogLabel label="Cartridge family" htmlFor={prefix + "family"} />
+              <Input id={prefix + "family"} value={family} readOnly={!cartridge} maxLength={256}
+                list={cartridge ? prefix + "families" : undefined}
+                onChange={(event) => changePart({ expected_cartridge: { family: event.target.value } })} />
+              {cartridge && <datalist id={prefix + "families"}>
+                {cartridgeFamilies.map((entry) => <option key={entry} value={entry} />)}
+              </datalist>}
+            </div>
+            {!cartridge && <div className={styles.partType}>
+              <span>Choose Cartridge to edit the retained family.</span>
+              <Button type="button" onClick={() => {
+                document.getElementById(prefix + "kind")?.focus();
+                changePart({ expected_cartridge: { family: null } });
+              }}>Clear cartridge family</Button>
+            </div>}
+          </details>}
           <div className={styles.optionalPart}>
             <Checkbox id={prefix + "optional"} aria-label="Optional part" checked={!!part.optional}
               onChange={(event) => changePart({ optional: event.target.checked })} />

@@ -2,21 +2,22 @@
 
 Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-alpha` on this branch. See the [release evidence](docs/releases/alpha-0.1/README.md), [backup specification](docs/specs/BACKUP_RESTORE.md) and [pre-alpha history](docs/history/PRE_ALPHA_PLAN.md). Follow the [agent workflow](docs/development/WORKFLOW.md) and [alpha roadmap](ROADMAP.md).
 
-## Active task — Alpha 0.2 observed game disc track layout
+## Active task — Alpha 0.2 expected cartridge family
 
-- **Status** — Verified. Alpha 0.2 remains in progress. See the [verification evidence](docs/releases/alpha-0.2/INVENTORY.md#observed-game-disc-track-layout).
-- **Owner requirements** — Follow the optical-disc checklist and the [conditional field guidelines](docs/development/CODING_GUIDELINES.md#making-conditional-fields-discoverable). Keep Edition compact, Explorer read-only and existing copy links intact. Retain platform and media coverage including GBA and consoles, shopping and printing in release scope, with wanted tracking before scanning.
-- **Collector action** — In Copy Editor → Inventory, open **Disc pressing** on an observed game disc and record its track layout.
-- **After reopening** — The same disc shows the recorded layout in Copy Editor, Explorer and Layout preview. Earlier discs without a reading remain unknown.
-- **Existing support and gap addressed** — Copy Editor had independent pressing and readable-content facts. Its counted group now includes [Track layout](docs/specs/CATALOG_DATABASE.md#observed-game-disc-track-layout) and schema 5 persists the reading with backup validation.
-- **Implemented default** — One optional single-line transcription on the observed inventory row. Page Editor identifies where to enter it. The reader supplies the track order and types.
+- **Status** — Verified. Alpha 0.2 remains in progress. The previous [disc track layout](docs/releases/alpha-0.2/INVENTORY.md#observed-game-disc-track-layout) feature was committed in `8a84f7e`.
+- **Owner requirements** — Follow the [format checklist](docs/specs/ALPHA_0_2.md#format-implementation-checklist) and [conditional field guidelines](docs/development/CODING_GUIDELINES.md#making-conditional-fields-discoverable). Keep Edition compact, preserve linked copies and keep Explorer read-only. Keep shopping and printing in scope for Alpha 0.2, with wanted tracking before scanning.
+- **Collector action** — Choose Cartridge in Page Editor → Edition → Expected contents and choose or type its family.
+- **After reopening** — The family follows the same expected part in Edition and the read-only Info views. Copy Editor can refer to the family alongside the part's independent observations.
+- **Existing support and gap addressed** — The type picker now opens a counted Cartridge details group. The [expected cartridge profile](docs/specs/CATALOG_DATABASE.md#expected-cartridge-family) uses the same schema 5 part storage as expected disc details.
+- **Implemented default** — Cartridge details starts collapsed for a Cartridge or an existing Game part. The family input offers editable suggestions and allows an unknown value.
 
 ## Acceptance checks
 
-- [x] Save distinct layouts for two discs from the counted group. Check Copy Editor, Explorer and Layout preview.
-- [x] Verify restart and full restore, including older observations, stable row IDs and linked photos.
-- [x] Verify clearing, invalid input, Cancel, retries and retained evidence after reclassification.
-- [x] Check keyboard and both editors’ Help at 1200 px in the default theme. Check input fit and validation at 390 px in Modern Dark. Run backend, frontend and API contract checks.
+- [x] Discover the field from a blank part and save a preset and a custom family.
+- [x] Verify stable part and copy IDs, restart and full restore, including older collections.
+- [x] Verify omission, explicit clearing, failed saves, Cancel and choice changes.
+- [x] Check keyboard, contextual Help, Explorer and Layout preview at 1200 px and input fit and Cancel at 390 px in Modern Dark.
+- [x] Complete backend, frontend and API checks.
 
 ## Decisions and invariants
 
@@ -31,8 +32,8 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 
 | Field | Checkpoint |
 | --- | --- |
-| Date, branch, revision | 2027-01-01 on `hoarder-alpha-0.2` at `36b0635`. Started clean. |
-| Outcome and publication | Track layout implementation, generated types, tests and docs are uncommitted. No push. |
-| Checks | Backend suite ran 171 tests with one Windows-only skip. All 222 frontend tests, lint, build, API type generation and drift check passed. See the [disposable walkthrough and compatibility checks](docs/releases/alpha-0.2/INVENTORY.md#observed-game-disc-track-layout). Local links, fragments and `git diff --check` passed. |
+| Date, branch, revision | 2027-01-01 on `hoarder-alpha-0.2` at `8a84f7e`. Started clean after committing the track layout work. No push. |
+| Outcome | Expected cartridge family implementation, generated types, tests and docs are uncommitted. |
+| Checks | Backend suite ran 172 tests with one Windows-only skip. All 223 frontend tests passed. Lint, build, generated API types, drift check, local links and `git diff --check` passed. See the [walkthrough and compatibility evidence](docs/releases/alpha-0.2/INVENTORY.md#expected-cartridge-family). |
 | Open issues | Live walkthroughs for disc catalog IDs and accessories and the release-wide alternate-theme review remain open. Closing the restore tab can lose its pending token. See [navigation and manual create retry findings](docs/development/CODE_REVIEW.md#remaining-findings). |
-| Next action | Record the expected cartridge family on a game’s cartridge part in Page Editor. See the [format checklist](docs/specs/ALPHA_0_2.md#format-implementation-checklist). |
+| Next action | Record the advertised territory code of an expected game cartridge. See the [format checklist](docs/specs/ALPHA_0_2.md#format-implementation-checklist). |

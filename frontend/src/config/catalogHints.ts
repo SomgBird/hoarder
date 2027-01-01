@@ -15,6 +15,7 @@ const hints: Partial<Record<string, string>> = {
   "Expected contents": "List the parts supplied with this edition, even if a copy you own is missing some of them.",
   "Printed code": "Copy the code from this part, including punctuation and leading zeros. Leave it blank if unknown.",
   "Disc family": "Enter the expected disc family, such as DVD-ROM or a proprietary format. Leave it blank if unknown.",
+  "Cartridge family": "Choose or type the cartridge or game card family supplied with the edition, such as Nintendo DS Game Card.",
   "Disc region": "Enter the region as advertised for this disc. Leave it blank if unknown.",
   "Disc catalog ID": "Enter the publisher’s catalog ID for this disc. Use Printed code for markings on the part.",
   "Disc label code": "Transcribe the code on the disc you inspected, including zeros and punctuation. The expected catalog ID belongs to Edition.",

@@ -230,6 +230,66 @@ class EditionTests(unittest.TestCase):
         with open_collection(self.db) as client:
             self.assertEqual(client.get("/items/1").json(), saved)
 
+    def test_expected_cartridge_family_follows_part_ids_through_retry_restart_and_restore(self):
+        spare = {"id": str(uuid4()), "kind": "Cartridge", "label": "Bonus cartridge"}
+        family = {"family": " 01 / Game Boy Advance Game Pak "}
+        bonus_family = {"family": "Custom card"}
+        with open_collection(self.db) as client:
+            older = item(client, components=[self.cartridge, spare, self.manual])
+            self.assertTrue(all(part["expected_cartridge"] is None for part in older["components"]))
+            copy = client.post("/items/1/copies", json={"request_id": str(uuid4()), "inventory": [{
+                "id": str(uuid4()), "component_id": self.cartridge["id"], "state": "present",
+            }]})
+            copies = copy.raise_for_status().json()["owned_copies"]
+            payload = {"components": [
+                dict(spare, expected_cartridge=bonus_family),
+                dict(self.cartridge, expected_cartridge=family, printed_code="LABEL-01"), self.manual,
+            ]}
+            for _ in range(2):
+                saved = client.patch("/items/1", json=payload).raise_for_status().json()
+                self.assertEqual([part["expected_cartridge"] for part in saved["components"]],
+                                 [bonus_family, family, None])
+                self.assertEqual(saved["owned_copies"], copies)
+            for invalid in (" ", "card\nfamily", "X" * 257, 1):
+                self.assertEqual(client.patch("/items/1", json={"components": [
+                    spare, dict(self.cartridge, expected_cartridge={"family": invalid}), self.manual,
+                ]}).status_code, 422)
+            self.assertEqual(client.patch("/items/1", json={"components": [
+                spare, self.cartridge, dict(self.manual, expected_cartridge=family),
+            ]}).status_code, 422)
+            film_disc = dict(self.manual, id=str(uuid4()), kind="Cartridge")
+            film = item(client, details={"type_name": "film"}, components=[film_disc])
+            self.assertEqual(client.patch(f"/items/{film['id']}", json={
+                "components": [dict(film_disc, expected_cartridge=family)],
+            }).status_code, 422)
+            self.assertEqual(client.get("/items/1").json(), saved)
+        with open_collection(self.db) as client:
+            self.assertEqual(client.get("/items/1").json(), saved)
+            reclassified = dict(self.cartridge, kind="Accessory")
+            reordered = client.patch("/items/1", json={
+                "components": [reclassified, spare, self.manual],
+            }).raise_for_status().json()
+            self.assertEqual([(part["id"], part["expected_cartridge"]) for part in reordered["components"]],
+                             [(self.cartridge["id"], family), (spare["id"], bonus_family), (self.manual["id"], None)])
+            self.assertEqual(reordered["owned_copies"], copies)
+            backup = export(client, "full")
+            cleared = client.patch("/items/1", json={
+                "components": [dict(reclassified, expected_cartridge={"family": None}), self.manual],
+            }).raise_for_status().json()
+            self.assertEqual(cleared["components"][0]["printed_codes"], ["LABEL-01"])
+            self.assertIsNone(cleared["components"][0]["expected_cartridge"])
+            self.assertEqual(cleared["owned_copies"], copies)
+            with closing(sqlite3.connect(self.db)) as connection:
+                self.assertEqual(connection.execute("SELECT COUNT(*) FROM detail_record").fetchone(), (0,))
+            apply(client, upload(client, backup).json()).raise_for_status()
+        with open_collection(self.db) as client:
+            self.assertEqual(client.get("/items/1").json(), reordered)
+            with closing(sqlite3.connect(self.db)) as connection:
+                connection.execute("UPDATE detail_record SET data_json=? WHERE kind='cartridge'", ('{"family":" "}',))
+                with self.assertRaises(InvalidBackup):
+                    validate_catalog(connection, version=5)
+                connection.rollback()
+
     def test_digital_release_partial_updates_keep_public_ids_through_restart_and_restore(self):
         listing = {"provider": "Harbor Store", "product_id": "00017-a", "package_id": "org.harbor.Game_02"}
         details = {

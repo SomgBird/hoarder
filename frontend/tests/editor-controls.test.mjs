@@ -1253,6 +1253,39 @@ test("part choices reveal disc details explicitly and retain custom wording acro
   ]);
 });
 
+test("cartridge family survives a type change and saves only from an applicable part", async () => {
+  const item = { ...storedItem, item_type: { name: "game" }, details: { type_name: "game" },
+    components: [{ id: "card", label: "Bonus card", kind: "Manual" }] };
+  await render(createElement(PageEditorWorkspace, { existingItem: item, onClose() {} }));
+  await click(tab("Edition"));
+  const contents = section("Expected contents");
+  const picker = contents.querySelector('select[aria-label="Part type"]');
+  assert.equal(contents.querySelector("details"), null);
+  await choose(picker, "Cartridge");
+  const group = contents.querySelector("details");
+  const family = group.querySelector("input");
+  assert.match(group.querySelector("summary").textContent, /^Cartridge details \(0\)/);
+  assert.ok([...family.list.options].some((option) => option.value === "Nintendo DS Game Card"));
+  await click(group.querySelector("summary"));
+  await type(family, "Custom card");
+  await choose(picker, "Manual");
+  assert.equal(family.readOnly, true);
+  assert.equal(family.value, "Custom card");
+  await click(button("Save"));
+  assert.match(container.textContent, /Choose Cartridge to save the family or clear the family/);
+  assert.equal(document.activeElement, picker);
+  await choose(picker, "Cartridge");
+  assert.equal(family.readOnly, false);
+  assert.equal(family.value, "Custom card");
+  await click(group.querySelector("summary"));
+  assert.equal(group.open, false);
+  assert.match(group.querySelector("summary").textContent, /^Cartridge details \(1\)/);
+  await click(button("Save"));
+  assert.deepEqual(savedPayload, { components: [{
+    id: "card", label: "Bonus card", kind: "Cartridge", expected_cartridge: { family: "Custom card" },
+  }] });
+});
+
 test("platform advice follows the selected primary platform and clears when the platform or type changes", async () => {
   await render(createElement(PageEditorWorkspace, {
     initialData: { pageType: "item", itemType: "game", title: "Example" }, onClose() {},

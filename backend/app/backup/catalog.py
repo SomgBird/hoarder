@@ -7,7 +7,7 @@ from pydantic import TypeAdapter
 from app.backup.archive import InvalidBackup, unique_object
 from app.db.schemas.catalog import (
     DIGITAL_COPY_EVIDENCE_SOURCE, DIGITAL_COPY_PROFILES, DIGITAL_ENTITLEMENT_SOURCE, DIGITAL_RELEASE_ID_SCHEMES,
-    DIGITAL_RELEASE_SOURCE, EXPECTED_DISC_PROFILES, EXPECTED_DISC_SOURCE, MAX_DISC_RING_MARKS,
+    DIGITAL_RELEASE_SOURCE, EXPECTED_CARTRIDGE_SOURCE, EXPECTED_DISC_SOURCE, EXPECTED_PART_PROFILES, MAX_DISC_RING_MARKS,
     OBSERVED_DISC_PROFILES, OBSERVED_DISC_SOURCE,
     DigitalCopyFileReport, DigitalReleaseDetails, DiscRingMark, PrintedMarking, validate_detail,
 )
@@ -61,23 +61,29 @@ def validate_catalog(connection, *, version: int):
             facts = json.loads(data, object_pairs_hook=unique_object)
             validate_detail(kind, facts, item_type=item_type, on_copy=copy is not None,
                             inventory=inventory is not None, legacy_service=version == 3)
-        discs = set()
-        for component, item_type, kind, data in connection.execute("""
-            SELECT d.component_id, t.name, d.kind, d.data_json FROM detail_record d
-            JOIN catalog_source s ON s.id=d.source_id JOIN item i ON i.id=d.item_id
-            JOIN item_type t ON t.id=i.item_type_id
-            WHERE d.kind IN ('disc', 'game_build') AND d.status='accepted' AND s.method='manual' AND s.locator=?
-        """, (EXPECTED_DISC_SOURCE,)):
-            owner = (component, kind)
-            if component is None or owner in discs or item_type != "game":
-                raise InvalidBackup("An expected disc profile must belong to one distinct game component.")
-            EXPECTED_DISC_PROFILES[kind].model_validate_json(data)
-            discs.add(owner)
+        validate_expected_parts(connection)
         validate_digital_releases(connection)
         validate_digital_copies(connection)
         validate_observed_discs(connection)
     except (ValueError, RecursionError) as error:
         raise InvalidBackup("A catalog observation is invalid.") from error
+
+
+def validate_expected_parts(connection) -> None:
+    records = set()
+    for component, item_type, locator, kind, data in connection.execute("""
+        SELECT d.component_id, t.name, s.locator, d.kind, d.data_json FROM detail_record d
+        JOIN catalog_source s ON s.id=d.source_id JOIN item i ON i.id=d.item_id
+        JOIN item_type t ON t.id=i.item_type_id
+        WHERE d.status='accepted' AND s.method='manual'
+          AND ((s.locator=? AND d.kind IN ('disc', 'game_build')) OR s.locator=?)
+    """, (EXPECTED_DISC_SOURCE, EXPECTED_CARTRIDGE_SOURCE)):
+        owner = (component, locator, kind)
+        profile = EXPECTED_PART_PROFILES[locator].get(kind)
+        if component is None or owner in records or item_type != "game" or profile is None:
+            raise InvalidBackup("An expected part profile must belong to one distinct game component.")
+        profile.model_validate_json(data)
+        records.add(owner)
 
 
 def validate_digital_releases(connection) -> None:

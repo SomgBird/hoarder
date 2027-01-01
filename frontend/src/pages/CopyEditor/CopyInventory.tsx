@@ -82,6 +82,9 @@ export function CopyInventory({ rows, gba, game, serviceEvents, testEvents, disa
               <strong>{row.part?.label ?? "Extra"}</strong>
               {row.part && <div>{[row.part.quantity != null && `Expected ${row.part.quantity}`, row.part.optional && "Optional"]
                 .filter(Boolean).join(" · ")}</div>}
+              {row.part?.expected_cartridge?.family && <div>
+                Expected cartridge family <span className={styles.printedCode}>{row.part.expected_cartridge.family}</span>
+              </div>}
               {isGbaCartridge && row.part?.printed_codes?.map((code) => <div key={code}>
                 Expected printed code <span className={styles.printedCode}>{code}</span>
               </div>)}

@@ -9,17 +9,20 @@ from app.db.models.catalog import (
     CatalogIdentifier, CatalogSource, Component, CopyComponent, DetailRecord, Edition, ItemRelation,
 )
 from app.db.schemas import ItemCreate, ItemUpdate
+from app.db.schemas.catalog import EXPECTED_CARTRIDGE_SOURCE, EXPECTED_DISC_SOURCE, ExpectedCartridge, ExpectedDisc
 from app.db.schemas.editions import ComponentRead, ComponentWrite
 from app.errors import ConflictError, InvalidReferenceError
 
 from .copies import remove_unused_sources
 from .digital_release import save_digital_release
-from .expected_discs import expected_disc_records, load_expected_discs, read_expected_disc, save_expected_disc
+from .expected_parts import expected_part_records, load_expected_parts, read_expected_part_fields, save_expected_part
 from .inventory import count_conflict
 
 
 PRINTED_PART_SCHEME = "part"
 PRINTED_PART_LOCATION = "printed"
+EXPECTED_PART_FIELDS = {"expected_disc": EXPECTED_DISC_SOURCE, "expected_cartridge": EXPECTED_CARTRIDGE_SOURCE}
+COMPONENT_DETAIL_FIELDS = set(EXPECTED_PART_FIELDS) | {"printed_code"}
 
 
 def printed_part_codes(item_id: int):
@@ -37,8 +40,12 @@ def read_components(session: Session, item_id: int) -> list[ComponentRead]:
             codes = reads[identifier.component_id].printed_codes
             if identifier.value not in codes:
                 codes.append(identifier.value)
-        for component_id, records in load_expected_discs(session, item_id).items():
-            reads[component_id].expected_disc = read_expected_disc(records)
+        for component_id, groups in load_expected_parts(session, item_id).items():
+            if EXPECTED_DISC_SOURCE in groups:
+                reads[component_id].expected_disc = ExpectedDisc(**read_expected_part_fields(groups[EXPECTED_DISC_SOURCE]))
+            if EXPECTED_CARTRIDGE_SOURCE in groups:
+                fields = read_expected_part_fields(groups[EXPECTED_CARTRIDGE_SOURCE])
+                reads[component_id].expected_cartridge = ExpectedCartridge(**fields)
     return list(reads.values())
 
 
@@ -62,6 +69,11 @@ def save_edition_contents(session: Session, item_id: int, data: ItemCreate | Ite
             part.expected_disc and part.expected_disc.model_dump(exclude_none=True) for part in data.components
         ):
             raise InvalidReferenceError("expected_disc", item_type, "Expected disc details are available for games.")
+        for part in data.components:
+            if part.expected_cartridge and part.expected_cartridge.family and (
+                item_type != "game" or part.kind.strip().casefold() not in {"cartridge", "game"}
+            ):
+                raise InvalidReferenceError("expected_cartridge", str(part.id), "Choose Cartridge in Part type.")
         replace_components(session, item_id, data.components)
     if "edition" in data.model_fields_set:
         edition = session.get(Edition, item_id)
@@ -100,8 +112,8 @@ def check_component_changes(session: Session, item_id: int, *,
             if model is CatalogIdentifier:
                 references = references.where(CatalogIdentifier.id.not_in(managed_codes))
             if model is DetailRecord:
-                managed_discs = expected_disc_records(item_id).with_only_columns(DetailRecord.id)
-                references = references.where(DetailRecord.id.not_in(managed_discs))
+                managed_parts = expected_part_records(item_id).with_only_columns(DetailRecord.id)
+                references = references.where(DetailRecord.id.not_in(managed_parts))
             if session.exec(references.limit(1)).first() is not None:
                 raise ConflictError("Remove or reassign linked records before removing this component.",
                                     code="component_in_use")
@@ -122,9 +134,9 @@ def replace_components(session: Session, item_id: int, drafts: list[ComponentWri
     check_component_changes(session, item_id, removed=removed, quantities=quantities)
 
     code_edits = [draft for draft in drafts if "printed_code" in draft.model_fields_set]
-    disc_edits = [draft for draft in drafts if "expected_disc" in draft.model_fields_set]
-    disc_ids = removed | {draft.id for draft in disc_edits}
-    discs = load_expected_discs(session, item_id, component_ids=disc_ids) if disc_ids else {}
+    detail_edits = [draft for draft in drafts if EXPECTED_PART_FIELDS.keys() & draft.model_fields_set]
+    detail_ids = removed | {draft.id for draft in detail_edits}
+    part_details = load_expected_parts(session, item_id, component_ids=detail_ids) if detail_ids else {}
     edited_codes = {draft.id for draft in code_edits}
     removed_codes = removed | {draft.id for draft in code_edits if draft.printed_code is None}
     codes_by_part = defaultdict(list)
@@ -134,9 +146,10 @@ def replace_components(session: Session, item_id: int, drafts: list[ComponentWri
             codes_by_part[identifier.component_id].append(identifier)
     removed_sources = set()
     for component_id in removed:
-        for record in discs.get(component_id, {}).values():
-            removed_sources.add(record.source_id)
-            session.delete(record)
+        for group in part_details.get(component_id, {}).values():
+            for record in group.values():
+                removed_sources.add(record.source_id)
+                session.delete(record)
         for identifier in codes_by_part[component_id]:
             session.delete(identifier)
     if removed:
@@ -158,16 +171,22 @@ def replace_components(session: Session, item_id: int, drafts: list[ComponentWri
         row = existing.get(draft.id)
         if row is None:
             session.add(Component(item_id=item_id, position=position,
-                                  **draft.model_dump(exclude={"printed_code", "expected_disc"})))
+                                  **draft.model_dump(exclude=COMPONENT_DETAIL_FIELDS)))
         else:
             row.position = position
-            row.sqlmodel_update(draft.model_dump(exclude_unset=True, exclude={"id", "printed_code", "expected_disc"}))
-    if code_edits or disc_edits:
+            row.sqlmodel_update(draft.model_dump(exclude_unset=True, exclude=COMPONENT_DETAIL_FIELDS | {"id"}))
+    if code_edits or detail_edits:
         session.flush()
         for draft in code_edits:
             replace_printed_code(session, item_id, draft, codes_by_part[draft.id])
-        for draft in disc_edits:
-            removed_sources.update(save_expected_disc(session, item_id, draft, discs.get(draft.id, {})))
+        for draft in detail_edits:
+            groups = part_details.get(draft.id, {})
+            for field in EXPECTED_PART_FIELDS.keys() & draft.model_fields_set:
+                locator = EXPECTED_PART_FIELDS[field]
+                removed_sources.update(save_expected_part(
+                    session, item_id=item_id, component_id=draft.id, locator=locator,
+                    draft=getattr(draft, field), records=groups.get(locator, {}),
+                ))
     removed_sources.update(identifier.source_id for part_id in removed_codes for identifier in codes_by_part[part_id])
     if removed_sources:
         session.flush()

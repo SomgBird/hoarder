@@ -8,6 +8,7 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstra
 Text = Annotated[str, StringConstraints(min_length=1, max_length=4096, pattern=r"\S")]
 PrintedMarking = Annotated[str, Field(max_length=256, pattern=r"^[^\r\n\x00]*[^\s\x00][^\r\n\x00]*$")]
 EXPECTED_DISC_SOURCE = "page_editor_expected_disc"
+EXPECTED_CARTRIDGE_SOURCE = "page_editor_expected_cartridge"
 Count = Annotated[int, Field(ge=0, le=2**63 - 1)]
 Positive = Annotated[int, Field(gt=0, le=2**63 - 1)]
 Byte = Annotated[int, Field(ge=0, le=255)]
@@ -43,7 +44,14 @@ class ExpectedDisc(ExpectedDiscMedia, ExpectedDiscBuild):
     pass
 
 
-EXPECTED_DISC_PROFILES = {"disc": ExpectedDiscMedia, "game_build": ExpectedDiscBuild}
+class ExpectedCartridge(DetailFields):
+    family: PrintedMarking | None = None
+
+
+EXPECTED_PART_PROFILES = {
+    EXPECTED_DISC_SOURCE: {"disc": ExpectedDiscMedia, "game_build": ExpectedDiscBuild},
+    EXPECTED_CARTRIDGE_SOURCE: {"cartridge": ExpectedCartridge},
+}
 
 OBSERVED_DISC_SOURCE = "copy_editor_observed_disc"
 READABLE_DISC_SOURCE = "copy_editor_readable_disc"
