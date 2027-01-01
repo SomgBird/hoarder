@@ -55,3 +55,18 @@
     border: 0;
   }
 }
+
+@media screen {
+  .sheet { padding: 10px; }
+  .actions {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    align-items: center;
+    padding: 8px 4px;
+    background: var(--r95-color-material);
+    box-shadow: var(--r95-shadow-out);
+  }
+  .entries li { padding: 10px; scroll-margin-top: 100px; }
+  .entries li[data-selected="true"] { box-shadow: var(--r95-shadow-in); }
+}

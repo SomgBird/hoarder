@@ -213,7 +213,7 @@
 .status span:first-child { flex: 1; }
 
 @media (max-width: 950px) {
-  .page { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(360px, 1fr); gap: 8px; }
+  .page { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(clamp(360px, 85dvh, 680px), 1fr); gap: 8px; }
 }
 @container (max-width: 430px) {
   .list th:first-child, .list th:nth-child(2) { width: 27%; }
@@ -275,7 +275,7 @@
 .inventory { box-shadow: var(--r95-shadow-in); padding: 2px; }
 .columns, .inventoryFields {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) 114px 78px minmax(0, 4fr) 132px;
+  grid-template-columns: minmax(0, 1fr) minmax(135px, 32%) 92px;
   align-items: center;
 }
 .columns span {
@@ -297,7 +297,7 @@
 .inventoryPhotoTools p { margin: 0; overflow-wrap: anywhere; }
 .inventoryFields > * { min-width: 0; margin-inline: 5px; }
 .partName { overflow-wrap: anywhere; line-height: 1.4; }
-.inventoryFields input, .inventoryFields textarea {
+.inventoryFields input, .rowOptions textarea {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
@@ -316,8 +316,13 @@
 .discPressing .headerFields { margin: 0; }
 .discPressing .headerFields > div { width: 155px; max-width: 100%; }
 .printedCode { white-space: pre-wrap; overflow-wrap: anywhere; }
-.inventoryFields textarea { field-sizing: content; max-height: 110px; }
-.inventoryFields button { padding-inline: 4px; }
+.rowOptions { margin: 5px 5px 0; }
+.rowOptions summary { cursor: pointer; padding: 5px; }
+.rowOptions summary:focus-visible { outline: 1px dotted currentColor; }
+.rowOptions label { display: grid; gap: 4px; padding: 5px; }
+.rowOptions textarea { field-sizing: content; min-height: 46px; max-height: 110px; }
+.rowOptions > button { margin: 8px 5px; }
+.inventoryRow:focus-within { box-shadow: inset 3px 0 var(--r95-color-headerBackground); }
 .inventoryFields input:disabled { background: var(--r95-color-material); }
 @container (min-width: 530px) {
   .inventoryFields label > span:first-child {
@@ -332,8 +337,8 @@
   .columns { display: none; }
   .inventoryFields { grid-template-columns: minmax(0, 1fr) 94px; row-gap: 7px; }
   .inventoryFields label { display: grid; gap: 3px; }
-  .inventoryFields label:last-of-type, .partName, .inventoryFields button { grid-column: 1 / -1; }
-  .inventoryFields button { justify-self: end; }
+  .partName { grid-column: 1 / -1; }
+
   .partName { display: flex; gap: 8px; justify-content: space-between; }
   .summaryRow { grid-template-columns: 1fr 1fr; }
 }

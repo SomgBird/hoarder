@@ -30,10 +30,16 @@ function PrintSheet({ item }: { item: ItemRead }) {
     {item.barcodes.length === 0 ? <p>No saved barcodes. Add them in Page Editor → Catalog.</p> : <>
       <div className={styles.controls}>
         <p>Choose the entries to print. Text-only entries print their saved value and explanation.</p>
-        <div className={styles.actions}>
-          <Button disabled={selectedCount === 0} onClick={() => window.print()}>Print selected…</Button>
-          <span role="status">{selectedCount} of {item.barcodes.length} selected</span>
-        </div>
+      </div>
+      <div className={`${styles.actions} ${styles.controls}`}>
+        {item.barcodes.length > 1 && <>
+          <Button disabled={!excluded.size} onClick={() => setExcluded(new Set())}>Select all</Button>
+          <Button disabled={!selectedCount} onClick={() => setExcluded(new Set(item.barcodes.map(entry => entry.id)))}>
+            Clear selection
+          </Button>
+        </>}
+        <Button disabled={selectedCount === 0} onClick={() => window.print()}>Print selected…</Button>
+        <span role="status">{selectedCount} of {item.barcodes.length} selected</span>
       </div>
       <ul aria-label="Saved barcodes" className={styles.entries}>
         {item.barcodes.map(barcode => {
@@ -42,7 +48,7 @@ function PrintSheet({ item }: { item: ItemRead }) {
           return <li key={barcode.id} data-selected={isSelected}>
             <div className={styles.controls}>
               <Checkbox checked={isSelected} aria-label={`Include ${description}`}
-                onChange={event => includeBarcode(barcode.id, event.target.checked)}>Include</Checkbox>
+                onChange={event => includeBarcode(barcode.id, event.target.checked)}>{`Include ${description}`}</Checkbox>
             </div>
             <BarcodeEntry barcode={barcode} size="print" />
           </li>;

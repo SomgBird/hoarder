@@ -5,7 +5,7 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlmodel import Session, select
 
-from app.db.models import Item, SavedSearch, WantedEntry
+from app.db.models import Edition, Format, GamePlatform, Item, SavedSearch, VideoGame, WantedEntry
 from app.db.schemas.tracker import SearchCheck, SearchRead, SearchWrite, WantedRead
 from app.errors import ConflictError, NotFoundError
 from .reads import item_list_query
@@ -20,9 +20,17 @@ def wanted(session: Session) -> list[WantedRead]:
     searches = defaultdict(list)
     for search in session.exec(select(SavedSearch).order_by(SavedSearch.last_checked_at, SavedSearch.position)):
         searches[search.item_id].append(describe_search(search))
-    query = item_list_query().add_columns(WantedEntry.added_at).join(
-        WantedEntry, WantedEntry.item_id == Item.id
-    ).order_by(WantedEntry.added_at, Item.id)
+    query = (
+        item_list_query()
+        .add_columns(WantedEntry.added_at, Edition.edition_label, Format.name.label("format_name"),
+                     GamePlatform.name.label("platform_name"))
+        .join(WantedEntry, WantedEntry.item_id == Item.id)
+        .outerjoin(Edition, Edition.item_id == Item.id)
+        .outerjoin(Format, Format.id == Item.format_id)
+        .outerjoin(VideoGame, VideoGame.id == Item.id)
+        .outerjoin(GamePlatform, GamePlatform.id == VideoGame.game_platform_id)
+        .order_by(WantedEntry.added_at, Item.id)
+    )
     return [WantedRead(item=row._mapping, added_at=row.added_at,
                        searches=searches[row.id]) for row in session.exec(query)]
 

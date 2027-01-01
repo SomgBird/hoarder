@@ -38,7 +38,7 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
     introduction: "Keep a wanted list and check marketplace searches for an item, even when you already own a copy.",
     content: <>
       <h2>Track an edition</h2>
-      <p>Find an existing title, select its catalog number and choose <strong>Add to wanted</strong>.
+      <p>Choose <strong>Add wanted item…</strong>. Find an existing title, select its catalog number and choose <strong>Add to wanted</strong>.
         Select the title in your wanted list to open its item page.</p>
       <p>Filter wanted items by title, number, type or saved search name. Choose <strong>Clear</strong> to see every item.
         Use <strong>Searches</strong> to fold or unfold one list. <strong>Collapse all</strong> and
@@ -48,7 +48,7 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
       <h2>Check a search</h2>
       <p><strong>Open search</strong> opens a new tab. After reviewing the results, choose <strong>Mark checked</strong>.
         Times appear in local time. Unchecked searches come first, then the oldest checks for each item.</p>
-      <p>Editing the address clears the check time after confirmation. Removing an item from wanted deletes its searches.
+      <p>Expand the site name to see the full address. Use <strong>More</strong> to edit or delete a search and <strong>Item options</strong> to remove a wanted item. Editing the address clears the check time after confirmation. Removing an item from wanted deletes its searches.
         Your catalog record and copies stay in place.</p>
     </>, related: ["collection", "shopping", "copies", "backup"],
   },
@@ -56,7 +56,7 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
     introduction: "Open the marketplace searches you saved in Tracker.",
     content: <>
       <h2>Open saved searches</h2>
-      <p>Use the catalog number and title to find the edition you want. Select the title to open its item page.
+      <p>Compare the edition, platform and format beside the title. Expand a site name to see its full address. Choose <strong>Unchecked</strong> to see only searches you have never checked. Group opening applies to the visible searches. Select the title to open its item page.
         Choose <strong>Open search</strong> for one search or <strong>Open all searches</strong> for that item's full set.</p>
       <p>If your browser blocks a tab, use the <strong>Open in new tab</strong> link beside that search.
         If a saved search changed or could not be verified, choose <strong>Refresh</strong> and review the current address.</p>
@@ -129,7 +129,7 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
         Hoarder draws EAN-13, EAN-8, UPC-A and ISBN-13. An unsupported type or invalid number appears as text with
         an explanation. To change a barcode, open <strong>Page Editor → Catalog</strong>.</p>
       <p>Choose <strong>Print barcodes…</strong> in the item's Barcodes section. Leave <strong>Include</strong> checked
-        beside each entry you want, then choose <strong>Print selected…</strong> to open the browser's print preview.
+        beside each entry you want. For multiple codes, use <strong>Select all</strong> or <strong>Clear selection</strong> to start over. Then choose <strong>Print selected…</strong> to open the browser's print preview.
         The sheet includes the item title and the selected codes. Text-only entries include the saved value and explanation.</p>
       <h2>Owned copies</h2>
       <p>The item page shows the grade and notes for each recorded copy. To make changes, use <strong>Edit → Edit copies…</strong> or the <strong>Copies</strong> toolbar button. Both open Copy Editor for the item shown in Explorer.</p>
@@ -145,7 +145,7 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
       <p>Select <strong>Add copy</strong>. Set <strong>Condition grade</strong> for physical condition and <strong>Completeness</strong> for whether the copy has all its parts. Leave either unknown if you haven’t checked it. Use Condition notes for details about wear and Copy notes for other details. Choose <strong>Save copy</strong> to return to the list or <strong>Apply</strong> to save all tabs and keep editing. Cancel discards changes made since the last save.</p>
       <p>On General, enter the <strong>Installed firmware</strong> shown by this hardware unit. Copies shows the version for each unit separately. Leave it blank if unknown or clear it and save to remove the current version.</p>
       <p>For games, expand <strong>Digital access</strong> on General to enter the entitlement, redemption status, access start or expiry. Under <strong>Digital evidence</strong>, record the date obtained, installed build, applied update or a local report. To record a file digest, paste it from your file tool and enter the algorithm. Keep passwords, activation codes and private paths out of the catalog.</p>
-      <p>Choose <strong>Record offline test…</strong> under Digital evidence to start a dated test on the Service tab. Describe what you tried and the conditions in Notes, such as launching single-player after signing in once. Choose a result and save to keep the check in the copy’s test history.</p>
+      <p>Choose <strong>Record offline test…</strong> under Digital evidence to start a dated test on the Service &amp; tests tab. Describe what you tried and the conditions in Notes, such as launching single-player after signing in once. Choose a result and save to keep the check in the copy’s test history.</p>
       <p>To record a game disc’s pressing, open <strong>Inventory</strong>, choose Present, Substituted or Partial when available for the disc and expand <strong>Disc pressing</strong>. Enter the label code, side or known layer count. Add a separate ring marking for each matrix, mastering or mould code. Include its location when known, for example Side A, layer 0.</p>
       <p>In the same group, record the <strong>Volume ID</strong> reported by your disc reader and the <strong>On-disc build</strong> you verified on that disc. Leave either field blank if unknown. The intended build for the edition belongs in Page Editor.</p>
       <p>Use <strong>Track layout</strong> to transcribe the track order and types reported by your disc reader, such as 01 Data (Mode 1), 02–05 Audio. Leave it blank if unknown. Clear the field and save to remove that reading.</p>
@@ -166,13 +166,13 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
       <p>Enter the reader’s result in <strong>Reported save memory type</strong>, for example Flash, SRAM or EEPROM. Use <strong>Save memory source</strong> for the reader name, version or report reference. Leave both fields blank if you have no report. Clear both fields to remove the report from Copies. Record printed chip markings and save tests in their own fields.</p>
       <p>Use <strong>Battery cell marking</strong> for text printed on the battery, such as CR1616. Leave it blank if you cannot read the cell. Record any observed battery purpose in Part notes. Record dated battery work under Service.</p>
       <p>Enter the four-byte <strong>GBA game code</strong> and <strong>Software revision</strong> (0 to 255) from its header report. Leave unknown fields blank. Record unusual markings in Part notes. Clear both fields to remove the current reading without deleting the part.</p>
-      <p>Use <strong>Part notes</strong> for markings and other observations. Choose <strong>Add extra</strong> for an insert found only in this copy. <strong>Clear observation</strong> removes the part’s status, notes, service history and test history when you save. Compare saved inventories under Copies in Explorer or Layout preview.</p>
+      <p>Expand the row’s <strong>Notes, photos and options</strong> to add photos, clear an observation or remove an extra. Use <strong>Part notes</strong> for markings and other observations. Choose <strong>Add extra</strong> for an insert found only in this copy. <strong>Clear observation</strong> removes the part’s status, notes, service history and test history when you save. Compare saved inventories under Copies in Explorer or Layout preview.</p>
       <p>Use <strong>Add photos…</strong> on an inventory row for photos of that part or extra. Click a thumbnail to open Image Viewer. Save the copy to keep the attachments. Clearing an observation or removing an extra moves its saved photos to the copy’s general photos. Use <strong>Remove photo</strong> in Photos or the remove button beside a row thumbnail to delete a photo when saving.</p>
       <h2>Record dated service</h2>
-      <p>In <strong>Service</strong>, choose <strong>Add service event</strong>. Set the date and choose <strong>Whole copy</strong> or a part recorded in Inventory. Describe the work and add the pre-service condition, results or notes as needed. Add a separate event for each repair, then choose <strong>Save copy</strong>. Use <strong>Cancel</strong> to discard the draft.</p>
+      <p>In <strong>Service &amp; tests</strong>, choose <strong>Add service event</strong>. Set the date and choose <strong>Whole copy</strong> or a part recorded in Inventory. Describe the work and add the pre-service condition, results or notes as needed. Add a separate event for each repair, then choose <strong>Save copy</strong>. Use <strong>Cancel</strong> to discard the draft.</p>
       <p>Open a row in <strong>Saved history</strong> to see the full entry. Repairs and tests appear together, newest first. You can also read service history in copy details, Explorer or Layout preview.</p>
       <h2>Record dated test results</h2>
-      <p>In <strong>Service</strong>, choose <strong>Add test result</strong>. Enter the test date and the function checked, such as Save retention. Choose <strong>Whole copy</strong> or a part recorded in Inventory, then pick a result. Use <strong>Notes</strong> for the setup, device, symptoms or follow-up. Add a separate entry each time you repeat the test. Saved results appear under <strong>Test history</strong> in copy details, Explorer and Layout preview.</p>
+      <p>In <strong>Service &amp; tests</strong>, choose <strong>Add test result</strong>. Enter the test date and the function checked, such as Save retention. Choose <strong>Whole copy</strong> or a part recorded in Inventory, then pick a result. Use <strong>Notes</strong> for the setup, device, symptoms or follow-up. Add a separate entry each time you repeat the test. Saved results appear under <strong>Test history</strong> in copy details, Explorer and Layout preview.</p>
       <h2>Photos and edits</h2>
       <p>On the <strong>Photos</strong> tab, choose <strong>Add photos…</strong> to attach images and give each an optional description. Select <strong>Save copy</strong> to keep them. Open a saved thumbnail to see the original, or find it by filename and copy number in Media Viewer.</p>
       <p>Select a copy in the list to read its notes and see its photos. Choose <strong>Edit copy</strong>, double-click the row, or press Enter to change it. Cancel discards your edits. If a save fails, your entries stay in the form so you can retry. <strong>Remove copy</strong> asks you to confirm the copy number and grade.</p>

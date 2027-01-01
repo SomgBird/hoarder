@@ -123,8 +123,8 @@ export function EditionEditor({ value, onChange, item, itemType, digitalFormat, 
     <EditionFields value={value} onChange={onChange} itemType={itemType} digitalFormat={digitalFormat} />
     <EditionGroup title="Expected contents" count={parts.length}>
       <p className={styles.partHint}>List what came with this edition. Leave quantity blank if unknown.</p>
-      <div className={styles.columns}>
-        <div>
+      <div className={styles.partWorkspace}>
+        <div className={styles.partPicker}>
           <select ref={list} size={6} className={styles.partsList} aria-label="Expected parts" value={selected ?? ""}
             onChange={(event) => setSelected(event.target.value)}
             onKeyDown={(event) => {
@@ -149,6 +149,9 @@ export function EditionEditor({ value, onChange, item, itemType, digitalFormat, 
             onClick={() => restorePart(entry)}>Restore {entry.part.label || "unnamed part"}</Button>)}
         </div>
         {part && <div className={styles.editionFields} key={part.id}>
+          <div className={styles.partCaption}>
+            Part {index + 1} of {parts.length} · {part.label || "New part"}
+          </div>
           {partFields.map(([key, label]) => key === "kind" ? (
             <div key={key} className={styles.partType}>
               <CatalogLabel label={label} htmlFor={prefix + key} required />

@@ -2896,6 +2896,33 @@ export interface components {
             /** Error Type */
             type: string;
         };
+        /** WantedItemRead */
+        WantedItemRead: {
+            /** Date Added */
+            date_added: string | null;
+            /** Description */
+            description: string | null;
+            /** Edition Label */
+            edition_label: string | null;
+            /** Format Name */
+            format_name: string | null;
+            /** Icon Image Path */
+            icon_image_path: string | null;
+            /** Id */
+            id: number;
+            /** Is Owned */
+            is_owned: boolean;
+            /** Item Type */
+            item_type: string;
+            /** Owned Copy Count */
+            owned_copy_count: number;
+            /** Platform Name */
+            platform_name: string | null;
+            /** Release Date */
+            release_date: string | null;
+            /** Title */
+            title: string;
+        };
         /** WantedRead */
         WantedRead: {
             /**
@@ -2903,7 +2930,7 @@ export interface components {
              * Format: date-time
              */
             added_at: string;
-            item: components["schemas"]["ItemListEntryRead"];
+            item: components["schemas"]["WantedItemRead"];
             /** Searches */
             searches: components["schemas"]["SearchRead"][];
         };

@@ -45,7 +45,13 @@ class SearchRead(_Read):
     last_checked_at: AwareDatetime | None
 
 
+class WantedItemRead(ItemListEntryRead):
+    edition_label: str | None = None
+    format_name: str | None = None
+    platform_name: str | None = None
+
+
 class WantedRead(_Read):
-    item: ItemListEntryRead
+    item: WantedItemRead
     added_at: AwareDatetime
     searches: list[SearchRead]

@@ -257,6 +257,11 @@ test("Explorer prints the chosen barcode rows and resets the selection when reop
 
   const [upc, isbn] = sheet.querySelectorAll('input[type="checkbox"]');
   assert.equal(upc.getAttribute("aria-label"), "Include 045496590420 (UPC-A)");
+  await click(button("Clear selection"));
+  assert.equal(button("Print selected…").disabled, true);
+  assert.equal(upc.checked || isbn.checked, false);
+  await click(button("Select all"));
+  assert.equal(upc.checked && isbn.checked, true);
   await click(isbn);
   await click(button("Print selected…"));
   await click(upc);

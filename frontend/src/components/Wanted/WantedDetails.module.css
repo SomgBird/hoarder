@@ -1,0 +1,10 @@
+.details {
+  flex: 1 1 260px;
+  min-width: 0;
+  color: contrast-color(var(--r95-color-inputBackground));
+}
+.metadata { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 3px; font-size: 12px; }
+.metadata details { min-width: 0; }
+.metadata summary { cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.metadata details[open] { flex-basis: 100%; }
+.address { user-select: all; padding-block: 4px; }

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hoarder · Alpha 0.2 window review</title>
+<style>
+* {box-sizing:border-box}
+body {margin:auto;max-width:1320px;padding:0 4vw 60px;background:#f5f4ed;color:#17272a;font:16px/1.5 system-ui,sans-serif}
+h1,h2,h3,p {margin:0 0 12px}
+h1 {font-size:clamp(30px,5vw,56px);letter-spacing:-.055em;line-height:1.06}
+header {padding:48px 0 20px;max-width:850px}
+small,h3 {font:bold 12px/2 ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:#006361}
+nav {display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+nav a {padding:6px 12px;background:#004e50;color:white;text-decoration:none}
+section {border-top:1px solid #9da9a7;margin-top:32px;padding-top:24px}
+section>p {max-width:86ch}
+.pair {display:grid;grid-template-columns:1fr 1fr;gap:22px;margin:20px 0}
+img {display:block;width:100%;height:auto}
+.phone {max-width:390px;margin-inline:auto}
+figure {margin:0;min-width:0}
+@media(max-width:850px){.pair {grid-template-columns:1fr}}
+</style>
+<header>
+<small>Hoarder / Alpha 0.2 &nbsp; · &nbsp; 01 Jan 2027</small>
+<h1>Five window updates</h1>
+<p>Chrome captures of a disposable demo collection before and after the redesign. Desktop views use Brick at 1200 × 800. Narrow views use Brick before and Modern Dark after at 390 × 844. Select an image to see the full capture.</p>
+<nav><a href="#copies">Copy Editor</a><a href="#tracker">Tracker</a><a href="#shopping">Shopping List</a><a href="#edition">Page Editor</a><a href="#print">Barcode printing</a></nav>
+</header>
+<section id="copies"><small>01 / Copy Editor</small>
+<h2>Compare counts without losing the copy number</h2>
+<p>Each row keeps status and quantity visible. Open notes and photos for the part you’re inspecting. The copy number stays beside the item title, and Service &amp; tests now names both tasks.</p>
+<div class="pair">
+<figure><h3>Before</h3><a href="Inventory390.png"><img class="phone" src="Inventory390.png" alt="Copy Editor before the redesign"></a></figure>
+<figure><h3>After</h3><a href="copies-after.png"><img class="phone" src="copies-after.png" alt="Copy Editor after the redesign"></a></figure>
+</div>
+<p>The menu and Collection Manager remain expanded. These captures show the editor after scrolling down.</p>
+<details><summary>Why the editor starts below the fold</summary><img class="phone" src="game390.png" alt="The main menu and collection list come first on narrow screens."></details>
+</section>
+<section id="tracker"><small>02 / Tracker</small>
+<h2>Start with wanted items</h2>
+<p>Use the filter to find a wanted item. Add wanted item… opens a separate picker with no default selection. Expand the hostname to inspect the full URL. More contains Edit and Delete. Item options contains Remove from wanted.</p>
+<div class="pair">
+<figure><h3>Before</h3><a href="tracker1200.png"><img src="tracker1200.png" alt="Tracker before the redesign"></a></figure>
+<figure><h3>After</h3><a href="tracker-after.png"><img src="tracker-after.png" alt="Tracker after the redesign"></a></figure>
+</div>
+<p>The example shows the first address expanded and a newly added third item.</p>
+</section>
+<section id="shopping"><small>03 / Shopping List</small>
+<h2>Compare editions before opening a search</h2>
+<p>Each title can show its platform, format, edition and release date. Unchecked filters out reviewed searches. Group opening applies to the visible searches for each item.</p>
+<div class="pair">
+<figure><h3>Before</h3><a href="shop1200.png"><img src="shop1200.png" alt="Shopping List before the redesign"></a></figure>
+<figure><h3>After</h3><a href="shopping-after.png"><img src="shopping-after.png" alt="Shopping List after the redesign"></a></figure>
+</div>
+<p>In this session, two of three searches have been checked. Opening a tab alone leaves the time unchanged.</p>
+</section>
+<section id="edition"><small>04 / Page Editor</small>
+<h2>Keep the selected part in view</h2>
+<p>The selected part’s name and position stay visible while its fields scroll. The desktop part list stays alongside the wider form. On narrow screens a shorter list sits above the fields.</p>
+<div class="pair">
+<figure><h3>Before</h3><a href="disc1200.png"><img src="disc1200.png" alt="Page Editor before the redesign"></a></figure>
+<figure><h3>After</h3><a href="edition-after.png"><img src="edition-after.png" alt="Page Editor after the redesign"></a></figure>
+</div>
+<p>The bonus disc moved to first place in the example. Its catalog ID and accessory requirement stayed with it.</p>
+</section>
+<section id="print"><small>05 / Barcode printing</small>
+<h2>Keep selection controls within reach</h2>
+<p>Multi-code sheets have Select all and Clear selection. The selected count and print command stay visible as you move down the sheet. Printed pages omit these controls.</p>
+<div class="pair">
+<figure><h3>Before</h3><a href="print390.png"><img class="phone" src="print390.png" alt="Barcode printing before the redesign"></a></figure>
+<figure><h3>After</h3><a href="print-after.png"><img class="phone" src="print-after.png" alt="Barcode printing after the redesign"></a></figure>
+</div>
+<p>The original sample has one ISBN. The new example shows the bottom of a ten-entry text-only sheet with one entry excluded.</p>
+</section>
+</html>

@@ -222,3 +222,53 @@ test("Shopping List preserves a check across write and reload retries", async co
   assert.ok(Number.isFinite(Date.parse(checks[0].checked_at)));
   assert.match(container.textContent, /Last checked/);
 });
+
+test("Tracker waits for an explicit catalog selection and resets it on a new lookup", async context => {
+  context.mock.method(trackerService, "list", async () => []);
+  context.mock.method(globalThis, "fetch", async () => Response.json({
+    items: [{ id: 33, title: "Game", item_type: "game" }], total: 1, offset: 0, limit: 20,
+  }));
+  const container = document.getElementById("app");
+  const root = createRoot(container);
+  context.after(() => act(() => root.unmount()));
+  await act(async () => root.render(createElement(MemoryRouter, null, createElement(Tracker))));
+  const button = label => [...container.querySelectorAll("button")].find(node => node.textContent === label);
+  assert.equal(container.querySelector("select"), null);
+  await act(async () => button("Add wanted item…").click());
+  assert.equal(button("Add to wanted").disabled, true);
+  const picker = container.querySelector("select");
+  await act(async () => {
+    picker.value = "33";
+    picker.dispatchEvent(new window.Event("change", { bubbles: true }));
+  });
+  assert.equal(button("Add to wanted").disabled, false);
+  const input = container.querySelector("fieldset input");
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(input, "Gam");
+    input.dispatchEvent(new window.Event("input", { bubbles: true }));
+  });
+  assert.equal(button("Add to wanted").disabled, true);
+});
+
+test("Shopping List filters the group to unchecked searches and keeps edition details", async context => {
+  const { default: ShoppingList } = await import("../src/pages/ShoppingList/ShoppingList.tsx");
+  const entries = [{
+    item: { id: 42, title: "Album", item_type: "game", platform_name: "PC", format_name: "Disc", edition_label: "Launch" },
+    searches: [search, { ...search, id: "two", name: "Manual" },
+      { ...search, id: "three", name: "Case", last_checked_at: "2026-12-01T00:00:00Z" }],
+  }];
+  context.mock.method(trackerService, "list", async () => entries);
+  const container = document.getElementById("app");
+  const root = createRoot(container);
+  context.after(() => act(() => root.unmount()));
+  await act(async () => root.render(createElement(MemoryRouter, null, createElement(ShoppingList))));
+  const button = label => [...container.querySelectorAll("button")].find(node => node.textContent.trim() === label);
+  await act(async () => button("Unchecked (2)").click());
+  assert.match(container.textContent, /PC · Disc · Launch/);
+  assert.ok(button("Open unchecked searches (2)"));
+  assert.doesNotMatch(container.textContent, /Case/);
+  assert.equal(container.querySelector("summary").textContent, "example.org");
+  assert.ok(container.querySelector("details").textContent.includes(search.url));
+  await act(async () => button("All searches (3)").click());
+  assert.match(container.textContent, /Case/);
+});

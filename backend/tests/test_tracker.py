@@ -13,6 +13,7 @@ from app.backup.archive import InvalidBackup
 from app.backup.database import expected_schema, schema
 from app.database import SCHEMA_VERSION
 from catalog_fixtures import build_collection, read_fixture
+from test_hardware import platform
 from test_articles import open_collection
 from test_backups import apply, export, item, upload
 
@@ -24,6 +25,20 @@ class TrackerTests(unittest.TestCase):
         self.work = self.root / recovery.WORKSPACE
         self.enterContext(patch("app.media.MEDIA_DIR", self.root / "media"))
         self.enterContext(patch("app.media.COPY_PHOTOS_DIR", self.root / "media/copies"))
+
+    def test_wanted_titles_include_only_their_own_edition_and_platform(self):
+        with open_collection(self.db) as client:
+            item(client, edition={"edition_label": "Launch"},
+                 details={"type_name": "game", "game_platform_id": platform(client)})
+            item(client)
+            for number in (1, 2):
+                client.put(f"/wanted/{number}").raise_for_status()
+            first, second = [entry["item"] for entry in client.get("/wanted/").json()]
+            self.assertEqual(first["title"], second["title"])
+            self.assertEqual(first["edition_label"], "Launch")
+            self.assertEqual(first["platform_name"], "Game Boy Advance")
+            self.assertIsNone(second["platform_name"])
+            self.assertIsNone(second["edition_label"])
 
     def test_existing_sqlite_timestamps_are_read_and_compared_as_utc(self):
         with open_collection(self.db) as client:

@@ -19,7 +19,7 @@ from app.backup.upgrade import initialize
 from app.database import SCHEMA_VERSION
 from app.db.schemas.catalog import validate_detail
 from app.storage import CollectionAccess, ensure_media, own_collection
-from catalog_fixtures import build_collection, read_fixture
+from catalog_fixtures import build_collection, read_fixture, upgraded_wanted_entries
 from test_articles import open_collection
 from test_backups import INTERRUPTED_EXIT_CODE, apply, export, interrupt_after_rename, item, upload
 
@@ -101,7 +101,7 @@ class CatalogUpgradeTests(unittest.TestCase):
                     self.assertEqual(db.read_bytes(), original)
                 for _ in range(2):
                     with open_collection(db) as client:
-                        self.assertEqual(client.get("/wanted/").json(), read_fixture("tracker_fixture.json")["wanted"])
+                        self.assertEqual(client.get("/wanted/").json(), upgraded_wanted_entries())
                         self.assertEqual(inventory(root), media)
                 self.assertTrue(receipt.is_file())
                 self.assertEqual(checkpoint.read_bytes(), original)

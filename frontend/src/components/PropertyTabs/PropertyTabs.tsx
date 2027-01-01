@@ -4,7 +4,7 @@ import styles from "./PropertyTabs.module.css";
 interface Props<T extends string> {
   prefix: string;
   label: string;
-  sections: readonly { title: T; icon: ComponentType<{ variant: "16x16_4" }> }[];
+  sections: readonly { title: T; label?: string; icon: ComponentType<{ variant: "16x16_4" }> }[];
   active: T;
   onSelect: (section: T) => void;
   focusOnMount?: boolean;
@@ -22,10 +22,10 @@ export function PropertyTabs<T extends string>({ prefix, label, sections, active
   }
 
   return <div role="tablist" aria-label={label} className={styles.tabs}>
-    {sections.map(({ title, icon: Icon }, index) => <button key={title} type="button" role="tab" autoFocus={focusOnMount && active === title}
+    {sections.map(({ title, label: caption, icon: Icon }, index) => <button key={title} type="button" role="tab" autoFocus={focusOnMount && active === title}
       id={`${prefix}-tab-${title}`} aria-controls={`${prefix}-panel-${title}`} aria-selected={active === title}
       tabIndex={active === title ? 0 : -1} onKeyDown={(event) => navigate(event, index)} onClick={() => onSelect(title)}>
-      <Icon variant="16x16_4" aria-hidden="true" />{title}
+      <Icon variant="16x16_4" aria-hidden="true" />{caption ?? title}
     </button>)}
   </div>;
 }

@@ -1,6 +1,6 @@
 # Hoarder alpha roadmap
 
-**Next up** — [Alpha 0.2 catalog foundation](PLAN.md) · [Detailed release guide](docs/specs/ALPHA_0_2.md) · [Database and migration](docs/specs/CATALOG_DATABASE.md)
+**Next up** — [Alpha 0.2 window redesign](PLAN.md) · [Detailed release guide](docs/specs/ALPHA_0_2.md) · [Database and migration](docs/specs/CATALOG_DATABASE.md)
 
 ## Release sequence
 
@@ -12,6 +12,15 @@
 | [0.4](#alpha-04--saved-shelves-incoming-links-block-templates-and-page-themes) | Save shelves, follow incoming links and reuse page designs | Proposed |
 | [0.5](#alpha-05--barcode-scanning-and-duplicate-hints) | Scan a code and choose between a new copy and a distinct edition | Proposed |
 | [0.6](#alpha-06--language-starting-guidance-and-alpha-acceptance) | Catalog in English or Russian and verify the complete workflow | Proposed |
+
+**Repository review · 2027-01-01 · `b87c028`** — Alpha 0.1 remains the last verified release. The [Alpha 0.2 guide](docs/specs/ALPHA_0_2.md) separates working features from remaining catalog and release checks. Later releases have some prerequisites in place.
+
+| Release | What exists today | What is still proposed |
+| --- | --- | --- |
+| 0.3 | Saved check times, wanted status and release dates | Notification Center, schedules, mute controls and reminder state |
+| 0.4 | Collection filters, outgoing links, editable blocks and built-in page themes | Saved shelves, incoming-link views, reusable block templates and named shared themes |
+| 0.5 | Barcode entry, display and printing | Scanner lookup and duplicate decisions. [Barcode Scanner](frontend/src/config/navigation.tsx) is a placeholder. |
+| 0.6 | Multilingual item titles, Help and a [versioned About window](frontend/src/pages/About/About.tsx) | English/Russian interface selection, translated workflow, expanded guidance and final acceptance |
 
 The owner prioritized wanted tracking before scanning and a dedicated Notification Center with per-item controls. Check off each outcome after verifying it survives reopening. Follow the [release workflow](docs/development/WORKFLOW.md) and update [VERSION](VERSION) only for verified releases.
 
@@ -46,7 +55,7 @@ The owner prioritized wanted tracking before scanning and a dedicated Notificati
 
 Store shared facts once in Page Editor. Use Copy Editor for what the collector owns, observes or does to one copy. [Field rules and examples](docs/specs/CATALOG_DATABASE.md#field-ownership) apply across formats. For each new catalog field, review [form size, grouping and copy safety](docs/development/CODING_GUIDELINES.md#keeping-catalog-forms-compact) before exposing it by default.
 
-| Subject | What to save |
+| Subject | Target scope including proposed fields |
 | --- | --- |
 | Item (edition or model) | Edition, market, printing, packaging, run size, retail codes, platform support, advertised specifications and requirements |
 | Expected part of the item | Part code, role, medium, expected quantity, optional status and shipped revision of each volume, disc, cartridge or accessory |
@@ -56,7 +65,9 @@ Store shared facts once in Page Editor. Use Copy Editor for what the collector o
 - [x] Upgrade existing collections to schema 2 and restore Alpha 0.1 backups without changing item or copy numbers.
 - [x] Upgrade to [schema 3](docs/releases/alpha-0.2/SCHEMA_THREE.md) with new facts unknown. Keep existing item fields, copy histories and wanted searches intact.
 - [x] Start [Edition](docs/specs/CATALOG_DATABASE.md#edition-form) with three fields per item type and five more for digital games. Keep specialist details and expected parts accessible in [counted groups](docs/releases/alpha-0.2/INVENTORY.md#compact-edition-form).
-- [ ] In **Page Editor**, edit [format-specific edition details](docs/specs/ALPHA_0_2.md#format-implementation-checklist), model compatibility and the ordered list of expected parts without changing any copy’s inventory.
+- [x] Edit [shared edition fields and ordered expected parts](docs/specs/ALPHA_0_2.md#shared-fields-and-copy-inventory) in Page Editor while retaining copy inventories.
+- [ ] Finish [format-specific edition and copy fields](docs/specs/ALPHA_0_2.md#format-implementation-checklist), including books, journals, film, tabletop, collectibles and hardware specifications.
+- [ ] Add general acquisition, purchase and storage fields beyond the digital game acquisition date.
 - [x] Record the [expected cartridge family](docs/specs/CATALOG_DATABASE.md#expected-cartridge-family) of each game cartridge or game card and reopen it beside the matching part.
 - [x] Record the [advertised cartridge territory code](docs/specs/CATALOG_DATABASE.md#expected-cartridge-territory-code) independently of the cartridge family and printed code.
 - [x] Record the [cartridge’s expected product code, printed revision, board, save technology, clock, sensors and link features](docs/specs/CATALOG_DATABASE.md#expected-cartridge-specifications) and compare those details with copy observations.
@@ -82,7 +93,7 @@ Store shared facts once in Page Editor. Use Copy Editor for what the collector o
 - [x] Save [physical condition and completeness](docs/specs/CATALOG_DATABASE.md#copy-condition-and-completeness) independently. On upgrade to schema 4, carry the old Incomplete grade into completeness and preserve existing service records.
 - [x] Record [dated test results](docs/releases/alpha-0.2/INVENTORY.md#dated-test-results) on copies and parts and show them in Copies.
 - [x] On the **read-only Explorer item page** and in **Page Editor preview**, show shared details and expected parts in **Info** and each copy’s inventory and notes in **Copies**. Preserve saved section order and themes.
-- [ ] Support [game platforms and formats](docs/specs/ALPHA_0_2.md#game-platform-and-format-matrix), including custom and unknown values.
+- [ ] Verify all 90 named [game platform and format pairs](docs/specs/ALPHA_0_2.md#game-platform-and-format-matrix) plus custom and unset values. Platform and format can already be selected independently.
 - [x] Record console and accessory compatibility on the model and [private serials](docs/releases/alpha-0.2/INVENTORY.md#private-hardware-serials) and repairs on each unit.
 - [x] Record [installed firmware](docs/releases/alpha-0.2/INVENTORY.md#installed-firmware) on each unit separately from shared model specifications.
 - [x] Resolve conflicting installed versions through [firmware review](docs/releases/alpha-0.2/INVENTORY.md#firmware-review) and retain all sources.
@@ -98,7 +109,8 @@ Store shared facts once in Page Editor. Use Copy Editor for what the collector o
 - [x] Reopen two wanted items, two copies of a [GBA cartridge](docs/specs/ALPHA_0_2.md#worked-example--game-boy-advance) and a compatible handheld after restart.
 - [x] [Edit the shared edition once](docs/releases/alpha-0.2/INVENTORY.md) in Page Editor and add an extra insert and battery service note to the boxed copy in Copy Editor. After restart and restore, reopen the original Explorer item link and compare it with the preview. Both copies share the updated edition and only the boxed copy shows the insert and service.
 - [x] Verify all three backup scopes, older archives and interrupted upgrades against the [storage cases in the test matrix](docs/releases/alpha-0.2/INVENTORY.md#catalog-upgrade-and-backup-verification).
-- [ ] Record editor, Explorer, keyboard, Help, desktop, narrow-screen and print checks.
+- [x] Complete live [disc catalog ID and accessory checks](docs/releases/alpha-0.2/INVENTORY.md#window-redesign) after keyboard reorder and restart.
+- [ ] Finish the release-wide editor, Explorer, keyboard, Help, desktop, narrow-screen and alternate-theme review. [Print PDFs were verified](docs/releases/alpha-0.2/BARCODES.md#barcode-printing). Physical printer and scanner checks remain open.
 
 ## Alpha 0.3 — Notification Center
 

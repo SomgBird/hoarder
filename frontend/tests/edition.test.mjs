@@ -223,6 +223,7 @@ test("disc catalog IDs and accessory requirements can be edited independently af
     key: "ArrowDown", altKey: true, bubbles: true,
   })));
   assert.deepEqual([...list.options].map((option) => option.value), ["play", "install"]);
+  assert.equal(container.querySelector(".partCaption").textContent, `Part 2 of 2 · ${initial.edition.parts[0].label}`);
   const catalogId = container.querySelector('input[aria-label="Disc catalog ID"]');
   const accessories = container.querySelector('input[aria-label="Required accessories"]');
   assert.equal(catalogId.value, "0001 / Ab");

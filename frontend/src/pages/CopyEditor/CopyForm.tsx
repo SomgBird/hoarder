@@ -21,7 +21,7 @@ import styles from "./CopyEditor.module.css";
 
 const sections = [
   { title: "General", icon: PropertiesIcon }, { title: "Inventory", icon: Controls3000 },
-  { title: "Service", icon: FolderSettings }, { title: "Photos", icon: Wangimg130 },
+  { title: "Service", label: "Service & tests", icon: FolderSettings }, { title: "Photos", icon: Wangimg130 },
 ] as const;
 
 export type CopyEditState = "ready" | "dirty" | "busy";

@@ -731,7 +731,12 @@ test("GBA headers validate bytes, keep revision zero and omit unchanged readings
   await click("Edit copy");
   await click("Inventory");
   assert.equal(field("Software revision").value, "0");
+  const options = field("Part notes", inventoryGroups()[0]).closest("details");
+  assert.equal(options.open, false);
+  options.open = true;
   await change("Part notes", "Tested", inventoryGroups()[0]);
+  options.open = false;
+  assert.match(options.querySelector("summary").textContent, /Notes \(1\)/);
   await click("Save copy");
   assert.ok(!("gba_header" in save.mock.calls[1].arguments[2].inventory[0]));
   await click("Edit copy");
@@ -803,13 +808,13 @@ test("repeated repairs keep their draft IDs through save retry and appear only o
   });
   await render([first, { ...second, inventory }]);
   await copyCommand(second.id, "Edit copy");
-  await click("Service");
+  await click("Service & tests");
   await click("Add service event");
   assert.equal(document.activeElement, field("Service date", serviceGroups()[0]));
   await click("General");
   await click("Save copy");
   assert.equal(save.mock.callCount(), 0);
-  assert.equal(button("Service").getAttribute("aria-selected"), "true");
+  assert.equal(button("Service & tests").getAttribute("aria-selected"), "true");
   assert.match(container.querySelector('[role="alert"]').textContent, /needs a date/);
   await click("Add service event");
   for (const [index, date] of ["2026-03-10", "2026-11-20"].entries()) {
@@ -847,7 +852,7 @@ test("a repair cannot target an observation cleared in the same draft and Cancel
   const save = t.mock.method(itemService, "updateCopy");
   await render([saved]);
   await click("Edit copy");
-  await click("Service");
+  await click("Service & tests");
   await click("Add service event");
   await change("Service date", "2026-12-30");
   await change("Serviced part", "observed");
@@ -880,7 +885,7 @@ test("condition and completeness are independent and service sends the simplifie
   await click("Edit copy");
   assert.deepEqual([...field("Condition grade").options].map((option) => option.textContent), ["Ungraded", "Good", "Like New"]);
   await change("Completeness", "incomplete");
-  await click("Service");
+  await click("Service & tests");
   await click("Add service event");
   const expectedLabels = ["Service date", "Serviced part", "Pre-service condition", "Work performed", "Results", "Notes"];
   assert.deepEqual([...serviceGroups()[0].querySelectorAll("label")].map((label) => label.firstChild.textContent), expectedLabels);
@@ -920,7 +925,7 @@ test("dated tests validate, keep their IDs on retry and reopen alongside service
   });
   await render([first, boxed]);
   await copyCommand(second.id, "Edit copy");
-  await click("Service");
+  await click("Service & tests");
   await click("Add test result");
   assert.equal(document.activeElement, field("Test date"));
   assert.deepEqual([...serviceGroups()[0].querySelectorAll("label")].map((label) => label.firstChild.textContent),
@@ -931,7 +936,7 @@ test("dated tests validate, keep their IDs on retry and reopen alongside service
   await click("General");
   await click("Save copy");
   assert.equal(save.mock.callCount(), 0);
-  assert.equal(button("Service").getAttribute("aria-selected"), "true");
+  assert.equal(button("Service & tests").getAttribute("aria-selected"), "true");
   assert.match(container.querySelector('[role="alert"]').textContent, /needs a result/);
   await change("Result", "fail");
   await click("Add test result");
@@ -1000,7 +1005,7 @@ test("the editor interleaves saved repairs and tests by date and keeps new draft
     ],
   }]);
   await click("Edit copy");
-  await click("Service");
+  await click("Service & tests");
   await click("Add test result");
   const rows = [...container.querySelectorAll('[aria-label="Saved history"] details')];
   assert.deepEqual(rows.map((row) => row.querySelector("time").textContent), ["2026-12-03", "2026-12-02", "2026-12-01"]);
@@ -1027,15 +1032,15 @@ test("Apply keeps a new copy open and later edits use its saved ID without repla
   await click("Inventory");
   await change("Status", "present");
   await change("Quantity", "1");
-  await click("Service");
+  await click("Service & tests");
   await click("Add service event");
   await change("Service date", "2026-12-30");
   await change("Work performed", "Cleaned");
   await click("Apply");
-  assert.equal(button("Service").getAttribute("aria-selected"), "true");
-  assert.equal(document.activeElement, button("Service"));
+  assert.equal(button("Service & tests").getAttribute("aria-selected"), "true");
+  assert.equal(document.activeElement, button("Service & tests"));
   assert.equal(serviceGroups().length, 0);
-  assert.match(container.querySelector("summary").textContent, /Cleaned/);
+  assert.match(container.querySelector('[aria-label="Saved history"] summary').textContent, /Cleaned/);
   assert.equal(button("Apply").disabled, true);
   await click("General");
   await change("Copy notes", "Cabinet");

@@ -11,7 +11,7 @@ from uuid import uuid4
 
 from app.backup import archive
 from app.database import SCHEMA_VERSION
-from catalog_fixtures import build_collection, read_fixture
+from catalog_fixtures import build_collection, read_fixture, upgraded_wanted_entries
 from test_articles import open_collection
 from test_backups import apply, item, upload
 
@@ -84,7 +84,7 @@ class SchemaTwoTests(unittest.TestCase):
     def check_reopened(self, *, has_photos):
         for _ in range(2):
             with open_collection(self.database) as client:
-                self.assertEqual(client.get("/wanted/").json(), self.fixture["wanted"])
+                self.assertEqual(client.get("/wanted/").json(), upgraded_wanted_entries())
                 with closing(sqlite3.connect(self.database)) as database:
                     self.assertEqual(database.execute("PRAGMA user_version").fetchone(), (SCHEMA_VERSION,))
                     for table, rows in self.fixture["rows"].items():

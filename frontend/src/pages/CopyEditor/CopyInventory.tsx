@@ -57,15 +57,11 @@ export function CopyInventory({ rows, gba, game, serviceEvents, testEvents, disa
       </Button>
     </div>
     <div>{expected.length
-      ? "Leave unverified parts unchecked. Missing sets Quantity to zero. Leave it blank if unknown."
+      ? "Unchecked means unverified. Missing sets quantity to zero. Leave unknown counts blank."
       : "Set expected parts in Page Editor under Edition, or add an extra for this copy."}</div>
-    {game && expected.some((row) => isDisc(row.part?.kind)) &&
-      <p>Use Disc pressing for each disc you inspect. Edit expected disc details in Page Editor → Edition.</p>}
-    {gba && expected.some((row) => isCartridge(row.part?.kind)) &&
-      <p>Open GBA cartridge details to record markings, the software header or save memory.</p>}
     {!!rows.length && <div className={styles.inventory}>
       <div className={styles.columns} aria-hidden="true">
-        <span>Part</span><span>Status / name</span><span>Quantity</span><span>Part notes</span><span>Action</span>
+        <span>Part</span><span>Status / name</span><span>Quantity</span>
       </div>
       {rows.map((row) => {
         const fixed = row.state === "unknown" || row.state === "missing";
@@ -112,24 +108,7 @@ export function CopyInventory({ rows, gba, game, serviceEvents, testEvents, disa
               <Input type="text" inputMode="numeric" disabled={fixed} value={row.count}
                 onChange={(event) => edit(row, { count: event.target.value })} />
             </label>
-            <label><span>Part notes</span>
-              <TextArea rows={1} value={row.notes} onChange={(event) => edit(row, { notes: event.target.value })} />
-            </label>
-            {!row.part ? <Button type="button" onClick={() => {
-              onChange(rows.filter((entry) => entry !== row));
-              addButton.current?.focus();
-            }}>Remove extra</Button> : (recorded || rowPhotos.length > 0) && <Button type="button" onClick={(event: MouseEvent<HTMLButtonElement>) => {
-              event.currentTarget.closest("fieldset")?.querySelector("select")?.focus();
-              edit(row, {
-                recorded: false, state: "unknown", count: "", notes: "",
-                discPressing: row.discPressing ? { ...startDiscPressing(), saved: row.discPressing.saved } : undefined,
-                markings: row.markings.map((mark) => ({ ...mark, value: "" })), gameCode: "", revision: "",
-                saveMemoryTechnology: "", saveMemorySource: "",
-              }, row.id);
-            }}>Clear observation</Button>}
           </div>
-          <InventoryRowPhotos title={row.part?.label || row.label.trim() || title} photos={rowPhotos}
-            onAdd={(files) => onAddPhotos(row.id, files)} onRemove={onRemovePhoto} />
           {expectedFacts.length > 0 && <details className={styles.discPressing}>
             <summary>Expected cartridge details ({expectedFacts.length})</summary>
             {expectedFacts.map(({ key, label, value }) => <div key={key}>
@@ -176,14 +155,34 @@ export function CopyInventory({ rows, gba, game, serviceEvents, testEvents, disa
               </div>
             </fieldset>
           </details>}
-          {hasCartridge && <p>Removing this observation also removes its cartridge evidence.</p>}
-          {row.discPressing?.saved && <p>Removing this observation also removes its disc pressing evidence.</p>}
-          {serviceEvents.some((event) => event.inventory_id === row.id) &&
-            <p>Removing this observation and saving also removes its service history.</p>}
-          {testEvents.some((event) => event.inventory_id === row.id) &&
-            <p>Removing this observation and saving also removes its test history.</p>}
-          {rowPhotos.some((photo) => photo.saved) &&
-            <p>Removing this observation moves its saved photos to the copy’s general photos.</p>}
+          <details className={styles.rowOptions}>
+            <summary>Notes{row.notes.trim() && " (1)"}, photos ({rowPhotos.length}) and options</summary>
+            <label><span>Part notes</span>
+              <TextArea rows={1} value={row.notes} onChange={(event) => edit(row, { notes: event.target.value })} />
+            </label>
+            <InventoryRowPhotos title={row.part?.label || row.label.trim() || title} photos={rowPhotos}
+              onAdd={(files) => onAddPhotos(row.id, files)} onRemove={onRemovePhoto} />
+            {hasCartridge && <p>Removing this observation also removes its cartridge evidence.</p>}
+            {row.discPressing?.saved && <p>Removing this observation also removes its disc pressing evidence.</p>}
+            {serviceEvents.some((event) => event.inventory_id === row.id) &&
+              <p>Removing this observation and saving also removes its service history.</p>}
+            {testEvents.some((event) => event.inventory_id === row.id) &&
+              <p>Removing this observation and saving also removes its test history.</p>}
+            {rowPhotos.some((photo) => photo.saved) &&
+              <p>Removing this observation moves its saved photos to the copy’s general photos.</p>}
+            {!row.part ? <Button type="button" onClick={() => {
+              onChange(rows.filter((entry) => entry !== row));
+              addButton.current?.focus();
+            }}>Remove extra</Button> : (recorded || rowPhotos.length > 0) && <Button type="button" onClick={(event: MouseEvent<HTMLButtonElement>) => {
+              event.currentTarget.closest("fieldset")?.querySelector("select")?.focus();
+              edit(row, {
+                recorded: false, state: "unknown", count: "", notes: "",
+                discPressing: row.discPressing ? { ...startDiscPressing(), saved: row.discPressing.saved } : undefined,
+                markings: row.markings.map((mark) => ({ ...mark, value: "" })), gameCode: "", revision: "",
+                saveMemoryTechnology: "", saveMemorySource: "",
+              }, row.id);
+            }}>Clear observation</Button>}
+          </details>
         </fieldset>;
       })}
     </div>}

@@ -92,7 +92,7 @@ export function CopyWorkspace({ item, message, onChanged, onEditState, onViewIte
       <header className={styles.identity}>
         <Files variant="32x32_4" aria-hidden="true" />
         <div><h1 title={item?.display_title}>{item?.display_title ?? "Owned copies"}</h1>
-          {item && <span>{type} · Item #{item.id}</span>}
+          {item && <span>{type} · Item #{item.id}{editing && (editing === "new" ? " · New copy" : ` · Copy #${editing.id}`)}</span>}
         </div>
       </header>
       {editing && item ? <CopyForm item={item} copy={editing === "new" ? undefined : editing}

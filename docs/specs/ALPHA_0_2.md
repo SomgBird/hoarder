@@ -6,14 +6,16 @@
 
 **Collector outcome** — Save a search for a particular edition before owning it. Later add a loose cartridge and a boxed copy to that item. See the same edition code on both, which manual is missing, which cartridge was tested and which console can run it. Restart or restore and follow the original item link. The notes, photos, tests and serials still belong to the right copy.
 
-**Proposed order within 0.2** — The numbers in the database column are SQLite schema versions, independent of app and ZIP versions.
+**Current implementation** — [SQLite schema 5](CATALOG_DATABASE.md#version-policy) is current. Schema 2 introduced Tracker, 3 added the catalog and hardware, 4 separated completeness from condition and 5 linked photos to inventory rows. The ZIP format remains version 1.
 
-| Step | Database | What must reopen before moving on |
+| Area | Implemented | Remaining |
 | --- | --- | --- |
-| 1 · [Tracker](../releases/alpha-0.2/TRACKER.md) | 1 → 2 | Two wanted items, independent searches and check times. Introduce versioned upgrades and restore an Alpha 0.1 archive here. |
-| 2 · [Catalog foundation](CATALOG_DATABASE.md#relational-model) | 2 → 3 | An edition, its expected contents, two different inventories and a hardware model. Prove the [GBA example](#worked-example--game-boy-advance) before building every form. |
-| 3 · [Media details](#what-to-record-for-each-format) | 3 | The remaining item types, [platform combinations](#game-platform-and-format-matrix), hardware, source information and mixed sets. Keep custom and unknown values editable. |
-| 4 · Shopping and printing | 3 | Open saved searches together, tell similar releases apart in Shopping List and print the selected retail codes. Repeat [upgrade and restore checks](#database-upgrade-and-release-checks). |
+| [Tracker and Shopping List](../releases/alpha-0.2/TRACKER.md#shopping-list) | Wanted items, named searches, check times, inline edition summaries, unchecked filter and group opening with fallback | Compare similarly titled items during release acceptance. |
+| [Catalog](#format-implementation-checklist) | Shared edition, ordered parts, copy inventory, service, tests, hardware basics and detailed game fields | Specialist fields for other formats, broader hardware and game coverage, acquisition and source review |
+| [Barcodes](../releases/alpha-0.2/BARCODES.md) | Display, selection and printing through the browser, including decoded PDF samples | Physical printer and scanner checks |
+| [Release checks](#database-upgrade-and-release-checks) | [Storage checks](../releases/alpha-0.2/INVENTORY.md#catalog-upgrade-and-backup-verification) and individual workflows | Full format and platform matrix and release-wide theme review |
+
+**Window redesign** — [Before and after screenshots](../development/windows/index.html) · [Browser and restart checks](../releases/alpha-0.2/INVENTORY.md#window-redesign). Keep the main menu and Collection Manager expanded. In Copy Editor, expand a row for notes, photos and clearing actions. Use **Service & tests** for dated work and checks.
 
 **Field guide** — [Format implementation checklist](#format-implementation-checklist) · [Wanted list](#wanted-list-and-shopping) · [Existing support](#current-catalog-coverage) · [Books and periodicals](#books-and-periodicals) · [Film](#film-and-recorded-media) · [Tabletop and collectibles](#tabletop-games-and-collectibles) · [Games](#video-game-formats) · [Computers and mobile](#computers-and-mobile-devices) · [Nintendo](#nintendo) · [Sega](#sega) · [Sony](#sony) · [Microsoft](#microsoft) · [Hardware](#consoles-handhelds-and-accessories) · [Printing](#barcode-display-and-printing)
 
@@ -44,13 +46,13 @@ Keep wanted items and saved marketplace searches available between shopping sess
 
 - Add/remove existing catalog items from a persistent wanted list independently of ownership.
 - Save multiple named search links, including Avito/eBay URLs. Open one or the full set from an explicit user action. Provide a fallback for blocked popup windows.
-- Save **Mark checked** time and display **Last checked**. Define timezone display and unset ordering in the active card.
-- **Implemented** — Shopping List groups saved searches by wanted item. The item’s catalog number links to its item page. Open one search or the item’s full set. If a verified destination could not open, follow its individual link. After reviewing a search, use **Mark checked** in either Shopping List or Tracker. See the [Shopping List verification](../releases/alpha-0.2/TRACKER.md#shopping-list).
+- Save **Mark checked** time and display **Last checked**. Display local time. Within each item, [list never-checked searches first, then oldest checks first](../../backend/app/db/crud/tracker.py).
+- **Implemented** — Shopping List groups saved searches by wanted item. The item’s catalog number links to its item page. Expand the site name to inspect the URL. Open one search or all visible searches for the item. **Unchecked** limits the list to searches with no check time. If a verified destination could not open, follow its individual link. After reviewing a search, use **Mark checked** in either Shopping List or Tracker. See the [Shopping List verification](../releases/alpha-0.2/TRACKER.md#shopping-list).
 - **Reopen check** — add two wanted items/search sets, mark one checked, restart, open a search and remove one entry. Include all new data in backups. Scraping, automatic purchases and price tracking are outside scope.
 
 ## What to record for each format
 
-**Proposed defaults** — Show a short form first. Add details on demand. Use **Page Editor** for an edition and its expected contents, **Copy Editor** for an individual possession and **Explorer** for reading both. Keep the six existing layout sections. Show edition and component facts in Info, personal details under Copies and printable values under Barcodes.
+**Implemented layout** — [Show a short form first](../releases/alpha-0.2/INVENTORY.md#compact-edition-form). Add details on demand. Use **Page Editor** for an edition and its expected contents, **Copy Editor** for an individual possession and **Explorer** for reading both. Keep the six existing layout sections. Show edition and component facts in Info, personal details under Copies and printable values under Barcodes.
 
 | Where the collector looks | What can be recorded | What remains uncertain |
 | --- | --- | --- |
@@ -67,7 +69,7 @@ Attach [inventory photos](CATALOG_DATABASE.md#inventory-row-photos) to the row f
 
 **In progress** · [Inventory walkthrough](../releases/alpha-0.2/INVENTORY.md) · [Shared fields](#shared-fields-and-copy-inventory) · [Books and journals](#book-and-journal-checklist) · [Film](#film-checklist) · [Tabletop and collectibles](#tabletop-and-collectibles-checklist) · [Games](#game-checklist) · [Hardware](#hardware-checklist)
 
-Checked lines cover only the behavior named. **API only** means the editor and Explorer work is still open. [Schema 3 storage](../releases/alpha-0.2/SCHEMA_THREE.md) can hold additional observations. The unchecked lines summarize proposed fields from the linked tables. Each field is optional for collectors.
+Checked lines cover only the behavior named. The [storage profiles](../../backend/app/db/schemas/catalog.py) cover more fields than the [item](../../backend/app/db/schemas/items.py) and [copy](../../backend/app/db/schemas/parts.py) forms expose. Generic parts, notes and tests also work on formats whose specialist fields remain open. The unchecked lines summarize proposed fields from the linked tables. Each field is optional for collectors.
 
 For each format, check the edition line once the collector can save the details in Page Editor and reopen them in Explorer Info and Layout preview. Track copy evidence separately in Copy Editor and Copies. Link [release evidence](#database-upgrade-and-release-checks) as each workflow is verified.
 
@@ -79,9 +81,11 @@ For each format, check the edition line once the collector can save the details 
 - [x] Save [per-copy counts, notes and inventory states](CATALOG_DATABASE.md#copy-inventory-api) with photos. Distinguish unchecked, present, missing, partial, substituted and extra parts.
 - [x] Edit that inventory in Copy Editor and compare copies in Explorer and Layout preview.
 - [ ] Record market, manufacture country, rating and authority, product identifiers, dimensions and playback restrictions separately.
-- [ ] Record each part’s printed codes, variant, language and revision. Link related editions, bundles and separately cataloged parts.
+- [x] Record a [printed code per expected part](../releases/alpha-0.2/INVENTORY.md#printed-codes-on-expected-parts) independently of copy markings.
+- [ ] Record per-part variant, language and revision across formats. Link related editions, bundles and separately cataloged parts.
 - [ ] Keep [sources and conflicting readings](CATALOG_DATABASE.md#schema-3--identifiers-evidence-and-observations) available alongside each value.
-- [ ] Keep serials, acquisition and storage details, access terms, repairs and dated tests with the individual copy or part. Keep private details out of lists, searches and printing.
+- [x] Keep [service history and completeness](../releases/alpha-0.2/INVENTORY.md#simplified-service-and-completeness) and [dated tests](../releases/alpha-0.2/INVENTORY.md#dated-test-results) with the copy or applicable part.
+- [ ] Add general copy acquisition date, source, price, currency and storage location. Keep private details out of lists, searches and printing. Digital game copies already have a date obtained.
 
 #### Book and journal checklist
 
@@ -151,7 +155,8 @@ For each format, check the edition line once the collector can save the details 
 - [x] **Optical Disc copy evidence** — Record the [observed pressing](CATALOG_DATABASE.md#observed-game-disc-pressing), including label code, side, layer count and ring markings, on an individual disc.
 - [x] **Optical Disc copy evidence** — Record the [readable volume ID and on-disc build](CATALOG_DATABASE.md#readable-game-disc-contents) on that disc and reopen both after restart and full restore.
 - [x] **Optical Disc copy evidence** — Record the [observed track layout](CATALOG_DATABASE.md#observed-game-disc-track-layout) on that disc and reopen it after restart and full restore.
-- [ ] **Copy evidence** — Reopen stamps, board and chip markings, battery service, disc pressing, installed builds, reader reports and test results.
+- [x] **GBA copy evidence** — Reopen [header game code and software revision](../releases/alpha-0.2/INVENTORY.md#gba-cartridge-headers), case stamp, [label code](../releases/alpha-0.2/INVENTORY.md#gba-front-label-product-codes), PCB revision, panel position, [ROM and flash markings](../releases/alpha-0.2/INVENTORY.md#gba-chip-markings), clock and battery markings, and [save memory type and source](../releases/alpha-0.2/INVENTORY.md#gba-save-memory-reports).
+- [ ] **Reader reports** — Extend the [GBA example](#worked-example--game-boy-advance) to additional fields such as internal title, maker code and header check results. Cover other platforms’ observations.
 - [x] Verify the [GBA example](#worked-example--game-boy-advance) with a loose copy, boxed copy and compatible handheld after restart and full restore.
 - [ ] Verify all 90 named combinations, custom pairs and unset values. Preserve observations when the selection changes.
 
@@ -164,7 +169,8 @@ For each format, check the edition line once the collector can save the details 
 - [ ] **Controller** — Protocol, connector, layout, sensors, rumble, power and receiver requirements.
 - [ ] **Adapter, expansion, drive or memory** — Host and target direction, slot, capacity, speed, firmware, pass-through and media limits.
 - [ ] **Power, cable or dock** — Input and output ratings, connector, polarity, pins, signals and supported features.
-- [ ] **Unit evidence** — Reopen private serials, lots, assembly dates, board revisions, installed firmware, repairs and device-specific tests.
+- [x] **Unit evidence** — Save [private serials](../releases/alpha-0.2/INVENTORY.md#private-hardware-serials) and installed firmware. [Resolve firmware conflicts](../releases/alpha-0.2/INVENTORY.md#firmware-review) while retaining sources.
+- [ ] **Unit evidence** — Record lots, assembly dates, hardware board revisions and device-specific test details beyond the shared test log.
 
 ### Choosing between an edition and a copy
 
@@ -352,7 +358,7 @@ Use [GBA console records](https://gbhwdb.gekkio.fi/consoles/agb/) to distinguish
 
 ## Database upgrade and release checks
 
-**Proposed storage contract** — The [database design and migration specification](CATALOG_DATABASE.md) defines keys, types, validation, example records and the recovery procedure. The collector’s original `item.id` remains the edition address. There is no automatic grouping of same-title records.
+**Storage and release targets** — The [database design and migration specification](CATALOG_DATABASE.md) defines keys, types, validation, example records and the recovery procedure. The collector’s original `item.id` remains the edition address. There is no automatic grouping of same-title records.
 
 | Relationship | Persistent change |
 | --- | --- |
@@ -379,7 +385,7 @@ Reopen the item to see barcode graphics and readable values below Languages. Pri
 The shared `barcodes` section shows [symbols and saved values](../releases/alpha-0.2/BARCODES.md#barcode-display) in Explorer and Layout preview. The six built-in sections keep their saved placements.
 
 - Render supported stored codes locally with value/type text, leading zeroes, explicit type mapping, validation, readable contrast and spacing.
-- Keep Barcodes directly below Languages in the default sidebar. Show Barcodes even if Languages is empty. Honor customized placement. This is the proposed interpretation of the placement request.
+- Keep Barcodes directly below Languages in the default sidebar. Show Barcodes even if Languages is empty. Honor customized placement. This is the implemented default.
 - **Implemented** — EAN-13, EAN-8, UPC-A and ISBN-13 as EAN-13. Rendering ignores spaces and hyphens and requires the complete number with a valid check digit. ISBN-10, ISSN, UPC-E, Other, unknown and invalid values retain their text with an explanation.
-- **Implemented** — Choose **Print barcodes…** in Explorer. The sheet starts with all saved entries selected. Clear **Include** for entries to omit and use **Print selected…** to open the browser print preview. The printout contains the item title and selected symbols and values. Selected text-only entries keep their explanations. See [print verification](../releases/alpha-0.2/BARCODES.md#barcode-printing).
+- **Implemented** — Choose **Print barcodes…** in Explorer. The sheet starts with all saved entries selected. Use **Select all** or **Clear selection** on multi-code sheets. Clear **Include** for entries to omit and use **Print selected…** to open the browser print preview. The printout contains the item title and selected symbols and values. Selected text-only entries keep their explanations. See [print verification](../releases/alpha-0.2/BARCODES.md#barcode-printing).
 - **Reopen check** — save multiple codes, reopen, compare preview/Explorer, print, edit one and reopen. Old items and customized layouts retain data/order.

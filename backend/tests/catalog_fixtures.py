@@ -12,6 +12,14 @@ def read_fixture(name):
     return json.loads(Path(__file__).with_name(name).read_text())
 
 
+def upgraded_wanted_entries():
+    # The original Tracker fixture has no edition, format or platform assignments.
+    entries = read_fixture("tracker_fixture.json")["wanted"]
+    for entry in entries:
+        entry["item"].update(edition_label=None, format_name=None, platform_name=None)
+    return entries
+
+
 def frozen_schema(version):
     filename = {1: "schema_one.json", 2: "schema_two.json", 3: "schema_three.json", 4: "schema_four.json"}[version]
     template = Path(__file__).parents[1] / "app/backup" / filename

@@ -2,22 +2,19 @@
 
 Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-alpha` on this branch. See the [release evidence](docs/releases/alpha-0.1/README.md), [backup specification](docs/specs/BACKUP_RESTORE.md) and [pre-alpha history](docs/history/PRE_ALPHA_PLAN.md). Follow the [agent workflow](docs/development/WORKFLOW.md) and [alpha roadmap](ROADMAP.md).
 
-## Active task — Alpha 0.2 barcode printing
+## Active task — Alpha 0.2 window redesign
 
-- **Status** — Verified on `hoarder-alpha-0.2` after committing [barcode display](docs/releases/alpha-0.2/BARCODES.md#barcode-display) in `eb13c40`.
-- **Owner requirements** — Print selected saved retail codes with readable values and explain text-only fallbacks. Follow the [barcode display and printing spec](docs/specs/ALPHA_0_2.md#barcode-display-and-printing).
-- **Collector action** — Choose Print barcodes from the item in Explorer, select entries on the sheet and open the browser print preview.
-- **After reopening** — A new sheet loads the current saved barcode values and types. The print selection is temporary.
-- **Delivered** — The standalone print sheet reads saved barcodes and reuses the item page’s symbols and text-only explanations. Print layout keeps each entry with its own value and omits the surrounding controls.
-- **Implemented defaults** — Start with all entries selected. Unsupported or invalid codes can print as text. Selection and printing leave saved item layouts and barcode values intact.
+- **Status** — Verified for the [five redesigned windows](docs/development/windows/index.html). Alpha 0.2 remains in progress.
+- **Owner scope** — Retain the expanded main menu and Collection Manager. On narrow screens, scroll past them to reach Copy Editor.
+- **Collector action** — Identify wanted editions, check saved searches, compare parts, edit one copy and choose barcodes to print.
+- **After reopening** — Saved checks and disc details persist. Cancelled notes stay discarded. A new print sheet selects all entries.
+- **Implemented defaults** — Explicit catalog selection, expandable addresses and secondary actions, an Unchecked filter, a persistent part heading, compact inventory rows, Service & tests and bulk print selection. The wanted API includes edition, platform and format without a schema change.
 
 ## Acceptance checks
 
-- [x] Print a subset and verify each selected symbol, readable value and type. Exercise text-only, empty, failed-load and retry cases.
-- [x] Verify a multipage printout keeps each symbol with its value and omits app windows and controls.
-- [x] Edit a saved code, then reopen the print sheet after restart and verify that the current list and saved layout are preserved.
-- [x] Check keyboard, contextual Help and 1200 px and 390 px layouts with two schemes. Independently decode the printed symbols from a PDF.
-- [x] Finish frontend checks and record evidence.
+- [x] Verify the five windows at 1200 px and 390 px across Brick and Modern Dark.
+- [x] Reorder discs with the keyboard, open Help, save separate catalog IDs and accessories, cancel a clear, then compare Explorer and Layout preview after restart.
+- [x] Check inventory drafts across tabs, saved search times and print selection. See [results and limitations](docs/releases/alpha-0.2/INVENTORY.md#window-redesign).
 
 ## Decisions and invariants
 
@@ -32,8 +29,8 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 
 | Field | Checkpoint |
 | --- | --- |
-| Date, branch, revision | 2027-01-01 on `hoarder-alpha-0.2`, based on `eb13c40`. |
-| Outcome | This commit contains barcode printing, its regressions and roadmap evidence. |
-| Checks | 230 frontend tests, lint, build, API type drift, local Markdown links and `git diff --check` passed. See the [browser, restart and print PDF verification](docs/releases/alpha-0.2/BARCODES.md#barcode-printing). |
-| Open issues | Physical printer and scanner checks, live walkthroughs for disc catalog IDs and accessories, and the release-wide alternate-theme review remain open. Closing the restore tab can lose its pending token. See [navigation and manual create retry findings](docs/development/CODE_REVIEW.md#remaining-findings). |
-| Next action | Run the pending [disc catalog ID and accessory walkthroughs](docs/releases/alpha-0.2/INVENTORY.md#expected-disc-catalog-ids) as part of Alpha 0.2 verification. |
+| Date, branch, revision | 2027-01-01 on `hoarder-alpha-0.2`, based on `b87c028`. |
+| Outcome | This commit includes the roadmap review, UI changes, wanted summary and generated API types, tests, Help and screenshots. No push. |
+| Checks | Backend ran 173 tests with one skip. All 232 frontend tests passed. Lint, build, generated types, browser and restart checks, documentation links and `git diff --check` passed. |
+| Open issues | [Catalog and release gaps](docs/specs/ALPHA_0_2.md), including platform coverage, broader theme review and physical printing/scanning. Closing the restore tab can lose its pending token. See [navigation and manual create retry findings](docs/development/CODE_REVIEW.md#remaining-findings). |
+| Next action | Verify the [game platform and format matrix](docs/specs/ALPHA_0_2.md#game-platform-and-format-matrix) with custom and unset values on disposable data. |
