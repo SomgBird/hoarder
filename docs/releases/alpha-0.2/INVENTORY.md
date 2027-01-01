@@ -324,3 +324,13 @@ Verified on 2026-12-31 on `hoarder-alpha-0.2` with changes based on `21abd8e`. S
 - The [inventory regressions](../../../backend/tests/test_inventory.py) verify JSON and multipart submissions, independent clears, stable inventory and photo links, schema upgrade, invalid owners and duplicate marks, restart and full restore. The two focused pressing tests passed.
 - The previous build at `45edaa7` reopened and exported a copy of the disposable collection. Restoring that archive in the current build preserved the pressing facts and ring markings on both discs.
 - The backend suite ran 171 tests with one Windows-only skip and no failures. All 216 frontend tests passed, along with lint, build, generated API types and the drift check. Vite reported its chunk size warning.
+
+## Readable game disc contents
+
+2027-01-01 on `hoarder-alpha-0.2` at `14ae316` with local changes. Copy Editor accepts a manually transcribed [volume ID and on-disc build](../../specs/CATALOG_DATABASE.md#readable-game-disc-contents).
+
+- At 1200 px in Chrome, opened the Disc pressing group with the keyboard and read the Volume ID hint. Entered different values for a game disc and bonus disc, saved with the game disc group collapsed and retried after a lost response. Contextual Help described both fields. Copy Editor, Explorer and Layout preview showed the saved readings on their inventory rows. Info showed the separate intended build.
+- At 390 px in Modern Dark, both inputs fit. A whitespace-only volume was rejected and Cancel preserved the saved values. The readings survived reordering the parts, switching the item format, clearing the observation’s details, restoring a full archive and restarting the backend and browser.
+- The two focused [inventory tests](../../../backend/tests/test_inventory.py) passed. They cover independent field clears, invalid inputs and owners, preserved photo links and bytes, restart and full restore. They also verify that an upgraded collection can add readings without replacing its earlier pressing.
+- On a disposable copy of the walkthrough collection, build `14ae316` reopened the original pressing fields and exported a full archive. The current build restored both discs’ readings from that archive and replayed a pressing-only copy submission from `14ae316` without creating another copy.
+- The backend suite ran 171 tests with one Windows-only skip and no failures. All 216 frontend tests passed. Lint, production build, API type generation and the drift check passed. Vite reported its chunk size warning.

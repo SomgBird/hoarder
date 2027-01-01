@@ -7,8 +7,9 @@ from pydantic import TypeAdapter
 from app.backup.archive import InvalidBackup, unique_object
 from app.db.schemas.catalog import (
     DIGITAL_COPY_EVIDENCE_SOURCE, DIGITAL_COPY_PROFILES, DIGITAL_ENTITLEMENT_SOURCE, DIGITAL_RELEASE_ID_SCHEMES,
-    DIGITAL_RELEASE_SOURCE, EXPECTED_DISC_PROFILES, EXPECTED_DISC_SOURCE, MAX_DISC_RING_MARKS, OBSERVED_DISC_SOURCE,
-    DigitalCopyFileReport, DigitalReleaseDetails, DiscRingMark, ObservedDiscMedia, PrintedMarking, validate_detail,
+    DIGITAL_RELEASE_SOURCE, EXPECTED_DISC_PROFILES, EXPECTED_DISC_SOURCE, MAX_DISC_RING_MARKS,
+    OBSERVED_DISC_PROFILES, OBSERVED_DISC_SOURCE, READABLE_DISC_SOURCE,
+    DigitalCopyFileReport, DigitalReleaseDetails, DiscRingMark, PrintedMarking, validate_detail,
 )
 from app.db.schemas.parts import UnitSerial
 from app.names import name_key
@@ -128,16 +129,18 @@ def validate_digital_copies(connection) -> None:
 
 def validate_observed_discs(connection) -> None:
     parts = set()
-    for inventory, item_type, kind, data in connection.execute("""
-        SELECT d.inventory_id, t.name, d.kind, d.data_json FROM detail_record d
+    for inventory, item_type, locator, kind, data in connection.execute("""
+        SELECT d.inventory_id, t.name, s.locator, d.kind, d.data_json FROM detail_record d
         JOIN catalog_source s ON s.id=d.source_id JOIN item i ON i.id=d.item_id
         JOIN item_type t ON t.id=i.item_type_id
-        WHERE d.status='accepted' AND s.method='inspection' AND s.locator=?
-    """, (OBSERVED_DISC_SOURCE,)):
-        if inventory is None or item_type != "game" or kind != "disc" or inventory in parts:
-            raise InvalidBackup("Observed pressing details must belong to one distinct game inventory row.")
-        ObservedDiscMedia.model_validate_json(data)
-        parts.add(inventory)
+        WHERE d.status='accepted' AND s.method='inspection' AND s.locator IN (?, ?)
+    """, (OBSERVED_DISC_SOURCE, READABLE_DISC_SOURCE)):
+        owner = (inventory, locator, kind)
+        profile = OBSERVED_DISC_PROFILES.get((locator, kind))
+        if inventory is None or item_type != "game" or profile is None or owner in parts:
+            raise InvalidBackup("Observed disc details must belong to one distinct game inventory row per profile.")
+        profile.model_validate_json(data)
+        parts.add(owner)
     marks_by_part = {}
     for inventory, item_type, scheme, location, value in connection.execute("""
         SELECT c.inventory_id, t.name, c.scheme, c.location, c.value FROM catalog_identifier c

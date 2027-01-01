@@ -2,20 +2,20 @@
 
 Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-alpha` on this branch. See the [release evidence](docs/releases/alpha-0.1/README.md), [backup specification](docs/specs/BACKUP_RESTORE.md) and [pre-alpha history](docs/history/PRE_ALPHA_PLAN.md). Follow the [agent workflow](docs/development/WORKFLOW.md) and [alpha roadmap](ROADMAP.md).
 
-## Active task — Alpha 0.2 catalog foundation
+## Active task — Alpha 0.2 readable game disc contents
 
 - **Release status** — In progress. See the [Tracker](docs/releases/alpha-0.2/TRACKER.md) and [catalog verification](docs/releases/alpha-0.2/INVENTORY.md).
 - **Owner requirements** — Include both editors and the read-only Explorer item page in the catalog upgrade. Cover media and platform combinations, including Game Boy Advance cartridges and consoles. Keep Edition compact and preserve linked copy inventory. Finish shopping and barcode printing in 0.2, with wanted tracking ahead of scanning.
-- **Collector action** — Record the label code, side, layer count and ring markings of an observed game disc on its inventory row.
-- **After reopening** — Copy Editor, Explorer and Layout preview show the pressing on that row. The expected catalog ID, other discs and copies stay independent.
-- **Existing support** — [Expected disc details](docs/specs/CATALOG_DATABASE.md#expected-disc-details), ordered parts, copy inventory and inventory photos.
-- **Scope** — [Observed pressing evidence](docs/specs/CATALOG_DATABASE.md#observed-game-disc-pressing) uses the existing schema 5 disc profile and identifiers. Each ring marking can have a location. The editor groups these specialist fields in a collapsed panel.
+- **Collector action** — Enter the readable volume ID and on-disc build on an observed game disc’s inventory row.
+- **After reopening** — Copy Editor, Explorer and Layout preview show the readings on that row. Edition retains its independent intended build.
+- **Existing support** — [Expected disc details](docs/specs/CATALOG_DATABASE.md#expected-disc-details), [observed pressing](docs/specs/CATALOG_DATABASE.md#observed-game-disc-pressing), inventory photos and stable row identities.
+- **First missing piece and scope** — Add [readable disc contents](docs/specs/CATALOG_DATABASE.md#readable-game-disc-contents) as optional manual transcriptions. Use separate inspection details in schema 5 and the existing collapsed group in Copy Editor.
 
 ## Acceptance checks
 
-- [x] Save distinct observations for two discs and keep the pressing separate from the expected part and another copy. Reject invalid or duplicate observations.
-- [x] Preserve inventory and photo identities during retry, reorder, restart and full restore. Reopen earlier data with pressing unknown.
-- [x] Exercise keyboard disclosure and hints, a collapsed draft, Cancel, validation and the desktop and narrow layouts. Verify the three read-only views.
+- [x] Save both readings on distinct disc rows. Keep the edition’s intended build and other copies independent.
+- [x] Clear either reading independently, reject invalid input and preserve existing inventory and photo identities through retry, reorder, restart and restore.
+- [x] Exercise keyboard disclosure and hints, a collapsed draft, Cancel, Help and desktop and narrow layouts. Verify all three saved views.
 
 ## Decisions and invariants
 
@@ -30,7 +30,7 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 
 | Field | Checkpoint |
 | --- | --- |
-| Date, branch, revision | 2026-12-31 on `hoarder-alpha-0.2`, based on `45edaa7`. The commit containing this handoff includes the pressing code, tests, Help and docs. |
-| Checks | [Observed game disc pressing](docs/releases/alpha-0.2/INVENTORY.md#observed-game-disc-pressing) records this slice. |
+| Date, branch, revision | 2027-01-01 on `hoarder-alpha-0.2`, based on `14ae316`. The commit containing this handoff includes the readable disc fields, tests, Help and documentation. |
+| Checks | [Readable game disc contents](docs/releases/alpha-0.2/INVENTORY.md#readable-game-disc-contents) records this slice. |
 | Open issues | Live walkthroughs for disc catalog IDs and accessories and the release-wide alternate-theme review remain open. Closing the restore tab can lose its pending token. See [navigation and manual create retry findings](docs/development/CODE_REVIEW.md#remaining-findings). |
-| Next action | Record a game disc’s readable volume ID and on-disc build. See the [game checklist](docs/specs/ALPHA_0_2.md#game-checklist). |
+| Next action | Record the track layout of an observed game disc. See the [format checklist](docs/specs/ALPHA_0_2.md#format-implementation-checklist). |

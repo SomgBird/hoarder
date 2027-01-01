@@ -39,17 +39,18 @@ class InventoryTests(unittest.TestCase):
         return client.post(COPIES + "/with-photos", data={"draft": json.dumps(draft)},
                            files={"files": ("front.png", self.photo, "image/png")})
 
-    def test_game_disc_pressings_follow_inventory_through_retries_and_restore(self):
+    def test_game_disc_evidence_follows_inventory_through_retries_and_restore(self):
         game_disc = {"id": str(uuid4()), "kind": "disc", "label": "Game disc",
-                     "expected_disc": {"catalog_id": "RETAIL-01", "family": "DVD-ROM"}}
+                     "expected_disc": {"catalog_id": "RETAIL-01", "family": "DVD-ROM", "original_version": "1.00"}}
         bonus_disc = {"id": str(uuid4()), "kind": "disc", "label": "Bonus disc"}
         matrix = {"kind": "matrix", "location": "Side A, layer 0", "value": " 001-A "}
         second_matrix = {"kind": "matrix", "location": "Side A, layer 1", "value": " 001-A "}
         mould = {"kind": "mould", "location": None, "value": "IFPI 0007"}
         pressing = {"catalog_id": "LABEL-002", "side": "A", "layers": 2,
+                    "volume_id": " 0007_GAME ", "original_version": "01.02-004",
                     "ring_marks": [matrix, second_matrix, mould]}
         game = observation(game_disc, "substituted", observed_disc=pressing)
-        bonus = observation(bonus_disc, "present", observed_disc={"ring_marks": [
+        bonus = observation(bonus_disc, "present", observed_disc={"volume_id": "0007_BONUS", "ring_marks": [
             {"kind": "mastering", "location": None, "value": "IFPI L007"},
         ]})
         legacy = {"request_id": str(uuid4()), "inventory": [observation(game_disc, "present")]}
@@ -69,6 +70,8 @@ class InventoryTests(unittest.TestCase):
             second = saved["owned_copies"][1]
             observed = {row["id"]: row["observed_disc"] for row in second["inventory"]}
             self.assertEqual(observed[game["id"]], pressing)
+            self.assertEqual(observed[bonus["id"]]["volume_id"], "0007_BONUS")
+            self.assertIsNone(observed[bonus["id"]]["original_version"])
             self.assertEqual(observed[bonus["id"]]["ring_marks"], bonus["observed_disc"]["ring_marks"])
             self.assertEqual(second["photos"][0]["inventory_id"], game["id"])
             photo_bytes = {path.name: path.read_bytes() for path in self.photos.iterdir()}
@@ -76,6 +79,9 @@ class InventoryTests(unittest.TestCase):
             for invalid in (
                 dict(game, state="missing", quantity_seen=0),
                 dict(game, observed_disc={"layers": 0}),
+                dict(game, observed_disc={"volume_id": "0001\n0002"}),
+                dict(game, observed_disc={"original_version": " "}),
+                dict(game, state="unknown", observed_disc={"original_version": "1.02"}),
                 dict(game, observed_disc={"ring_marks": [matrix, matrix]}),
                 observation(self.box, "present", observed_disc=pressing),
             ):
@@ -90,11 +96,15 @@ class InventoryTests(unittest.TestCase):
         with open_collection(self.db) as client:
             self.assertEqual(client.get("/items/1").json(), reordered)
             backup = export(client, "full")
+            without_volume = dict(pressing, volume_id=None)
+            without_build = dict(without_volume, original_version=None)
             for patch, expected in (
-                ({"notes": "Reviewed label"}, pressing),
+                ({"notes": "Reviewed disc"}, pressing),
+                ({"observed_disc": {"volume_id": None}}, without_volume),
+                ({"observed_disc": {"original_version": None}}, without_build),
                 ({"observed_disc": {"catalog_id": None, "ring_marks": [second_matrix, mould]}},
-                 dict(pressing, catalog_id=None, ring_marks=[second_matrix, mould])),
-                ({"observed_disc": {"ring_marks": None}}, dict(pressing, catalog_id=None, ring_marks=None)),
+                 dict(without_build, catalog_id=None, ring_marks=[second_matrix, mould])),
+                ({"observed_disc": {"ring_marks": None}}, dict(without_build, catalog_id=None, ring_marks=None)),
                 ({"observed_disc": None}, None),
             ):
                 for _ in range(2):
@@ -114,6 +124,13 @@ class InventoryTests(unittest.TestCase):
             self.assertEqual(self.submit(client, draft).json(), reordered)
             self.assertEqual({path.name: path.read_bytes() for path in self.photos.iterdir()}, photo_bytes)
             with closing(sqlite3.connect(self.db)) as connection:
+                connection.execute("""
+                    UPDATE detail_record SET data_json='{"volume_id":" "}'
+                    WHERE json_extract(data_json, '$.volume_id')='0007_BONUS'
+                """)
+                with self.assertRaises(InvalidBackup):
+                    validate_catalog(connection, version=5)
+                connection.rollback()
                 connection.execute("UPDATE catalog_identifier SET location=NULL WHERE scheme='matrix'")
                 with self.assertRaises(InvalidBackup):
                     validate_catalog(connection, version=5)
@@ -136,6 +153,23 @@ class InventoryTests(unittest.TestCase):
             self.assertEqual(updated["owned_copies"][1:], before[1:])
         with open_collection(self.db) as client:
             self.assertEqual(client.get("/items/1").json(), updated)
+            copy, *other_copies = updated["owned_copies"]
+            self.assertEqual(copy["inventory"][0]["observed_disc"], {
+                "catalog_id": "0002", "side": None, "layers": None, "ring_marks": None,
+                "volume_id": None, "original_version": None,
+            })
+            response = client.put(f"{COPIES}/{copy['id']}", json={
+                "inventory": [dict(line, observed_disc={"volume_id": "DISC_0002", "original_version": "0.02"})],
+            })
+            response.raise_for_status()
+            edited, *unchanged = response.json()["owned_copies"]
+            self.assertEqual(edited["inventory"][0]["id"], line["id"])
+            self.assertEqual(edited["inventory"][0]["observed_disc"], {
+                "catalog_id": "0002", "side": None, "layers": None, "ring_marks": None,
+                "volume_id": "DISC_0002", "original_version": "0.02",
+            })
+            self.assertEqual(edited["photos"], copy["photos"])
+            self.assertEqual(unchanged, other_copies)
 
     def test_row_photos_keep_their_owner_on_retry_restart_and_full_restore(self):
         expected = observation(self.cart, "unknown")

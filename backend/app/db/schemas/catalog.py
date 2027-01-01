@@ -46,6 +46,7 @@ class ExpectedDisc(ExpectedDiscMedia, ExpectedDiscBuild):
 EXPECTED_DISC_PROFILES = {"disc": ExpectedDiscMedia, "game_build": ExpectedDiscBuild}
 
 OBSERVED_DISC_SOURCE = "copy_editor_observed_disc"
+READABLE_DISC_SOURCE = "copy_editor_readable_disc"
 DiscRingKind = Literal["matrix", "mastering", "mould"]
 MAX_DISC_RING_MARKS = 64
 
@@ -62,7 +63,23 @@ class DiscRingMark(DetailFields):
     value: PrintedMarking
 
 
-class ObservedDisc(ObservedDiscMedia):
+class ReadableDiscVolume(DetailFields):
+    volume_id: PrintedMarking | None = None
+
+
+class ReadableDiscBuild(DetailFields):
+    original_version: PrintedMarking | None = None
+
+
+# Keep new fields in separate records so older readers can still validate pressing details.
+OBSERVED_DISC_PROFILES = {
+    (OBSERVED_DISC_SOURCE, "disc"): ObservedDiscMedia,
+    (READABLE_DISC_SOURCE, "disc"): ReadableDiscVolume,
+    (READABLE_DISC_SOURCE, "game_build"): ReadableDiscBuild,
+}
+
+
+class ObservedDisc(ObservedDiscMedia, ReadableDiscVolume, ReadableDiscBuild):
     ring_marks: list[DiscRingMark] | None = Field(default=None, max_length=MAX_DISC_RING_MARKS)
 
     @model_validator(mode="after")

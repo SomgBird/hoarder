@@ -147,6 +147,7 @@ For each format, check the edition line once the collector can save the details 
 - [x] **Digital copy access** — Record a particular copy’s [acquired entitlement, redemption status, access start and expiry](CATALOG_DATABASE.md#digital-game-copy-access).
 - [x] **Digital copy evidence** — Record the date obtained, installed build, applied update, offline checks and a [local report or file digest](CATALOG_DATABASE.md#digital-game-copy-evidence).
 - [x] **Optical Disc copy evidence** — Record the [observed pressing](CATALOG_DATABASE.md#observed-game-disc-pressing), including label code, side, layer count and ring markings, on an individual disc.
+- [x] **Optical Disc copy evidence** — Record the [readable volume ID and on-disc build](CATALOG_DATABASE.md#readable-game-disc-contents) on that disc and reopen both after restart and full restore.
 - [ ] **Copy evidence** — Reopen stamps, board and chip markings, battery service, disc pressing, installed builds, reader reports and test results.
 - [x] Verify the [GBA example](#worked-example--game-boy-advance) with a loose copy, boxed copy and compatible handheld after restart and full restore.
 - [ ] Verify all 90 named combinations, custom pairs and unset values. Preserve observations when the selection changes.

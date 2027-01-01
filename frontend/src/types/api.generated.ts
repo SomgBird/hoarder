@@ -2305,10 +2305,14 @@ export interface components {
             catalog_id?: string | null;
             /** Layers */
             layers?: number | null;
+            /** Original Version */
+            original_version?: string | null;
             /** Ring Marks */
             ring_marks?: components["schemas"]["DiscRingMark"][] | null;
             /** Side */
             side?: string | null;
+            /** Volume Id */
+            volume_id?: string | null;
         };
         /** OwnedCopyCreate */
         OwnedCopyCreate: {

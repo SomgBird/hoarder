@@ -1,4 +1,5 @@
 import { describePart, inventoryRows } from "@components/OwnedCopies/inventory";
+import { discPressingFields } from "@components/OwnedCopies/discPressingFields";
 import type { CopyWithPhotosWrite, ItemRead, OwnedCopyRead } from "@types";
 import { buildDiscPressing, discPressingChanged, hasDraftPressing, startDiscPressing, type DraftDisc } from "./discPressingDraft";
 
@@ -138,7 +139,7 @@ export function buildInventory(rows: DraftLine[]) {
     }
     const pressing = buildDiscPressing(row.discPressing, name);
     if ((row.state === "missing" || row.state === "unknown") &&
-        (pressing?.catalog_id || pressing?.side || pressing?.layers || pressing?.ring_marks?.length)) {
+        (discPressingFields.some(([key]) => Boolean(pressing?.[key])) || pressing?.ring_marks?.length)) {
       throw new Error(`${name} needs an observed status before saving disc pressing evidence.`);
     }
     return {

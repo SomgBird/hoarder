@@ -8,6 +8,8 @@ export function startDiscPressing(saved?: ObservedDisc | null) {
     catalog_id: saved?.catalog_id ?? "",
     side: saved?.side ?? "",
     layers: String(saved?.layers ?? ""),
+    volume_id: saved?.volume_id ?? "",
+    original_version: saved?.original_version ?? "",
     ringMarks: (saved?.ring_marks ?? []).map((mark) => ({ ...mark, id: crypto.randomUUID() })),
   };
 }
@@ -15,12 +17,12 @@ export function startDiscPressing(saved?: ObservedDisc | null) {
 export type DraftDisc = ReturnType<typeof startDiscPressing>;
 
 export function discPressingChanged(draft?: DraftDisc, initial?: DraftDisc) {
-  return draft?.catalog_id !== initial?.catalog_id || draft?.side !== initial?.side
-    || draft?.layers !== initial?.layers || JSON.stringify(draft?.ringMarks) !== JSON.stringify(initial?.ringMarks);
+  return discPressingFields.some(([key]) => draft?.[key] !== initial?.[key])
+    || JSON.stringify(draft?.ringMarks) !== JSON.stringify(initial?.ringMarks);
 }
 
 export function hasDraftPressing(draft?: DraftDisc) {
-  return !!draft && (Boolean(draft.catalog_id || draft.side || draft.layers) || draft.ringMarks.length > 0);
+  return !!draft && (discPressingFields.some(([key]) => Boolean(draft[key])) || draft.ringMarks.length > 0);
 }
 
 export function buildDiscPressing(draft: DraftDisc | undefined, name: string): ObservedDisc | undefined {

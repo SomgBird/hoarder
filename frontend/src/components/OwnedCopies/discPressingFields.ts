@@ -4,7 +4,11 @@ export type ObservedDisc = NonNullable<OwnedCopyRead["inventory"][number]["obser
 export type DiscRingMark = NonNullable<ObservedDisc["ring_marks"]>[number];
 
 export const discPressingFields = [
-  ["catalog_id", "Disc label code"], ["side", "Observed side"], ["layers", "Layer count"],
+  ["catalog_id", "Disc label code"],
+  ["side", "Observed side"],
+  ["layers", "Layer count"],
+  ["volume_id", "Volume ID"],
+  ["original_version", "On-disc build"],
 ] as const;
 
 export const ringKindLabels = {

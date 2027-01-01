@@ -166,6 +166,12 @@ The copy API accepts `inventory[].observed_disc` with `catalog_id`, `side`, `lay
 
 Use the existing revision 1 `disc` detail and inventory-owned catalog identifiers with an inspection source. Backup validation checks the inventory owner, field values and duplicate markings. These records use schema 5.
 
+### Readable game disc contents
+
+In the same **Disc pressing** group, enter the **Volume ID** reported by the disc reader and the **On-disc build** verified on the carrier. Both are optional manual transcriptions. The on-disc build can differ from the intended build in Edition or the installed build and updates recorded for the copy. Explorer, Copy Editor details and Layout preview show both readings on the observed inventory row.
+
+The copy API accepts `volume_id` and `original_version` under `inventory[].observed_disc`. Both follow the same single-line and omit-or-clear rules as the label code. They use schema 5 with separate revision 1 `disc` and `game_build` details from disc inspection. Older observations reopen with both fields unknown. Keeping the new details separate allows earlier builds to read the pressing record.
+
 ### Inventory row photos
 
 Attach one or more photos to an expected-part observation or extra in Copy Editor. Save the copy to upload them. The compact thumbnails open Image Viewer from the Inventory tab, Copy Editor’s saved details, and Copies in Explorer and Layout preview. A photo by itself leaves a previously unchecked part unchecked. Clearing a row keeps its photos under general copy photos. Removing a photo uses the existing shared-media reference checks.
