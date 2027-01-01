@@ -14,14 +14,15 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const { createRoot } = await import("react-dom/client");
 const { PageEditor } = await import("../src/pages/PageEditor/PageEditor.tsx");
 const { PageEditorWorkspace } = await import("../src/pages/PageEditor/PageEditorWorkspace/PageEditorWorkspace.tsx");
+const { default: BarcodePrint } = await import("../src/pages/BarcodePrint/BarcodePrint.tsx");
 const { CollectionView } = await import("../src/pages/CollectionView/CollectionView.tsx");
 const { defaultItemLayout, previewLayout } = await import("../src/pages/PageEditor/itemLayout.ts");
-let root, container, item, sibling, writes, failSave;
+let root, container, item, sibling, writes, failSave, failItemLoad;
 const originalFetch = globalThis.fetch;
 beforeEach(() => {
   item = { ...structuredClone(existingItem), page_layout: null };
   sibling = { ...structuredClone(existingItem), id: 43, display_title: "Other book", page_layout: null };
-  writes = []; failSave = false;
+  writes = []; failSave = false; failItemLoad = false;
   container = document.createElement("div"); document.body.append(container); root = createRoot(container);
   globalThis.fetch = async (url, options = {}) => {
     const path = new URL(url).pathname;
@@ -33,7 +34,9 @@ beforeEach(() => {
       if (payload.description !== undefined) item.description = payload.description;
       return Response.json(item);
     }
-    if (path === "/items/42") return Response.json(item);
+    if (path === "/items/42") return failItemLoad
+      ? Response.json({ detail: "Offline" }, { status: 503 })
+      : Response.json(item);
     if (path === "/items/43") return Response.json(sibling);
     if (path === "/items/itemlist") return Response.json({ items: [item, sibling].map(({ id, display_title }) => ({ id, title: display_title })), total: 2, limit: 20, offset: 0 });
     if (path === "/articles/") return Response.json([{ id: 7, title: "Field guide" }]);
@@ -48,7 +51,9 @@ beforeEach(() => {
 });
 afterEach(async () => { await act(() => root.unmount()); container.remove(); globalThis.fetch = originalFetch; });
 const app = (path) => h(MemoryRouter, { initialEntries: [path] }, h(Routes, null,
-  h(Route, { path: "/page-editor", element: h(PageEditor) }), h(Route, { path: "/collection-view", element: h(CollectionView) })));
+  h(Route, { path: "/page-editor", element: h(PageEditor) }),
+  h(Route, { path: "/collection-view", element: h(CollectionView) }),
+  h(Route, { path: "/print-barcodes", element: h(BarcodePrint) })));
 const render = (path) => act(async () => { root.render(app(path)); });
 const find = (selector, label, scope = container) => [...scope.querySelectorAll(selector)].find((node) => node.textContent.trim() === label);
 const button = (label, scope = container) => find("button", label, scope);
@@ -216,7 +221,7 @@ test("Explorer and the layout preview show barcode symbols in the saved section"
   await click(container.querySelector('[aria-label="Refresh"]'));
   assert.equal(view().querySelector('[data-page-block="languages"]'), null);
   assert.equal(section().querySelectorAll("svg").length, 4);
-  const explorerBarcodes = section().innerHTML;
+  const explorerBarcodes = section().querySelector("ul").innerHTML;
   await openEditor();
   await layoutTab();
   await choose(container.querySelector("#item-page-theme"), "midnight");
@@ -226,9 +231,54 @@ test("Explorer and the layout preview show barcode symbols in the saved section"
   assert.equal(view(preview).dataset.pageTheme, "midnight");
   assert.deepEqual(order(preview), ["info", "description", "copies", "barcodes"]);
   const previewSection = view(preview).querySelector('[data-page-block="barcodes"]');
-  assert.equal(previewSection.innerHTML, explorerBarcodes);
+  assert.equal(previewSection.querySelector("ul").innerHTML, explorerBarcodes);
   await click(button("Save"));
   assert.deepEqual(order(), ["info", "description", "copies", "barcodes"]);
   assert.deepEqual(Object.keys(writes[0]), ["page_layout"]);
   assert.equal(section().querySelectorAll("svg").length, 4);
+});
+
+test("Explorer prints the chosen barcode rows and resets the selection when reopened", async (context) => {
+  item.barcodes = [
+    { id: 1, code: "045496590420", barcode_type: { id: 2, name: "UPC-A" } },
+    { id: 3, code: "0441013597", barcode_type: { id: 4, name: "ISBN-10" } },
+  ];
+  const jobs = [];
+  context.mock.method(window, "print", () => {
+    jobs.push([...container.querySelectorAll('li[data-selected="true"]')].map(row => row.querySelector("span.value").textContent));
+  });
+
+  await render("/collection-view?itemId=42");
+  await click(find("a", "Print barcodes…"));
+  const sheet = container.querySelector("[data-barcode-print]");
+  assert.match(sheet.textContent, /2 of 2 selected/);
+  assert.match(sheet.textContent, /Text only/);
+  assert.equal(sheet.querySelector('[data-selected] svg').getAttribute("width"), "38.61mm");
+
+  const [upc, isbn] = sheet.querySelectorAll('input[type="checkbox"]');
+  assert.equal(upc.getAttribute("aria-label"), "Include 045496590420 (UPC-A)");
+  await click(isbn);
+  await click(button("Print selected…"));
+  await click(upc);
+  assert.equal(button("Print selected…").disabled, true);
+  await click(isbn);
+  await click(button("Print selected…"));
+  assert.deepEqual(jobs, [["045496590420"], ["0441013597"]]);
+
+  await click(find("a", "Return to item"));
+  await click(find("a", "Print barcodes…"));
+  assert.match(container.querySelector("[data-barcode-print]").textContent, /2 of 2 selected/);
+  assert.equal(writes.length, 0);
+});
+
+test("print sheet recovers from a failed item load and explains an empty barcode list", async () => {
+  item.barcodes = [];
+  failItemLoad = true;
+  await render("/print-barcodes?itemId=42");
+  assert.match(container.querySelector('[role="alert"]').textContent, /Could not load the saved barcodes/);
+  failItemLoad = false;
+  await click(button("Retry"));
+  assert.match(container.textContent, /No saved barcodes/);
+  assert.equal(button("Print selected…"), undefined);
+  assert.equal(writes.length, 0);
 });

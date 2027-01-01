@@ -15,9 +15,10 @@ import { groupByRole, isEmpty, type Row } from "./rows";
 interface Props {
   item: ItemRead;
   layout?: ItemLayoutRead | null;
+  barcodeActions?: ReactNode;
 }
 
-function ItemView({ item, layout = item.page_layout }: Props) {
+function ItemView({ item, layout = item.page_layout, barcodeActions }: Props) {
   const cover = coverUrl(item.cover_image_path);
   const title = item.display_title;
 
@@ -69,7 +70,7 @@ function ItemView({ item, layout = item.page_layout }: Props) {
           <td>{language.name}</td><td>{ui ? "✓" : ""}</td><td>{text ? "✓" : ""}</td><td>{voice ? "✓" : ""}</td>
         </tr>)}
       </tbody></table> : <ul>{item.languages.map(({ language }) => <li key={language.id}>{language.name}</li>)}</ul>}</> : null,
-    barcodes: item.barcodes.length > 0 ? <ItemBarcodes barcodes={item.barcodes} /> : null,
+    barcodes: item.barcodes.length > 0 ? <ItemBarcodes barcodes={item.barcodes} actions={barcodeActions} /> : null,
   };
   const blocks: ItemLayoutRead["blocks"] = layout?.blocks ?? DEFAULT_SECTIONS.map((section, index) => ({
     id: section, kind: "section", section, column: index < 3 ? "main" : "sidebar",

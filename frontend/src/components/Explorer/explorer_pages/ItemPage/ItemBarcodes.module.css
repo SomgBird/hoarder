@@ -15,3 +15,10 @@
 }
 
 .value { white-space: pre-wrap; }
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.75em;
+}

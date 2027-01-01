@@ -1,0 +1,57 @@
+.sheet {
+  box-sizing: border-box;
+  inline-size: min(100%, 660px);
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+}
+
+.sheet h1 { font-size: 1.25em; }
+.sheet a { color: inherit; text-decoration: underline; }
+.sheet :focus-visible { outline: 1px dotted currentColor; outline-offset: 2px; }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.entries {
+  list-style: none;
+  padding: 0;
+}
+
+.entries > li {
+  margin-block: 0 0.75em;
+  padding-block: 0.5em;
+  border-block-start: 1px solid var(--r95-color-borderDark);
+}
+
+.entries .controls { margin-block-end: 0.5em; }
+
+@media print {
+  :global(body:has([data-barcode-print])) {
+    background: white !important;
+  }
+
+  .sheet {
+    inline-size: auto;
+    margin: 0;
+    padding: 0 !important;
+    box-shadow: none !important;
+    background: white !important;
+    color: black !important;
+    font: 11pt / 1.35 system-ui, sans-serif;
+  }
+
+  .screenOnly, .controls, .entries > li[data-selected="false"] { display: none; }
+  .sheet h1 { margin: 0 0 5mm; break-after: avoid; }
+  .entries { margin: 0; }
+
+  .entries > li {
+    break-inside: avoid;
+    margin: 0 0 4mm;
+    padding: 0;
+    border: 0;
+  }
+}

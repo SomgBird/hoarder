@@ -128,6 +128,9 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
       <p>Barcodes appear below Languages in the default layout. Inspect the saved value and type under each symbol.
         Hoarder draws EAN-13, EAN-8, UPC-A and ISBN-13. An unsupported type or invalid number appears as text with
         an explanation. To change a barcode, open <strong>Page Editor → Catalog</strong>.</p>
+      <p>Choose <strong>Print barcodes…</strong> in the item's Barcodes section. Leave <strong>Include</strong> checked
+        beside each entry you want, then choose <strong>Print selected…</strong> to open the browser's print preview.
+        The sheet includes the item title and the selected codes. Text-only entries include the saved value and explanation.</p>
       <h2>Owned copies</h2>
       <p>The item page shows the grade and notes for each recorded copy. To make changes, use <strong>Edit → Edit copies…</strong> or the <strong>Copies</strong> toolbar button. Both open Copy Editor for the item shown in Explorer.</p>
     </>, related: ["copies", "collection", "filters", "edit-item", "delete-item"],

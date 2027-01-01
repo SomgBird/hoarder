@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import type { ItemRead } from "@types";
 import { ApiError, itemService } from "@services";
 import { ErrorPage } from "../ErrorPage";
@@ -51,6 +52,7 @@ export function ItemPage({ id }: { id: number }) {
         <ErrorPage heading="Could not load item" message={result.message} hint="Choose Refresh to try again." />
       );
     case "ready":
-      return <ItemView item={result.item} />;
+      return <ItemView item={result.item}
+        barcodeActions={<Link to={`/print-barcodes?itemId=${id}`}>Print barcodes…</Link>} />;
   }
 }

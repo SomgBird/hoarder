@@ -2,20 +2,21 @@
 
 Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-alpha` on this branch. See the [release evidence](docs/releases/alpha-0.1/README.md), [backup specification](docs/specs/BACKUP_RESTORE.md) and [pre-alpha history](docs/history/PRE_ALPHA_PLAN.md). Follow the [agent workflow](docs/development/WORKFLOW.md) and [alpha roadmap](ROADMAP.md).
 
-## Active task — Alpha 0.2 barcode display
+## Active task — Alpha 0.2 barcode printing
 
-- **Status** — Verified on `hoarder-alpha-0.2` after committing [Shopping List](docs/releases/alpha-0.2/TRACKER.md#shopping-list) in `9e4c2b9`.
-- **Owner requirements** — Follow the [barcode display and printing spec](docs/specs/ALPHA_0_2.md#barcode-display-and-printing). Show barcodes below Languages by default and preserve saved layouts.
-- **Collector action** — Save typed barcode values in Page Editor → Catalog. Open the item in Explorer or its Layout preview to see supported symbols and the saved value and type.
-- **After reopening** — The same saved values and layout produce the same symbols. Older and unsupported values remain readable.
-- **Delivered** — The existing Barcodes section now renders valid EAN-13, EAN-8, UPC-A and ISBN-13 (as EAN-13) in the shared item view. In a two-column view, the sidebar gains room for narrow lines when it contains a symbol.
-- **Implemented defaults** — Preserve leading zeroes and the saved display value. Ignore spaces and hyphens when encoding. Explain unsupported types and invalid values inline. Barcode printing is the following task.
+- **Status** — Verified on `hoarder-alpha-0.2` after committing [barcode display](docs/releases/alpha-0.2/BARCODES.md#barcode-display) in `eb13c40`.
+- **Owner requirements** — Print selected saved retail codes with readable values and explain text-only fallbacks. Follow the [barcode display and printing spec](docs/specs/ALPHA_0_2.md#barcode-display-and-printing).
+- **Collector action** — Choose Print barcodes from the item in Explorer, select entries on the sheet and open the browser print preview.
+- **After reopening** — A new sheet loads the current saved barcode values and types. The print selection is temporary.
+- **Delivered** — The standalone print sheet reads saved barcodes and reuses the item page’s symbols and text-only explanations. Print layout keeps each entry with its own value and omits the surrounding controls.
+- **Implemented defaults** — Start with all entries selected. Unsupported or invalid codes can print as text. Selection and printing leave saved item layouts and barcode values intact.
 
 ## Acceptance checks
 
-- [x] Render the supported symbols with readable values, contrasting bars, and quiet zones. Exercise invalid, unknown and unsupported values.
-- [x] Verify default and custom section placement, missing Languages, Layout preview, and persistence after restart.
-- [x] Check contextual Help, keyboard navigation and 1200 px and 390 px layouts with two schemes.
+- [x] Print a subset and verify each selected symbol, readable value and type. Exercise text-only, empty, failed-load and retry cases.
+- [x] Verify a multipage printout keeps each symbol with its value and omits app windows and controls.
+- [x] Edit a saved code, then reopen the print sheet after restart and verify that the current list and saved layout are preserved.
+- [x] Check keyboard, contextual Help and 1200 px and 390 px layouts with two schemes. Independently decode the printed symbols from a PDF.
 - [x] Finish frontend checks and record evidence.
 
 ## Decisions and invariants
@@ -31,8 +32,8 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 
 | Field | Checkpoint |
 | --- | --- |
-| Date, branch, revision | 2027-01-01 on `hoarder-alpha-0.2`, based on `9e4c2b9` (Shopping List). |
-| Outcome | This commit contains barcode display, its regression and roadmap evidence. |
-| Checks | 228 frontend tests, lint, build, API type drift, local Markdown links and `git diff --check` passed. The [barcode walkthrough](docs/releases/alpha-0.2/BARCODES.md#barcode-display) verified reopening and independent decoding. |
-| Open issues | Live walkthroughs for disc catalog IDs and accessories and the release-wide alternate-theme review remain open. Closing the restore tab can lose its pending token. See [navigation and manual create retry findings](docs/development/CODE_REVIEW.md#remaining-findings). |
-| Next action | Add a print flow for supported barcode symbols with readable values. Follow the [barcode printing spec](docs/specs/ALPHA_0_2.md#barcode-display-and-printing). |
+| Date, branch, revision | 2027-01-01 on `hoarder-alpha-0.2`, based on `eb13c40`. |
+| Outcome | This commit contains barcode printing, its regressions and roadmap evidence. |
+| Checks | 230 frontend tests, lint, build, API type drift, local Markdown links and `git diff --check` passed. See the [browser, restart and print PDF verification](docs/releases/alpha-0.2/BARCODES.md#barcode-printing). |
+| Open issues | Physical printer and scanner checks, live walkthroughs for disc catalog IDs and accessories, and the release-wide alternate-theme review remain open. Closing the restore tab can lose its pending token. See [navigation and manual create retry findings](docs/development/CODE_REVIEW.md#remaining-findings). |
+| Next action | Run the pending [disc catalog ID and accessory walkthroughs](docs/releases/alpha-0.2/INVENTORY.md#expected-disc-catalog-ids) as part of Alpha 0.2 verification. |

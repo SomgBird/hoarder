@@ -91,7 +91,7 @@ Store shared facts once in Page Editor. Use Copy Editor for what the collector o
 ### Barcode display and printing
 
 - [x] [Show barcodes below Languages by default](docs/releases/alpha-0.2/BARCODES.md#barcode-display) and respect saved layouts.
-- [ ] Print supported codes with readable values and explain text-only fallbacks.
+- [x] [Print selected codes with readable values and text-only fallbacks](docs/releases/alpha-0.2/BARCODES.md#barcode-printing).
 
 ### Release checks
 
