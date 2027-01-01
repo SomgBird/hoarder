@@ -78,6 +78,7 @@ beforeEach(() => {
     const lists = {
       languages: [{ id: 1, code: "en", name: "English" }, { id: 2, code: "ru", name: "Russian" }],
       franchises: [{ id: 7, name: "Existing franchise" }],
+      "game-platforms": [{ id: 1, name: "Game Boy Advance" }, { id: 2, name: "Nintendo DS" }, { id: 3, name: "GBA" }],
       formats: parsed.searchParams.get("item_type") === "book" ? [{ id: 3, name: "Hardcover" }] : [{ id: 4, name: "Cartridge" }],
       genres: [{ id: 5, name: "Fantasy" }],
       tags: [{ id: 8, name: "One, two" }],
@@ -1216,4 +1217,87 @@ test("digital hints distinguish similar fields and explain exact bytes in the ed
   await click(button("Cancel"));
   checkReadOnly();
   assert.equal(calls.some((call) => call.method !== "GET"), false);
+});
+
+test("part choices reveal disc details explicitly and retain custom wording across type changes", async () => {
+  const item = { ...storedItem, item_type: { name: "game" }, details: { type_name: "game" },
+    components: [{ id: "play", label: "Play disc", kind: "Soundtrack card" }] };
+  await render(createElement(PageEditorWorkspace, { existingItem: item, onClose() {} }));
+  await click(tab("Edition"));
+  const contents = section("Expected contents");
+  const picker = contents.querySelector('select[aria-label="Part type"]');
+  const custom = () => contents.querySelector('input[aria-required="true"]');
+  const disc = () => contents.querySelector("details");
+  assert.equal(picker.value, "custom");
+  assert.equal(custom().value, "Soundtrack card");
+  assert.equal(picker.hasAttribute("aria-describedby"), false);
+  await type(custom(), " disc ");
+  assert.equal(disc(), null);
+  await click(button("Save"));
+  assert.match(container.textContent, /Choose Disc in Part type/);
+  assert.equal(contents.open, true);
+  assert.equal(document.activeElement, custom());
+  await type(custom(), "Bonus card");
+  await choose(picker, "Disc");
+  assert.equal(disc().open, false);
+  assert.match(disc().textContent, /0 of 6/);
+  await click(disc().querySelector("summary"));
+  await choose(disc().querySelector("select"), "false");
+  await choose(picker, "custom");
+  assert.equal(custom().value, "Bonus card");
+  assert.match(disc().textContent, /1 of 6/);
+  await choose(picker, "Disc");
+  await click(button("Save"));
+  assert.deepEqual(savedPayload.components, [
+    { id: "play", label: "Play disc", kind: "Disc", expected_disc: { extra_download: false } },
+  ]);
+});
+
+test("platform advice follows the selected primary platform and clears when the platform or type changes", async () => {
+  await render(createElement(PageEditorWorkspace, {
+    initialData: { pageType: "item", itemType: "game", title: "Example" }, onClose() {},
+  }));
+  const platform = container.querySelector('[aria-label="Primary platform"]');
+  const general = container.querySelector("#editor-panel-General");
+  const advice = /To record Game Boy Advance/;
+  assert.doesNotMatch(general.textContent, advice);
+  await click(tab("Edition"));
+  await click(button("Add part"));
+  const picker = container.querySelector('[aria-label="Part type"]');
+  const guide = () => document.getElementById(picker.getAttribute("aria-describedby"))?.textContent;
+  assert.match(guide(), /Choose Disc/);
+  await choose(picker, "Cartridge");
+  assert.match(guide(), /product code expected on the cartridge label/);
+  assert.doesNotMatch(guide(), /Disc|case stamp/);
+  await click(tab("General"));
+  for (const value of ["1", "3"]) {
+    await choose(platform, value);
+    assert.match(general.textContent, advice);
+    assert.match(guide(), /case stamp, software revision and save memory type in Copy Editor/);
+    assert.doesNotMatch(guide(), /Disc/);
+    await choose(platform, value === "1" ? "2" : "");
+    assert.doesNotMatch(general.textContent, advice);
+    assert.doesNotMatch(guide(), /case stamp/);
+  }
+  await choose(platform, "1");
+  await click(tab("Edition"));
+  for (const choice of ["Disc", "Manual", "Box", "Accessory", "custom"]) {
+    await choose(picker, choice);
+    assert.equal(picker.hasAttribute("aria-describedby"), false);
+  }
+  await click(tab("General"));
+  await choose(container.querySelector('[aria-label="Item type"]'), "hardware");
+  assert.doesNotMatch(general.textContent, advice);
+  assert.match(general.textContent, /serial number and firmware/);
+});
+
+test("Catalog gives game format advice only for applicable choices", async () => {
+  for (const [name, expected] of [["Digital", /store and download/], ["Optical Disc", /region and intended build/],
+    ["Cartridge", null]]) {
+    const item = { ...storedItem, item_type: { name: "game" }, details: { type_name: "game" }, format: { id: 9, name } };
+    await render(createElement(PageEditorWorkspace, { key: name, existingItem: item, onClose() {} }));
+    const catalog = container.querySelector("#editor-panel-Catalog");
+    if (expected) assert.match(catalog.textContent, expected);
+    else assert.doesNotMatch(catalog.textContent, /store and download|region and intended build/);
+  }
 });

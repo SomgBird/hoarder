@@ -1,3 +1,4 @@
+import { isDisc } from "@config/partTypes";
 import { describePart, inventoryRows } from "@components/OwnedCopies/inventory";
 import { discPressingFields } from "@components/OwnedCopies/discPressingFields";
 import type { CopyWithPhotosWrite, ItemRead, OwnedCopyRead } from "@types";
@@ -46,7 +47,7 @@ export function startInventory(parts: ItemRead["components"], observations: Obse
     part, id: line?.id ?? crypto.randomUUID(), state: line?.state ?? "unknown",
     label: line?.extra_label ?? "", count: String(line?.quantity_seen ?? ""),
     notes: line?.notes ?? "", recorded: !!line,
-    discPressing: (line?.observed_disc || part?.kind?.trim().toLowerCase() === "disc") ?
+    discPressing: (line?.observed_disc || isDisc(part?.kind)) ?
       startDiscPressing(line?.observed_disc) : undefined,
     markings: part ? startMarkings(line) : [],
     headers: line?.gba_headers ?? [],

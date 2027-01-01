@@ -58,7 +58,7 @@ const hints: Partial<Record<string, string>> = {
   "Package ID": "The public code for a specific download or package. One store listing can offer several packages.",
   Build: "The code for a particular build of the game. Version 1.2 might have builds 0041 and 0042. Keep leading zeros.",
   "Part name": "Give the part a recognizable name, such as Disc 2 or Instruction manual.",
-  "Part type": "What is the part? Examples include a cartridge, disc, booklet or box.",
+  "Part type": "Choose a type or use Custom for another description. Examples include a cartridge, disc, booklet or box.",
   "Material or format": "What is the part made of or recorded on? Examples include paper, DVD and GBA ROM.",
   Purpose: "What does the part do? Two discs might have different purposes, such as installation and gameplay.",
   "Expected quantity": "How many came with one complete copy? Leave blank if you do not know.",

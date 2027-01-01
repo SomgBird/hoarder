@@ -1,4 +1,5 @@
-import { editionDraft, EditionError } from "./editionForm";
+import { isGbaPlatform, partTypes, presetType } from "@config/partTypes";
+import { editionDraft, EditionError, invalidPartQuantity, type PartIssue } from "./editionForm";
 import { useState } from "react";
 import type { ItemRead, ItemType } from "@types";
 import { formatEditorStatus, formatSaveError, type SaveStatus } from "./itemSaveStatus";
@@ -45,6 +46,28 @@ export function useItemEditor({ initialData, existingItem }: ItemEditorSource, o
   const [error, setError] = useState("");
   const [validationErrors, setValidationErrors] = useState<ValidationIssue[]>([]);
   const references = useReferenceData(itemType);
+  const platform = references.options["game-platforms"].find((entry) => entry.value === details.game_platform_id);
+  const gba = itemType === "game" && isGbaPlatform(platform?.label);
+  const [partIssue, setPartIssue] = useState<PartIssue>();
+
+  function validateParts(): PartIssue | undefined {
+    const types = partTypes(itemType);
+    for (const [index, part] of edition.parts.entries()) {
+      if (!part.label.trim()) return { index, field: "label", message: "Enter a part name." };
+      if (!part.kind.trim()) return { index, field: part.custom ? "custom" : "kind", message: "Choose or enter a part type." };
+      if (part.custom) {
+        const match = presetType(types, part.kind) ?? (gba && part.kind.trim().toLowerCase() === "game" && "Cartridge");
+        if (match && !existingItem?.components?.some((saved) => saved.id === part.id && saved.kind === part.kind)) {
+          return { index, field: "custom", message: `Choose ${match} in Part type or enter a different custom type.` };
+        }
+      }
+      const count = part.quantity.trim();
+      if (invalidPartQuantity(count)) {
+        return { index, field: "quantity", message: "Enter a positive whole quantity or leave it blank." };
+      }
+    }
+  }
+
   const imageItem = savedItem ?? existingItem;
   const hasCover = !!(coverFile || imageItem?.cover_image_path);
   const generateIconFromCover = autoGenerateIcon && hasCover;
@@ -62,6 +85,13 @@ export function useItemEditor({ initialData, existingItem }: ItemEditorSource, o
     setValidationErrors([]);
     if (!itemType) {
       setError("Item type is required.");
+      return;
+    }
+    const issue = validateParts();
+    setPartIssue(issue);
+    if (issue) {
+      setActive("Edition");
+      setError(`Expected contents, part ${issue.index + 1}. ${issue.message}`);
       return;
     }
     setError("");
@@ -129,7 +159,7 @@ export function useItemEditor({ initialData, existingItem }: ItemEditorSource, o
   });
 
   return {
-    active, setActive, references, edition, setEdition,
+    active, setActive, references, edition, setEdition, gba, partIssue,
     metadata: { itemType, item, details, platforms, titles, languages, barcodes, authorCredits, companyCredits,
       changeItemType, setItem, setDetails, setPlatforms, setTitles, setLanguages, setBarcodes, setAuthorCredits, setCompanyCredits },
     layout, setLayout, setLayoutChanged, layoutPicking, setLayoutPicking,

@@ -2,20 +2,19 @@
 
 Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-alpha` on this branch. See the [release evidence](docs/releases/alpha-0.1/README.md), [backup specification](docs/specs/BACKUP_RESTORE.md) and [pre-alpha history](docs/history/PRE_ALPHA_PLAN.md). Follow the [agent workflow](docs/development/WORKFLOW.md) and [alpha roadmap](ROADMAP.md).
 
-## Active task — Alpha 0.2 readable game disc contents
+## Active task — Alpha 0.2 discoverable part types
 
-- **Release status** — In progress. See the [Tracker](docs/releases/alpha-0.2/TRACKER.md) and [catalog verification](docs/releases/alpha-0.2/INVENTORY.md).
-- **Owner requirements** — Include both editors and the read-only Explorer item page in the catalog upgrade. Cover media and platform combinations, including Game Boy Advance cartridges and consoles. Keep Edition compact and preserve linked copy inventory. Finish shopping and barcode printing in 0.2, with wanted tracking ahead of scanning.
-- **Collector action** — Enter the readable volume ID and on-disc build on an observed game disc’s inventory row.
-- **After reopening** — Copy Editor, Explorer and Layout preview show the readings on that row. Edition retains its independent intended build.
-- **Existing support** — [Expected disc details](docs/specs/CATALOG_DATABASE.md#expected-disc-details), [observed pressing](docs/specs/CATALOG_DATABASE.md#observed-game-disc-pressing), inventory photos and stable row identities.
-- **First missing piece and scope** — Add [readable disc contents](docs/specs/CATALOG_DATABASE.md#readable-game-disc-contents) as optional manual transcriptions. Use separate inspection details in schema 5 and the existing collapsed group in Copy Editor.
+- **Status** — Verified. Alpha 0.2 remains in progress. See the [Tracker](docs/releases/alpha-0.2/TRACKER.md).
+- **Owner requirements** — Make conditional fields discoverable throughout both editors. Show advice for the selected platform, format and part. Distinguish the expected cartridge label code from readings on a copy. Document the rule for future agents. Keep Edition compact, Explorer read-only and linked copies intact. Retain platform and media coverage including GBA and consoles, shopping and printing in release scope, with wanted tracking before scanning.
+- **Collector action** — Choose a suggested or custom part type in Expected contents. Open Disc details for a game disc. In Copy Editor, see how to enable disc and GBA cartridge readings.
+- **After reopening** — The picker reflects stored wording, specialist groups show counts and linked readings remain available even after reclassification.
+- **Existing support and gap addressed** — The [part picker](docs/specs/CATALOG_DATABASE.md#choosing-a-game-part-type) replaces exact-word discovery. Both editors use shared classification helpers. Follow the [conditional field guidelines](docs/development/CODING_GUIDELINES.md#making-conditional-fields-discoverable). No API changes.
 
 ## Acceptance checks
 
-- [x] Save both readings on distinct disc rows. Keep the edition’s intended build and other copies independent.
-- [x] Clear either reading independently, reject invalid input and preserve existing inventory and photo identities through retry, reorder, restart and restore.
-- [x] Exercise keyboard disclosure and hints, a collapsed draft, Cancel, Help and desktop and narrow layouts. Verify all three saved views.
+- [x] Discover Disc on a blank row. Save Play disc / Disc / DVD with Not required and reopen with one filled field. Verify Explorer and Layout preview after restart.
+- [x] Exercise all nine item type menus, custom and legacy data, collision handling, switching, clearing, undo, reorder, retry and linked evidence through automated tests.
+- [x] Check keyboard interaction, Help and 1200 px and 390 px layouts. Run frontend tests, lint and build.
 
 ## Decisions and invariants
 
@@ -30,7 +29,7 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 
 | Field | Checkpoint |
 | --- | --- |
-| Date, branch, revision | 2027-01-01 on `hoarder-alpha-0.2`, based on `14ae316`. The commit containing this handoff includes the readable disc fields, tests, Help and documentation. |
-| Checks | [Readable game disc contents](docs/releases/alpha-0.2/INVENTORY.md#readable-game-disc-contents) records this slice. |
+| Date, branch, revision | 2027-01-01 on `hoarder-alpha-0.2` based on `6db5038`. The commit containing this handoff includes the editor changes, tests, guidelines, spec and verification evidence. No push. |
+| Checks | [Frontend checks and disposable walkthrough](docs/releases/alpha-0.2/INVENTORY.md#discoverable-part-types). Local links, fragments and `git diff --check` passed. Backend tests skipped for UI work. |
 | Open issues | Live walkthroughs for disc catalog IDs and accessories and the release-wide alternate-theme review remain open. Closing the restore tab can lose its pending token. See [navigation and manual create retry findings](docs/development/CODE_REVIEW.md#remaining-findings). |
-| Next action | Record the track layout of an observed game disc. See the [format checklist](docs/specs/ALPHA_0_2.md#format-implementation-checklist). |
+| Next action | Record the track layout of an observed game disc in the existing named group. See the [format checklist](docs/specs/ALPHA_0_2.md#format-implementation-checklist). |

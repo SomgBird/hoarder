@@ -288,3 +288,26 @@ test("read-only release headers only introduce populated groups and preserve zer
   ]);
   assert.equal(rows[1].value, "0 bytes");
 });
+
+test("every catalog type offers relevant part choices and preserves an unlisted part on an unrelated save", async () => {
+  const { EditionEditor } = await import("../src/pages/PageEditor/PageEditorWorkspace/EditionEditor.tsx");
+  const { editionDraft, editionChanges } = await import("../src/pages/PageEditor/PageEditorWorkspace/editionForm.ts");
+  const examples = {
+    game: "Cartridge", film: "Tape", book: "Volume", journal_issue: "Issue", board_game: "Die",
+    hardware: "Controller", lego_set: "Brick", figurine: "Base", miniature: "Figure",
+  };
+  for (const [itemType, example] of Object.entries(examples)) {
+    const source = { components: [{ id: "part", label: "Insert", kind: " Custom " }] };
+    const value = editionDraft(source);
+    const html = renderToStaticMarkup(createElement(EditionEditor, { itemType, value, onChange() {} }));
+    const dom = new JSDOM(html);
+    const picker = dom.window.document.querySelector('select[aria-label="Part type"]');
+    assert.equal(picker.value, "custom");
+    assert.ok([...picker.options].some((option) => option.value === example), itemType);
+    assert.equal(dom.window.document.querySelector('input[aria-required="true"]').value, " Custom ");
+    value.parts[0].custom = true;
+    value.fields.series = "New series";
+    assert.deepEqual(editionChanges(value, editionDraft(source)), { edition: { series: "New series" } });
+    dom.window.close();
+  }
+});

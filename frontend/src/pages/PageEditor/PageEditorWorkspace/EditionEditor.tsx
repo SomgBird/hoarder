@@ -1,11 +1,12 @@
 import { CatalogLabel } from "@components/CatalogLabel/CatalogLabel";
 import { Button, Checkbox, Input } from "@react95/core";
-import { useId, useRef, useState } from "react";
+import { isCartridge, isDisc, partTypes, presetType } from "@config/partTypes";
+import { useEffect, useId, useRef, useState } from "react";
 import { SelectField } from "@components/SelectField/SelectField";
 import type { ItemRead, ItemType } from "@types";
 import { EditionFields, EditionGroup } from "./EditionFields";
 import {
-  expectedDiscFields, movePart, type EditionDraft, type PartDraft,
+  expectedDiscFields, movePart, type EditionDraft, type PartDraft, type PartIssue,
 } from "./editionForm";
 import styles from "./PageEditorWorkspace.module.css";
 
@@ -14,15 +15,29 @@ const partFields = [
   ["role", "Purpose"], ["printed_code", "Printed code"], ["quantity", "Expected quantity"],
 ] as const;
 
+function gamePartGuide({ choice, gba }: { choice: string; gba?: boolean }) {
+  if (!choice) {
+    return "Choose Disc for region and build details." +
+      (gba ? " Choose Cartridge to record cartridge readings in Copy Editor." : "");
+  }
+  if (isCartridge(choice)) {
+    return "Use Printed code for the product code expected on the cartridge label." +
+      (gba ? " Record your cartridge’s case stamp, software revision and save memory type in Copy Editor → Inventory." : "");
+  }
+  return "";
+}
+
 interface Props {
   value: EditionDraft;
   onChange: (draft: EditionDraft) => void;
   item?: ItemRead;
   itemType: ItemType | null;
   digitalFormat: boolean;
+  gba?: boolean;
+  issue?: PartIssue;
 }
 
-export function EditionEditor({ value, onChange, item, itemType, digitalFormat }: Props) {
+export function EditionEditor({ value, onChange, item, itemType, digitalFormat, gba, issue }: Props) {
   const isGame = itemType === "game";
   const prefix = useId();
   const { parts } = value;
@@ -30,11 +45,42 @@ export function EditionEditor({ value, onChange, item, itemType, digitalFormat }
   const list = useRef<HTMLSelectElement>(null);
   const index = parts.findIndex((part) => part.id === selected);
   const part = parts[index];
-  const showDiscFields = part && (part.expected_disc || (isGame && part.kind.trim().toLowerCase() === "disc"));
+  const customTypes = useRef(new Map<string, string>());
+  const types = partTypes(itemType);
+  const saved = item?.components?.find((entry) => entry.id === selected);
+  const legacy = gba && saved?.kind.trim().toLowerCase() === "game";
+  if (legacy) types.push("Game");
+  const choice = part && (part.custom ? "custom" : presetType(types, part.kind) ?? (part.kind ? "custom" : ""));
+  const guide = isGame && gamePartGuide({ choice, gba });
+  const disc = isGame && choice === "Disc";
+  const discCount = expectedDiscFields.filter(([key]) => part?.expected_disc?.[key]?.trim()).length
+    + Number(part?.expected_disc?.extra_download != null);
+  const showDiscFields = disc || discCount > 0;
   const download = part?.expected_disc?.extra_download;
   const copies = (item?.owned_copies ?? []).filter((copy) =>
     copy.inventory?.some((line) => line.component_id === selected));
   const [removed, setRemoved] = useState<{ part: PartDraft; index: number }[]>([]);
+
+  const [lastIssue, setLastIssue] = useState<PartIssue>();
+  if (issue !== lastIssue) {
+    setLastIssue(issue);
+    if (issue) setSelected(parts[issue.index]?.id);
+  }
+  useEffect(() => {
+    if (!issue) return;
+    const group = list.current?.closest("details");
+    if (group) group.open = true;
+    document.getElementById(prefix + issue.field)?.focus();
+  }, [issue, prefix]);
+
+  function chooseType(next: string) {
+    if (!part.id) return;
+    if (choice === "custom") customTypes.current.set(part.id, part.kind);
+    const custom = next === "custom";
+    const original = saved && presetType(types, saved.kind) === next ? saved.kind : next;
+    const kind = custom ? customTypes.current.get(part.id) ?? "" : original;
+    changePart({ kind, custom: custom || undefined });
+  }
 
   function addPart() {
     const id = crypto.randomUUID();
@@ -72,8 +118,7 @@ export function EditionEditor({ value, onChange, item, itemType, digitalFormat }
   return <>
     <EditionFields value={value} onChange={onChange} itemType={itemType} digitalFormat={digitalFormat} />
     <EditionGroup title="Expected contents" count={parts.length}>
-      <p className={styles.partHint}>List what came with this edition. Leave quantity blank if unknown.
-        {isGame && " Use Disc as the part type to enter disc details."}</p>
+      <p className={styles.partHint}>List what came with this edition. Leave quantity blank if unknown.</p>
       <div className={styles.columns}>
         <div>
           <select ref={list} size={6} className={styles.partsList} aria-label="Expected parts" value={selected ?? ""}
@@ -100,34 +145,65 @@ export function EditionEditor({ value, onChange, item, itemType, digitalFormat }
             onClick={() => restorePart(entry)}>Restore {entry.part.label || "unnamed part"}</Button>)}
         </div>
         {part && <div className={styles.editionFields} key={part.id}>
-          {partFields.map(([key, label]) => key === "printed_code" && (part.printedCodes?.length ?? 0) > 1 ? (
+          {partFields.map(([key, label]) => key === "kind" ? (
+            <div key={key} className={styles.partType}>
+              <CatalogLabel label={label} htmlFor={prefix + key} required />
+              <SelectField id={prefix + key} aria-label={label} value={choice} aria-required="true"
+                aria-describedby={guide ? prefix + "guide" : undefined}
+                onChange={(event) => chooseType(event.target.value)}>
+                <option value="" disabled>Choose a type…</option>
+                {types.map((type) => <option key={type} value={type}>{type === "Game" ? "Game (cartridge)" : type}</option>)}
+                <option value="custom">Custom…</option>
+              </SelectField>
+              {guide && <div id={prefix + "guide"}>{guide}</div>}
+              {choice === "custom" && <>
+                <label htmlFor={prefix + "custom"}>Custom part type *</label>
+                <Input id={prefix + "custom"} aria-required="true" value={part.kind}
+                  onChange={(event) => changePart({ kind: event.target.value, custom: true })} />
+              </>}
+              {!!copies.length && isGame && isDisc(saved?.kind) && !disc &&
+                <div role="status">Saved disc readings remain visible. Choose Disc to record new readings.</div>}
+              {!!copies.length && gba && isCartridge(saved?.kind) && !isCartridge(choice) &&
+                <div role="status">Saved cartridge readings remain visible. Choose Cartridge to record new readings.</div>}
+            </div>
+          ) : key === "printed_code" && (part.printedCodes?.length ?? 0) > 1 ? (
             <div className={styles.field} key={key}>
               <strong>Printed code needs review</strong>
               <ul className={styles.printedCodes}>{part.printedCodes?.map((code) => <li key={code}>{code}</li>)}</ul>
             </div>
           ) : <div className={styles.field} key={key}>
-            <CatalogLabel label={label} htmlFor={prefix + key} required={key === "label" || key === "kind"} />
+            <CatalogLabel label={label} htmlFor={prefix + key} required={key === "label"} />
             <Input id={prefix + key} aria-label={label} value={part[key] ?? ""}
               autoFocus={key === "label" && !part.label} inputMode={key === "quantity" ? "numeric" : undefined}
               maxLength={key === "printed_code" ? 256 : undefined}
               onChange={(event) => changePart({ [key]: event.target.value })} />
           </div>)}
-          {showDiscFields && expectedDiscFields.map(([key, label]) => <div className={styles.field} key={key}>
-            <CatalogLabel label={label} htmlFor={prefix + key} />
-            <Input id={prefix + key} aria-label={label} value={part.expected_disc?.[key] ?? ""} maxLength={256}
-              onChange={(event) => changePart({ expected_disc: { ...part.expected_disc, [key]: event.target.value } })} />
-          </div>)}
-          {showDiscFields && <div className={styles.field}>
-            <CatalogLabel label="Required download" htmlFor={prefix + "extra_download"} />
-            <SelectField id={prefix + "extra_download"} aria-label="Required download" value={String(download ?? "")}
-              onChange={(event) => {
-                const value = event.target.value;
-                changePart({ expected_disc: { ...part.expected_disc, extra_download: value ? value === "true" : null } });
-              }}>
-              <option value="">Unknown</option>
-              <option value="true">Required</option>
-              <option value="false">Not required</option>
-            </SelectField>
+          {showDiscFields && <details className={styles.discDetails}>
+            <summary>Disc details ({discCount} of 6)
+              <span>Family, region, catalog ID, intended build, required accessories and required download</span>
+            </summary>
+            <div className={styles.editionFields}>
+              {expectedDiscFields.map(([key, label]) => <div className={styles.field} key={key}>
+                <CatalogLabel label={label} htmlFor={prefix + key} />
+                <Input id={prefix + key} aria-label={label} value={part.expected_disc?.[key] ?? ""} maxLength={256}
+                  onChange={(event) => changePart({ expected_disc: { ...part.expected_disc, [key]: event.target.value } })} />
+              </div>)}
+              <div className={styles.field}>
+                <CatalogLabel label="Required download" htmlFor={prefix + "extra_download"} />
+                <SelectField id={prefix + "extra_download"} aria-label="Required download" value={String(download ?? "")}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    changePart({ expected_disc: { ...part.expected_disc, extra_download: value ? value === "true" : null } });
+                  }}>
+                  <option value="">Unknown</option>
+                  <option value="true">Required</option>
+                  <option value="false">Not required</option>
+                </SelectField>
+              </div>
+            </div>
+          </details>}
+          {showDiscFields && !disc && <div role="status" className={styles.partType}>
+            Kept from a previous type. Clear individual fields to remove them.
           </div>}
           <div className={styles.optionalPart}>
             <Checkbox id={prefix + "optional"} aria-label="Optional part" checked={!!part.optional}

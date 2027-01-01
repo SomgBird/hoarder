@@ -125,13 +125,15 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
       <p>On General, enter the <strong>Installed firmware</strong> shown by this hardware unit. Copies shows the version for each unit separately. Leave it blank if unknown or clear it and save to remove the current version.</p>
       <p>For games, expand <strong>Digital access</strong> on General to enter the entitlement, redemption status, access start or expiry. Under <strong>Digital evidence</strong>, record the date obtained, installed build, applied update or a local report. To record a file digest, paste it from your file tool and enter the algorithm. Keep passwords, activation codes and private paths out of the catalog.</p>
       <p>Choose <strong>Record offline test…</strong> under Digital evidence to start a dated test on the Service tab. Describe what you tried and the conditions in Notes, such as launching single-player after signing in once. Choose a result and save to keep the check in the copy’s test history.</p>
-      <p>To record a game disc’s pressing, open <strong>Inventory</strong>, choose an observed status for the disc and expand <strong>Disc pressing</strong>. Enter the label code, side or known layer count. Add a separate ring marking for each matrix, mastering or mould code. Include its location when known, for example Side A, layer 0.</p>
+      <p>To record a game disc’s pressing, open <strong>Inventory</strong>, choose Present, Substituted or Partial when available for the disc and expand <strong>Disc pressing</strong>. Enter the label code, side or known layer count. Add a separate ring marking for each matrix, mastering or mould code. Include its location when known, for example Side A, layer 0.</p>
       <p>In the same group, record the <strong>Volume ID</strong> reported by your disc reader and the <strong>On-disc build</strong> you verified on that disc. Leave either field blank if unknown. The intended build for the edition belongs in Page Editor.</p>
       <p>If firmware versions disagree, compare their sources and choose <strong>Version to keep</strong> on General. Save or Apply keeps matching sources and marks the alternatives as disputed. Expand Firmware evidence to review them. Leave unresolved lets you edit other fields without choosing.</p>
       <p>For hardware, enter the <strong>Private serial number</strong> on General exactly as printed. Clear the field and save to remove it. Reopen Edit copy to see it. Lists, searches and printouts omit serials. Full and database backups contain them, so keep those files private.</p>
       <h2>Check the contents</h2>
       <p>Open <strong>Inventory</strong> to compare this copy with the expected parts from Page Editor’s Edition tab. The checked count includes missing parts and excludes extras. Leave unverified parts <strong>Unchecked</strong>. Choose <strong>Missing</strong> for zero, <strong>Partial</strong> for a short count or <strong>Substituted</strong> for a replacement. Leave <strong>Quantity</strong> blank if you know a part is present but haven’t counted it.</p>
-      <p>For a Game Boy Advance game, use an expected part of type <strong>cartridge</strong> or <strong>game</strong>. Mark the cartridge present or substituted in Inventory. Enter the physical <strong>Case stamp</strong> exactly as printed, including leading zeros. Leave it blank if unknown. Clearing the stamp keeps the header and service history.</p>
+      <p>For Game Boy Advance, choose the primary platform on General in Page Editor and select
+        <strong> Cartridge</strong> in Expected contents. Older Game parts also work. In Copy Editor, choose Present,
+        Substituted or Partial when applicable and open <strong>GBA cartridge details</strong>. Enter the physical <strong>Case stamp</strong> exactly as printed, including leading zeros. Leave it blank if unknown. Clearing the stamp keeps the header and service history.</p>
       <p>Use <strong>Label product code</strong> for the text on this cartridge’s front label, such as AGB-AXVE-USA. Copies highlights a difference from the expected printed code. Clear the field if the transcription should be removed. Edit the expected code in Page Editor and enter the cartridge’s software header separately.</p>
       <p>Use <strong>PCB revision</strong> for the marking on this cartridge’s printed circuit board, such as AGB-E05-01. Leave it blank if you have not inspected the board or a clear photo. Clearing the field keeps the case stamp and software revision.</p>
       <p>Use <strong>Panel position</strong> for the position marked on this board, such as I-5. Copy the letters, numbers and punctuation as printed. Leave it blank if unknown. You can edit or clear it independently of the PCB revision.</p>
@@ -169,9 +171,10 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
       <p>On <strong>Edition</strong>, enter details that apply to every copy. Use <strong>Release as printed</strong>
         for wording such as March 2003. Open <strong>Additional edition details</strong> to choose Month
         under <strong>Date detail</strong>. An exact date belongs on General. Open <strong>Expected contents</strong> first.
-        Choose <strong>Add part</strong> for each expected part, enter its name and type, and leave the quantity blank
+        Choose <strong>Add part</strong> for each expected part, enter its name, choose a type or Custom…, and leave the quantity blank
         when unknown. Mark optional parts separately. Use <strong>Printed code</strong> for the code on each cartridge,
-        box or manual. Leave the field blank if unknown. Save to show these details in Info.</p>
+        box or manual. For a cartridge, enter the product code expected on its label, such as AGB-AXVE-USA.
+        Record the code on your own cartridge in Copy Editor under Inventory. Leave the field blank if unknown. Save to show these details in Info.</p>
       <p>Choose <strong>Hardware</strong> for a model. Enter the device type, such as handheld or adapter, on General.
         In <strong>Catalog</strong>, choose <strong>Add platform</strong> for each relationship. For an adapter, record its host
         and the platform it accepts separately. Choose Unknown when compatibility is unverified.
@@ -196,7 +199,9 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
         before saving to undo its removal. A part used by a copy must stay until its inventory is reviewed.
         Clear <strong>Printed code</strong> to remove the code from that expected part. Use Copy Editor for the
         software header read from a particular cartridge. Layout preview shows the saved edition.</p>
-      <p>For a game with optical discs, set each expected disc’s <strong>Part type</strong> to Disc.
+      <p>For a game with optical discs, choose Disc under <strong>Part type</strong> and open <strong>Disc details</strong>.
+        For example, name the part Play disc and enter DVD under Material or format. Choose Custom… for an unlisted type.
+        Changing type keeps existing details. Copy readings may become read-only.
         Enter its <strong>Disc family</strong> and <strong>Disc region</strong> as advertised, and leave either field
         blank if unknown. Use <strong>Disc catalog ID</strong> for the publisher’s identifier and
         <strong> Printed code</strong> for the marking on the part. Record the advertised <strong>Intended build</strong>.

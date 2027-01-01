@@ -22,7 +22,7 @@ export const expectedDiscFields = [
   ["required_accessories", "Required accessories"],
 ] as const;
 
-export type PartDraft = Omit<Part, "quantity" | "source_id"> & { quantity: string; printedCodes?: string[] };
+export type PartDraft = Omit<Part, "quantity" | "source_id"> & { quantity: string; printedCodes?: string[]; custom?: boolean };
 export interface EditionDraft {
   fields: Omit<Edition, "source_id">;
   parts: PartDraft[];
@@ -46,6 +46,20 @@ export function editionDraft(source?: ItemRead): EditionDraft {
 
 export class EditionError extends Error {}
 
+export interface PartIssue {
+  index: number;
+  field: "label" | "kind" | "custom" | "quantity";
+  message: string;
+}
+
+export function invalidPartQuantity(count: string) {
+  return count !== "" && (!/^\d+$/.test(count) || !Number.isSafeInteger(Number(count)) || Number(count) < 1);
+}
+
+function storedParts(parts: PartDraft[]) {
+  return JSON.stringify(parts, (key, value) => key === "custom" ? undefined : value);
+}
+
 function writePart({ part, index, initial }: { part: PartDraft; index: number; initial?: PartDraft }): Part {
   const { id, kind, label, quantity, medium, role, optional, printed_code } = part;
   if (!label.trim() || !kind.trim()) throw new EditionError(`Open Expected contents. Part ${index + 1} needs a name and type.`);
@@ -53,7 +67,7 @@ function writePart({ part, index, initial }: { part: PartDraft; index: number; i
   // A reorder replaces membership. Leave untouched observations and source references on the server.
   if (quantity !== initial?.quantity) {
     const count = quantity.trim();
-    if (count && (!/^\d+$/.test(count) || !Number.isSafeInteger(Number(count)) || Number(count) < 1)) {
+    if (invalidPartQuantity(count)) {
       throw new EditionError(`Open Expected contents. Part ${index + 1} needs a positive whole quantity or a blank for unknown.`);
     }
     result.quantity = count ? Number(count) : null;
@@ -110,7 +124,7 @@ export function editionChanges(draft: EditionDraft, initial = editionDraft()): S
     changes.digital_release ??= {};
     changes.digital_release.file_bytes = size ? byteCount : null;
   }
-  if (JSON.stringify(draft.parts) !== JSON.stringify(initial.parts)) {
+  if (storedParts(draft.parts) !== storedParts(initial.parts)) {
     const previous = new Map(initial.parts.map((part) => [part.id, part]));
     changes.components = draft.parts.map((part, index) => writePart({ part, index, initial: previous.get(part.id) }));
   }

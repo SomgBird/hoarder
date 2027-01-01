@@ -334,3 +334,18 @@ Verified on 2026-12-31 on `hoarder-alpha-0.2` with changes based on `21abd8e`. S
 - The two focused [inventory tests](../../../backend/tests/test_inventory.py) passed. They cover independent field clears, invalid inputs and owners, preserved photo links and bytes, restart and full restore. They also verify that an upgraded collection can add readings without replacing its earlier pressing.
 - On a disposable copy of the walkthrough collection, build `14ae316` reopened the original pressing fields and exported a full archive. The current build restored both discs’ readings from that archive and replayed a pressing-only copy submission from `14ae316` without creating another copy.
 - The backend suite ran 171 tests with one Windows-only skip and no failures. All 216 frontend tests passed. Lint, production build, API type generation and the drift check passed. Vite reported its chunk size warning.
+
+## Discoverable part types
+
+2027-01-01 · Working tree on `hoarder-alpha-0.2` at `6db5038`. See [part choices](../../specs/CATALOG_DATABASE.md#choosing-a-game-part-type).
+
+- From frontend, `npm test` passed 219 tests, `npm run lint` passed and `npm run build` passed with the large chunk advisory. Coverage includes all nine item types, custom text, omitted unchanged parts, preset collisions, focus recovery, explicit negative answers, retained details and read-only cartridge evidence. Earlier failures exposed absent component lists in fixtures, nested fieldsets counted as rows and a book fixture used for game observations. Corrected and reran.
+- In Chrome at 1200 px with a disposable collection, create a Game Boy Advance game with a custom Booklet part named Play disc and a legacy game part. Link both to a copy. Open Page Editor Help, use Enter on Expected contents and add a blank part. Choose Disc without typing and check the empty count. Remove that draft part. Change Play disc to Disc, enter DVD and choose Not required. Save. In Copy Editor open the cartridge and disc groups using Space and Enter. Save case stamp 001 and volume ID V1.
+- At 390 px in Modern Dark, check the picker, disc fields and cartridge stamp fit. Enter disc under Custom, verify the validation message and cancel. Check Copy Editor Help. Restart the browser and backend on the same data and reopen the saved choices and readings. The first read-only view assertion looked for 001 alone. The rendered line includes the label Case stamp. The corrected walkthrough passed, including Download not required and Case stamp 001 in Explorer and Layout preview after restart.
+- No backend, API or storage changes. Backend suites and backup restore were not rerun for this UI change.
+
+### Contextual guidance
+
+2027-01-01 · Same working tree. In Chrome, switch the primary platform from Game Boy Advance to blank, Nintendo DS and back. Only Game Boy Advance shows cartridge advice. Switch Catalog between Optical Disc, Digital and blank. Each hint follows its format. Passed at 1200 px. Clearing the platform also removed the hint at 390 px in Modern Dark. Repeated the two-editor save, Help, restart and read-only checks above successfully. From frontend, `npm test` passed 221 tests including the GBA alias and switching to hardware. Lint and build passed with the existing chunk size advisory.
+
+The Expected contents picker now previews choices only before selection. Chrome checks at 1200 px covered a new Cartridge, a legacy Game part and switching to Manual and Disc. The cartridge hint fit at 390 px and omitted disc guidance at both widths. Save, Help, restart and read-only checks passed again. All 221 frontend tests, lint and build passed with the same chunk advisory.

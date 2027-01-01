@@ -101,9 +101,41 @@ The [Edition fields](../../frontend/src/pages/PageEditor/PageEditorWorkspace/Edi
 
 **Additional edition details** holds the other fields and Date detail. Keep exact Release date on General. **Expected contents** opens on demand for any item. Its count is the number of parts, independent of quantities and copy inventory. Other headings count populated fields, including a published zero byte count. Closing a group keeps pending changes. Reopening the editor restores saved values with the default groups open.
 
+### Choosing a game part type
+
+**Owner requirement** — Collectors should be able to tell which choices offer more fields before entering text in Expected contents.
+
+**Implemented** — [EditionEditor](../../frontend/src/pages/PageEditor/PageEditorWorkspace/EditionEditor.tsx) gives every item type a required Part type picker under Edition → Expected contents → Add part. Start unselected, even for single-format games. A boxed game can include a manual. [Part types](../../frontend/src/config/partTypes.ts) lists the choices per item type. Every list includes Custom… in the editor.
+
+```text
+Part name *           [ Play disc                ]
+Part type *           [ Choose a type…         ▾ ]
+Choose Disc for region and build details.
+Material or format    [ DVD                      ]
+```
+
+Games offer **Disc**, **Cartridge**, **Manual**, **Box**, **Accessory** and **Custom…**. Preview specialist choices only while the picker is blank. After selection, Disc has its own group. Cartridge explains that Printed code is the product code expected on the cartridge label. For Game Boy Advance cartridges, including legacy Game rows, direct collectors to Copy Editor → Inventory for the case stamp, software revision and save memory type of an individual cartridge. Other types have no extra guidance under the picker. General shows the cartridge guidance only when the primary platform is Game Boy Advance or GBA. Changing or clearing the selection updates the guidance immediately. Hardware has a separate reminder about unit serials and firmware. On Catalog, Digital and Optical Disc games point to the matching Edition controls only while the corresponding format is selected.
+
+After choosing **Disc** on a game, keep focus on the picker. Place one collapsed group after the common fields. The collapsed group previews the fields.
+
+```text
+[▸ Disc details (0 of 6)                         ]
+Family, region, catalog ID, intended build,
+required accessories and required download
+```
+
+- Open with click, Enter or Space. Show the existing [six controls](#expected-disc-details) in preview order. Hide the preview while open. Count Not required as filled and Unknown as empty. Opening alone writes nothing. A collector can save a disc without knowing any specialist facts.
+- **Custom…** shows a required **Custom part type** input, for example “Soundtrack card”. Typing never changes the form. Keep the text when switching away and back in the draft. On save, if it matches a preset after trimming and ignoring case, identify the matching choice in the validation message. Require an explicit selection for these matches. On GBA also direct new “Game” entries to Cartridge. Keep the part name and material free-form.
+- Map existing preset spellings to the picker without rewriting the stored type on unrelated saves. Show other values verbatim under Custom, including a literal “Custom”. Keep legacy GBA “Game” as a selected **Game (cartridge)** option on that row. Apply the same GBA platform check as [Copy Editor](../../frontend/src/pages/CopyEditor/CopyForm.tsx). Grandfather unchanged saved values. Only the selected type string goes into `components[].kind`. Keep UI state separate and keyed by part ID.
+- Switching away from Disc hides an empty group. With saved or drafted facts, retain **Disc details** with its count and “Kept from a previous type. Clear individual fields to remove them.” Keep pending clears through save. When changing a linked disc to another type, explain that saved pressing evidence remains viewable and new disc readings require Disc. Leave inventory untouched.
+- Keep drafts through collapse, reorder, selection changes, remove/undo and failed saves. Reveal the affected part and focus the invalid control on validation failure. Cancel discards changes. After restart derive the picker and counts from saved values with groups collapsed. Keep Explorer and Layout preview read-only and free of empty groups.
+- Update the Part type hint and contextual Help with the Play disc / Disc / DVD example. At 390 px stack labels and controls and wrap the explanations. Keep the same keyboard order at 1200 px.
+
+**Copy Editor** — [Inventory](../../frontend/src/pages/CopyEditor/CopyInventory.tsx) shows guidance for Disc pressing and GBA cartridge details only when matching parts are listed. Both groups preview their contents. Present, Substituted and eligible Partial rows allow readings. Unchecked, Missing and reclassified rows retain existing readings for review. The [disc](../../backend/app/db/crud/observed_discs.py) and [cartridge](../../backend/app/db/crud/cartridges.py) write rules are unchanged. Digital and hardware fields already use explicit groups or item type choices. See the [conditional field guidelines](../development/CODING_GUIDELINES.md#making-conditional-fields-discoverable).
+
 ### Expected disc details
 
-On a game’s **Edition** tab, open **Expected contents** and use **Disc** as the part type to edit that part’s **Disc family** and **Disc region**. This works with optical-disc, mixed-media and custom-format games. Use separate parts for install, play and bonus discs. Their order and purpose come from the expected parts list. Both read-only Info views show the saved details beside each disc.
+On a game’s **Edition** tab, open **Expected contents** and choose **Disc** as the part type and open **Disc details** to edit that part’s **Disc family** and **Disc region**. This works with optical-disc, mixed-media and custom-format games. Use separate parts for install, play and bonus discs. Their order and purpose come from the expected parts list. Both read-only Info views show the saved details beside each disc.
 
 The item API accepts optional `components[].expected_disc` with `family`, `region`, `catalog_id`, `original_version`, `extra_download` and `required_accessories`. The text fields accept up to 256 characters on one line and preserve the wording as entered. The catalog ID identifies the expected disc in the publisher’s catalog and can be edited independently of the part’s printed code. **Required download** maps to true for Required, false for Not required and null for Unknown. Info shows the requirement when known. Omit a field to preserve it or send null to clear it. Send null for `expected_disc` to clear all editor-managed disc facts.
 

@@ -474,7 +474,7 @@ const parts = [
   { id: "cards", label: "Cards", quantity: 4 },
   { id: "manual", label: "Manual", quantity: null },
 ];
-const inventoryGroups = () => container.querySelectorAll("#copy-panel-Inventory fieldset");
+const inventoryGroups = () => container.querySelectorAll("#copy-panel-Inventory fieldset[aria-label]:not(details fieldset)");
 
 test("a short count requires Partial and unobserved parts stay unchecked across a new copy save", async (t) => {
   item.components = parts;
@@ -1072,4 +1072,27 @@ test("Apply retries the same photo upload and uses a fresh receipt for the next 
   assert.notEqual(data.request_id, save.mock.calls[1].arguments[1].request_id);
   assert.deepEqual(files, []);
   assert.deepEqual(data.changes, [{ id: 5, file_path: photo.file_path, remove: false, description: "Front" }]);
+});
+
+test("legacy GBA and disc rows explain status requirements and keep readings after reclassification", async () => {
+  item.item_type = { name: "game" };
+  item.details = { type_name: "game", game_platform: { name: " GBA " } };
+  item.components = [
+    { id: "cart", kind: " Game ", label: "Cartridge" },
+    { id: "disc", kind: " DISC ", label: "Bonus disc" },
+    { id: "old", kind: "Box", label: "Reclassified" },
+  ];
+  await render([{ ...first, inventory: [{ id: "seen", component_id: "old", state: "present", case_stamps: ["001"] }] }]);
+  await click("Edit copy");
+  await click("Inventory");
+  const [cart, disc, old] = inventoryGroups();
+  assert.match(cart.textContent, /choose Present/);
+  assert.match(disc.textContent, /choose Present/);
+  assert.match(disc.querySelector("summary").textContent, /volume ID/);
+  const group = cart.querySelector("details");
+  assert.equal(group.open, false);
+  assert.match(group.textContent, /GBA cartridge details/);
+  assert.ok(group.querySelector("input").matches(":disabled"));
+  assert.match(old.textContent, /read-only/);
+  assert.ok([...old.querySelectorAll("input")].some((input) => input.value === "001" && input.matches(":disabled")));
 });

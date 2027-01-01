@@ -1,6 +1,7 @@
 import { useRef, type MouseEvent } from "react";
 import { New16 } from "@react95/icons";
 import { Button, Input, TextArea } from "@react95/core";
+import { isCartridge, isDisc } from "@config/partTypes";
 import { describePart, stateLabels } from "@components/OwnedCopies/inventory";
 import { SelectField } from "@components/SelectField/SelectField";
 import type { OwnedCopyRead } from "@types";
@@ -56,6 +57,10 @@ export function CopyInventory({ rows, gba, game, serviceEvents, testEvents, disa
     <div>{expected.length
       ? "Leave unverified parts unchecked. Missing sets Quantity to zero. Leave it blank if unknown."
       : "Set expected parts in Page Editor under Edition, or add an extra for this copy."}</div>
+    {game && expected.some((row) => isDisc(row.part?.kind)) &&
+      <p>Use Disc pressing for each disc you inspect. Edit expected disc details in Page Editor → Edition.</p>}
+    {gba && expected.some((row) => isCartridge(row.part?.kind)) &&
+      <p>Open GBA cartridge details to record markings, the software header or save memory.</p>}
     {!!rows.length && <div className={styles.inventory}>
       <div className={styles.columns} aria-hidden="true">
         <span>Part</span><span>Status / name</span><span>Quantity</span><span>Part notes</span><span>Action</span>
@@ -63,8 +68,12 @@ export function CopyInventory({ rows, gba, game, serviceEvents, testEvents, disa
       {rows.map((row) => {
         const fixed = row.state === "unknown" || row.state === "missing";
         const title = row.part ? describePart(row.part) : "Extra";
-        const isGbaCartridge = gba && ["cartridge", "game"].includes(row.part?.kind.trim().toLowerCase() ?? "");
-        const isGameDisc = game && row.part?.kind?.trim().toLowerCase() === "disc";
+        const isGbaCartridge = gba && isCartridge(row.part?.kind);
+        const isGameDisc = game && isDisc(row.part?.kind);
+        const hasCartridge = row.markings.some((mark) => mark.saved.length > 0) || !!row.headers?.length ||
+          !!row.saveMemoryReports?.length;
+        const cartridgeCount = [...row.markings.map((mark) => mark.value), row.gameCode, row.revision,
+          row.saveMemoryTechnology, row.saveMemorySource].filter((value) => value?.trim()).length;
         const recorded = isRecordedObservation(row);
         const rowPhotos = photos.filter((photo) => photo.inventoryId === row.id && (recorded || photo.file));
         return <fieldset key={row.id} disabled={disabled} className={styles.inventoryRow} aria-label={title}>
@@ -116,41 +125,47 @@ export function CopyInventory({ rows, gba, game, serviceEvents, testEvents, disa
           </div>
           <InventoryRowPhotos title={row.part?.label || row.label.trim() || title} photos={rowPhotos}
             onAdd={(files) => onAddPhotos(row.id, files)} onRemove={onRemovePhoto} />
+          {fixed && (isGameDisc || isGbaCartridge) && <p>To enter readings, choose Present, Substituted or Partial when available.</p>}
+          {!isGameDisc && row.discPressing?.saved && <p>Saved readings are read-only until the part type is Disc.</p>}
           {row.discPressing && (isGameDisc || row.discPressing.saved) && <DiscPressingEditor
             draft={row.discPressing} disabled={fixed || !isGameDisc}
             onChange={(discPressing) => edit(row, { discPressing })} />}
-          {isGbaCartridge &&
-            <div className={styles.headerFields}>
-              {row.markings.map((mark) => mark.saved.length > 1
-                ? <p key={mark.field}>Multiple readings for {mark.label}. See copy details.</p>
-                : <label key={mark.field}>{mark.label}
-                  <Input type="text" maxLength={256} value={mark.value} onChange={(event) => edit(row, {
-                    markings: row.markings.map((entry) => entry === mark ? { ...entry, value: event.target.value } : entry),
-                  })} />
-                </label>)}
-              {(row.headers?.length ?? 0) > 1 ? <p>Multiple GBA headers recorded. See copy details for all readings.</p> :
-                <>
-                  <label>GBA game code
-                    <Input type="text" value={row.gameCode} onChange={(event) => edit(row, { gameCode: event.target.value })} />
+          {(isGbaCartridge || hasCartridge) && <details className={styles.discPressing}>
+            <summary>GBA cartridge details ({cartridgeCount}) · Markings, header and save memory</summary>
+            {!isGbaCartridge && <p>Saved readings are read-only. Check the primary platform and part type in Page Editor.</p>}
+            <fieldset className={styles.group} disabled={fixed || !isGbaCartridge}>
+              <div className={styles.headerFields}>
+                {row.markings.map((mark) => mark.saved.length > 1
+                  ? <p key={mark.field}>Multiple readings for {mark.label}. See copy details.</p>
+                  : <label key={mark.field}>{mark.label}
+                    <Input type="text" maxLength={256} value={mark.value} onChange={(event) => edit(row, {
+                      markings: row.markings.map((entry) => entry === mark ? { ...entry, value: event.target.value } : entry),
+                    })} />
+                  </label>)}
+                {(row.headers?.length ?? 0) > 1 ? <p>Multiple GBA headers recorded. See copy details for all readings.</p> :
+                  <>
+                    <label>GBA game code
+                      <Input type="text" value={row.gameCode} onChange={(event) => edit(row, { gameCode: event.target.value })} />
+                    </label>
+                    <label>Software revision
+                      <Input type="text" inputMode="numeric" value={row.revision}
+                        onChange={(event) => edit(row, { revision: event.target.value })} />
+                    </label>
+                  </>}
+                {(row.saveMemoryReports?.length ?? 0) > 1 ? <p>Multiple save memory reports. See copy details.</p> : <>
+                  <label>Reported save memory type
+                    <Input type="text" maxLength={256} value={row.saveMemoryTechnology}
+                      onChange={(event) => edit(row, { saveMemoryTechnology: event.target.value })} />
                   </label>
-                  <label>Software revision
-                    <Input type="text" inputMode="numeric" value={row.revision}
-                      onChange={(event) => edit(row, { revision: event.target.value })} />
+                  <label>Save memory source
+                    <Input type="text" maxLength={256} value={row.saveMemorySource}
+                      onChange={(event) => edit(row, { saveMemorySource: event.target.value })} />
                   </label>
                 </>}
-              {(row.saveMemoryReports?.length ?? 0) > 1 ? <p>Multiple save memory reports. See copy details.</p> : <>
-                <label>Reported save memory type
-                  <Input type="text" maxLength={256} value={row.saveMemoryTechnology}
-                    onChange={(event) => edit(row, { saveMemoryTechnology: event.target.value })} />
-                </label>
-                <label>Save memory source
-                  <Input type="text" maxLength={256} value={row.saveMemorySource}
-                    onChange={(event) => edit(row, { saveMemorySource: event.target.value })} />
-                </label>
-              </>}
-            </div>}
-          {(row.markings.some((mark) => mark.saved.length > 0) || !!row.headers?.length ||
-            !!row.saveMemoryReports?.length) && <p>Removing this observation also removes its cartridge evidence.</p>}
+              </div>
+            </fieldset>
+          </details>}
+          {hasCartridge && <p>Removing this observation also removes its cartridge evidence.</p>}
           {row.discPressing?.saved && <p>Removing this observation also removes its disc pressing evidence.</p>}
           {serviceEvents.some((event) => event.inventory_id === row.id) &&
             <p>Removing this observation and saving also removes its service history.</p>}

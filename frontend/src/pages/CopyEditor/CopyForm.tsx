@@ -12,6 +12,7 @@ import { CopyPhotos, type DraftPhoto } from "./CopyPhotos";
 import { CopyInventory } from "./CopyInventory";
 import { CopyServiceEditor } from "./CopyServiceEditor";
 import { CopyDigitalEditor } from "./CopyDigitalEditor";
+import { isGbaPlatform } from "@config/partTypes";
 import { buildDigitalCopy, digitalCopyChanged, startDigitalCopy, type DigitalCopyDraft } from "./digitalCopyDraft";
 import { buildInventory, inventoryChanged, startInventory, type DraftLine } from "./inventoryDraft";
 import { buildServiceEvents, type DraftServiceEvent } from "./serviceDraft";
@@ -319,9 +320,7 @@ export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) 
       </PropertyPanel>
       <PropertyPanel prefix="copy" title="Inventory" active={active} className={styles.panel}>
         <CopyInventory rows={draft.rows} game={item.item_type.name === ITEM_TYPE.game}
-          gba={item.details?.type_name === "game" && ["gba", "game boy advance"].includes(
-            item.details.game_platform?.name.trim().toLowerCase() ?? "",
-          )}
+          gba={item.details?.type_name === "game" && isGbaPlatform(item.details.game_platform?.name)}
           serviceEvents={copy?.service_events ?? []} testEvents={copy?.test_events ?? []} disabled={busy}
           photos={photos} onChange={updateInventory} onAddPhotos={addInventoryPhotos}
           onRemovePhoto={(key) => changePhotos(photos.filter((photo) => photo.key !== key))} />

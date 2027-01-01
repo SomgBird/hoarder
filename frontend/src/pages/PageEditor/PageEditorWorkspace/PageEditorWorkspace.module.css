@@ -154,3 +154,8 @@
 }
 .box .editionGroup summary, .editionGroup .editionGroup summary { padding-inline: 2px; font-weight: normal; }
 .box .editionGroup > div, .editionGroup .editionGroup > div { padding: 4px 0; }
+
+.partType, .discDetails { grid-column: 1 / -1; min-width: 0; overflow-wrap: anywhere; }
+.partType { display: grid; gap: 4px; }
+.discDetails summary span { display: block; font-weight: normal; margin-top: 4px; }
+.discDetails[open] summary span { display: none; }

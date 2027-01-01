@@ -52,6 +52,18 @@ Hoarder uses `@react95/core` for components and `@react95/icons` for icons. Use 
 - Review the whole tab for the affected item types. Keep everyday entry short. Place specialist facts in a named, keyboard-accessible group. Show counts for filled fields or parts. Distinguish unknown from zero and explicit negative answers. Keep mixed and custom formats reachable.
 - Collapsing a group must retain drafts and saved data. Make validation errors easy to locate. Test switching formats, clearing one field, cancelling and retrying, and verify linked copy inventory. Check narrow layouts, Help, Explorer and Layout preview. See the [Edition form](../specs/CATALOG_DATABASE.md#edition-form) for current defaults.
 
+### Making conditional fields discoverable
+
+Apply this review to every Page Editor and Copy Editor variation, including new formats, platforms, part types and observation states.
+
+- Before adding a condition, list the controlling choice, the fields it affects and where collectors can change it. Check both editors and the save rules. Keep the choice visible before entry. Never make typing a particular word the way to discover or enable fields.
+- Use a labeled picker for classifications. Offer relevant presets and **Custom…** for open vocabularies. Keep names and transcriptions independent. If a custom entry conflicts with a preset, explain the exact choice and return focus to the affected row. Preserve existing spellings, unknowns and legacy aliases.
+- Show guidance only in the context where it helps. Use the current draft’s item type, platform, format and part as applicable. Remove it immediately when the collector clears or changes that choice. Keep existing evidence visible for review. Preview choices on an empty picker. Once a choice is made, explain only the selected option and give a concrete example of what to record here or elsewhere. Skip reminders where the selection has no special effect.
+- Describe the effect next to the control. When it depends on another screen, name the editor, tab and choice there. Explain disabled states and how to enable them. Hints and Help supplement this guidance.
+- Keep optional fields in named keyboard-accessible groups. Preview unfamiliar contents and count populated facts. A format may open a group by default while mixed, unknown and custom formats retain access. Make applicability rules consistent across the picker, draft, inventory and server.
+- Changing a choice must preserve drafts, IDs, linked records and evidence. Indicate which facts remain, become read-only or require explicit clearing. Keep picker state out of writes. Check the actual payload, including an unrelated save on an older record.
+- Test from a blank form without knowing any keywords. Cover each distinct condition, legacy and custom data, keyboard focus, narrow screens, failed saves, Cancel and reopening. Update both editors’ contextual Help. See [expected part choices](../specs/CATALOG_DATABASE.md#choosing-a-game-part-type).
+
 ## Comments and tests
 
 - Improve unclear names and expressions first. Write complete sentences for non-obvious constraints, sources, empty-value semantics and tradeoffs. For example, explain why omitting a layout on PATCH preserves it while sending null resets it. Remove commentary that only repeats the code. Keep experiments and plans in project notes. Document module roles and connections in guides instead of duplicating function inventories.

@@ -13,8 +13,8 @@ import styles from "./PageEditorWorkspace.module.css";
 
 const str = (value: Values[string] | undefined) => typeof value === "string" ? value : "";
 
-export function ItemMetadataPanels({ metadata, active, editing }: {
-  metadata: ItemEditor["metadata"]; active: EditorSection; editing: boolean;
+export function ItemMetadataPanels({ metadata, active, editing, gba, format }: {
+  metadata: ItemEditor["metadata"]; active: EditorSection; editing: boolean; gba: boolean; format?: string;
 }) {
   const { itemType, item, details, titles, languages, barcodes, authorCredits, companyCredits,
     changeItemType, setItem, setDetails, setTitles, setLanguages, setBarcodes, setAuthorCredits, setCompanyCredits } = metadata;
@@ -49,7 +49,10 @@ export function ItemMetadataPanels({ metadata, active, editing }: {
               </SelectField>
             </td></tr>
           </InfoTable>
+          {itemType === "hardware" && <p>Set model details here. Enter each unit’s serial number and firmware in Copy Editor.</p>}
           {detailSpecs.length > 0 && <InfoTable specs={detailSpecs} values={details} onChange={setDetails} />}
+          {gba && <p>To record Game Boy Advance cartridge markings and save memory in Copy Editor,
+            choose Cartridge in Edition → Expected contents.</p>}
         </Box>
       </div>
       <Box title="Description">
@@ -60,6 +63,10 @@ export function ItemMetadataPanels({ metadata, active, editing }: {
     <EditorPanel title="Catalog" active={active}>
       <Box title="Classification">
         <InfoTable specs={CATALOG_FIELDS} values={item} onChange={setItem} />
+        {itemType === "game" && format === "digital" && <p>Use Edition → Digital release for store and download
+          details. Record your license in Copy Editor → Digital access.</p>}
+        {itemType === "game" && format === "optical disc" && <p>In Edition → Expected contents, choose Disc
+          for each disc to record its region and intended build.</p>}
       </Box>
       {(itemType === "hardware" || itemType === "game") && <PlatformEditor metadata={metadata} />}
       <Box title="Barcodes"><RowsEditor specs={BARCODE_FIELDS} rows={barcodes} onChange={setBarcodes} /></Box>

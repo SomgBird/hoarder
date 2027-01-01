@@ -20,7 +20,7 @@ type PageEditorWorkspaceProps = ItemEditorSource & {
 export function PageEditorWorkspace({ onClose, onSaved, ...source }: PageEditorWorkspaceProps) {
   const { existingItem } = source;
   const {
-    active, setActive, references, edition, setEdition, metadata, layout, setLayout, setLayoutChanged, layoutPicking, setLayoutPicking,
+    active, setActive, references, edition, setEdition, gba, partIssue, metadata, layout, setLayout, setLayoutChanged, layoutPicking, setLayoutPicking,
     savedItem, imageItem, coverFile, coverError, setCoverFile, setCoverError,
     iconFile, iconError, setIconFile, setIconError, hasCover, generateIconFromCover, setAutoGenerateIcon,
     error, validationErrors, locked, busy, save, saveLabel, statusText,
@@ -28,9 +28,11 @@ export function PageEditorWorkspace({ onClose, onSaved, ...source }: PageEditorW
   const typeName = metadata.itemType ? ITEM_TYPE_LABELS[metadata.itemType] : "Item";
 
   const formatId = metadata.item.format_id;
-  const format = existingItem?.format && String(existingItem.format.id) === formatId
+  const formatName = existingItem?.format && String(existingItem.format.id) === formatId
     ? existingItem.format.name
     : references.options.formats.find((option) => option.value === formatId)?.label;
+
+  const format = formatName?.trim().toLowerCase();
 
   return <ReferenceContext.Provider value={references}>
     <PageEditorWindow className={styles.workspace} onClose={onClose} busy={busy} editing={!!existingItem}>
@@ -44,10 +46,10 @@ export function PageEditorWorkspace({ onClose, onSaved, ...source }: PageEditorW
       <Frame className={styles.sheet} bgColor="$material" boxShadow="$out">
         <fieldset disabled={locked || savedItem !== null} className={styles.field_group}>
           <EditorPanel title="Edition" active={active}>
-            <EditionEditor value={edition} onChange={setEdition} item={existingItem}
-              itemType={metadata.itemType} digitalFormat={format?.trim().toLowerCase() === "digital"} />
+            <EditionEditor value={edition} onChange={setEdition} item={existingItem} gba={gba} issue={partIssue}
+              itemType={metadata.itemType} digitalFormat={format === "digital"} />
           </EditorPanel>
-          <ItemMetadataPanels metadata={metadata} active={active} editing={!!existingItem} />
+          <ItemMetadataPanels metadata={metadata} gba={gba} format={format} active={active} editing={!!existingItem} />
         </fieldset>
         <fieldset disabled={locked || savedItem !== null} className={styles.field_group}>
           <EditorPanel title="Layout" active={active}>
