@@ -1281,7 +1281,10 @@ test("platform advice follows the selected primary platform and clears when the 
   }
   await choose(platform, "1");
   await click(tab("Edition"));
-  for (const choice of ["Disc", "Manual", "Box", "Accessory", "custom"]) {
+  await choose(picker, "Disc");
+  assert.match(guide(), /track layout.*Copy Editor → Inventory → Disc pressing/);
+  assert.doesNotMatch(guide(), /case stamp/);
+  for (const choice of ["Manual", "Box", "Accessory", "custom"]) {
     await choose(picker, choice);
     assert.equal(picker.hasAttribute("aria-describedby"), false);
   }

@@ -48,11 +48,13 @@ class InventoryTests(unittest.TestCase):
         mould = {"kind": "mould", "location": None, "value": "IFPI 0007"}
         pressing = {"catalog_id": "LABEL-002", "side": "A", "layers": 2,
                     "volume_id": " 0007_GAME ", "original_version": "01.02-004",
+                    "track_layout": " 01 Data (Mode 1), 02–05 Audio ",
                     "ring_marks": [matrix, second_matrix, mould]}
         game = observation(game_disc, "substituted", observed_disc=pressing)
-        bonus = observation(bonus_disc, "present", observed_disc={"volume_id": "0007_BONUS", "ring_marks": [
-            {"kind": "mastering", "location": None, "value": "IFPI L007"},
-        ]})
+        bonus = observation(bonus_disc, "present", observed_disc={
+            "volume_id": "0007_BONUS", "track_layout": "01 Audio",
+            "ring_marks": [{"kind": "mastering", "location": None, "value": "IFPI L007"}],
+        })
         legacy = {"request_id": str(uuid4()), "inventory": [observation(game_disc, "present")]}
         draft = {"request_id": str(uuid4()), "inventory": [game, bonus], "descriptions": ["Game disc"],
                  "photo_inventory_ids": [game["id"]]}
@@ -71,6 +73,7 @@ class InventoryTests(unittest.TestCase):
             observed = {row["id"]: row["observed_disc"] for row in second["inventory"]}
             self.assertEqual(observed[game["id"]], pressing)
             self.assertEqual(observed[bonus["id"]]["volume_id"], "0007_BONUS")
+            self.assertEqual(observed[bonus["id"]]["track_layout"], "01 Audio")
             self.assertIsNone(observed[bonus["id"]]["original_version"])
             self.assertEqual(observed[bonus["id"]]["ring_marks"], bonus["observed_disc"]["ring_marks"])
             self.assertEqual(second["photos"][0]["inventory_id"], game["id"])
@@ -82,6 +85,11 @@ class InventoryTests(unittest.TestCase):
                 dict(game, observed_disc={"volume_id": "0001\n0002"}),
                 dict(game, observed_disc={"original_version": " "}),
                 dict(game, state="unknown", observed_disc={"original_version": "1.02"}),
+                dict(game, state="unknown", observed_disc={"track_layout": pressing["track_layout"]}),
+                dict(game, observed_disc={"track_layout": "01 Data\n02 Audio"}),
+                dict(game, observed_disc={"track_layout": " "}),
+                dict(game, observed_disc={"track_layout": "A" * 257}),
+                observation(self.box, "present", observed_disc={"track_layout": "01 Audio"}),
                 dict(game, observed_disc={"ring_marks": [matrix, matrix]}),
                 observation(self.box, "present", observed_disc=pressing),
             ):
@@ -98,13 +106,15 @@ class InventoryTests(unittest.TestCase):
             backup = export(client, "full")
             without_volume = dict(pressing, volume_id=None)
             without_build = dict(without_volume, original_version=None)
+            without_layout = dict(without_build, track_layout=None)
             for patch, expected in (
                 ({"notes": "Reviewed disc"}, pressing),
                 ({"observed_disc": {"volume_id": None}}, without_volume),
                 ({"observed_disc": {"original_version": None}}, without_build),
+                ({"observed_disc": {"track_layout": None}}, without_layout),
                 ({"observed_disc": {"catalog_id": None, "ring_marks": [second_matrix, mould]}},
-                 dict(without_build, catalog_id=None, ring_marks=[second_matrix, mould])),
-                ({"observed_disc": {"ring_marks": None}}, dict(without_build, catalog_id=None, ring_marks=None)),
+                 dict(without_layout, catalog_id=None, ring_marks=[second_matrix, mould])),
+                ({"observed_disc": {"ring_marks": None}}, dict(without_layout, catalog_id=None, ring_marks=None)),
                 ({"observed_disc": None}, None),
             ):
                 for _ in range(2):
@@ -127,6 +137,13 @@ class InventoryTests(unittest.TestCase):
                 connection.execute("""
                     UPDATE detail_record SET data_json='{"volume_id":" "}'
                     WHERE json_extract(data_json, '$.volume_id')='0007_BONUS'
+                """)
+                with self.assertRaises(InvalidBackup):
+                    validate_catalog(connection, version=5)
+                connection.rollback()
+                connection.execute("""
+                    UPDATE detail_record SET data_json='{"track_layout":""}'
+                    WHERE json_extract(data_json, '$.track_layout')='01 Audio'
                 """)
                 with self.assertRaises(InvalidBackup):
                     validate_catalog(connection, version=5)
@@ -156,17 +173,19 @@ class InventoryTests(unittest.TestCase):
             copy, *other_copies = updated["owned_copies"]
             self.assertEqual(copy["inventory"][0]["observed_disc"], {
                 "catalog_id": "0002", "side": None, "layers": None, "ring_marks": None,
-                "volume_id": None, "original_version": None,
+                "volume_id": None, "original_version": None, "track_layout": None,
             })
             response = client.put(f"{COPIES}/{copy['id']}", json={
-                "inventory": [dict(line, observed_disc={"volume_id": "DISC_0002", "original_version": "0.02"})],
+                "inventory": [dict(line, observed_disc={
+                    "volume_id": "DISC_0002", "original_version": "0.02", "track_layout": "01 Data",
+                })],
             })
             response.raise_for_status()
             edited, *unchanged = response.json()["owned_copies"]
             self.assertEqual(edited["inventory"][0]["id"], line["id"])
             self.assertEqual(edited["inventory"][0]["observed_disc"], {
                 "catalog_id": "0002", "side": None, "layers": None, "ring_marks": None,
-                "volume_id": "DISC_0002", "original_version": "0.02",
+                "volume_id": "DISC_0002", "original_version": "0.02", "track_layout": "01 Data",
             })
             self.assertEqual(edited["photos"], copy["photos"])
             self.assertEqual(unchanged, other_copies)

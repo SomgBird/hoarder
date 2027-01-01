@@ -2311,6 +2311,8 @@ export interface components {
             ring_marks?: components["schemas"]["DiscRingMark"][] | null;
             /** Side */
             side?: string | null;
+            /** Track Layout */
+            track_layout?: string | null;
             /** Volume Id */
             volume_id?: string | null;
         };

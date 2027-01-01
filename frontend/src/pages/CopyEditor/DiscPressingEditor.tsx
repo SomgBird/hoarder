@@ -26,7 +26,7 @@ export function DiscPressingEditor({ draft, disabled, onChange }: Props) {
   }
 
   return <details className={styles.discPressing}>
-    <summary>Disc pressing ({count}) · Label, side, layers, volume ID, build and ring markings</summary>
+    <summary>Disc pressing ({count}) · Label, side, layers, volume ID, build, track layout and ring markings</summary>
     <fieldset disabled={disabled} className={styles.group} aria-label="Disc pressing">
       <div className={styles.headerFields}>
         {discPressingFields.map(([key, label]) => <div key={key}>

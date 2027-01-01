@@ -10,6 +10,7 @@ export function startDiscPressing(saved?: ObservedDisc | null) {
     layers: String(saved?.layers ?? ""),
     volume_id: saved?.volume_id ?? "",
     original_version: saved?.original_version ?? "",
+    track_layout: saved?.track_layout ?? "",
     ringMarks: (saved?.ring_marks ?? []).map((mark) => ({ ...mark, id: crypto.randomUUID() })),
   };
 }

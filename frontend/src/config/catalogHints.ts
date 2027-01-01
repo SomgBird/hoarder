@@ -22,6 +22,7 @@ const hints: Partial<Record<string, string>> = {
   "Layer count": "Enter the number of layers you verified on this disc. Leave it blank if unknown.",
   "Volume ID": "Copy the volume identifier reported when you read the disc, such as GAME_DISC_01. Leave it blank if unreadable or unknown.",
   "On-disc build": "Enter the build you verified on this disc, such as 1.02-004. Keep the advertised build in Edition and installed updates in the copy’s installation evidence.",
+  "Track layout": "Transcribe the track order and types reported by your reader, such as 01 Data (Mode 1), 02–05 Audio. Leave it blank if unknown.",
   "Ring location": "Identify where you read this code, such as Side A, layer 0 or clear hub. Leave it blank if unknown.",
   "Matrix code": "Transcribe the matrix or runout text around the disc’s center, such as 001-A-02.",
   "Mastering code": "Transcribe the mastering mark as it appears, such as IFPI L001.",

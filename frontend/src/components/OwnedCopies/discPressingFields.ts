@@ -9,6 +9,7 @@ export const discPressingFields = [
   ["layers", "Layer count"],
   ["volume_id", "Volume ID"],
   ["original_version", "On-disc build"],
+  ["track_layout", "Track layout"],
 ] as const;
 
 export const ringKindLabels = {

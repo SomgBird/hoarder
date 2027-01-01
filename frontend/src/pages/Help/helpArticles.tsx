@@ -127,6 +127,7 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
       <p>Choose <strong>Record offline test…</strong> under Digital evidence to start a dated test on the Service tab. Describe what you tried and the conditions in Notes, such as launching single-player after signing in once. Choose a result and save to keep the check in the copy’s test history.</p>
       <p>To record a game disc’s pressing, open <strong>Inventory</strong>, choose Present, Substituted or Partial when available for the disc and expand <strong>Disc pressing</strong>. Enter the label code, side or known layer count. Add a separate ring marking for each matrix, mastering or mould code. Include its location when known, for example Side A, layer 0.</p>
       <p>In the same group, record the <strong>Volume ID</strong> reported by your disc reader and the <strong>On-disc build</strong> you verified on that disc. Leave either field blank if unknown. The intended build for the edition belongs in Page Editor.</p>
+      <p>Use <strong>Track layout</strong> to transcribe the track order and types reported by your disc reader, such as 01 Data (Mode 1), 02–05 Audio. Leave it blank if unknown. Clear the field and save to remove that reading.</p>
       <p>If firmware versions disagree, compare their sources and choose <strong>Version to keep</strong> on General. Save or Apply keeps matching sources and marks the alternatives as disputed. Expand Firmware evidence to review them. Leave unresolved lets you edit other fields without choosing.</p>
       <p>For hardware, enter the <strong>Private serial number</strong> on General exactly as printed. Clear the field and save to remove it. Reopen Edit copy to see it. Lists, searches and printouts omit serials. Full and database backups contain them, so keep those files private.</p>
       <h2>Check the contents</h2>
@@ -209,6 +210,7 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
         needed to use the disc under <strong>Required accessories</strong>. Enter <strong>None</strong> if confirmed
         or leave the field blank if unknown. Give install, play and bonus discs separate rows so you can describe
         and reorder them individually.</p>
+      <p>To record the track layout read from a particular disc, open <strong>Copy Editor → Inventory</strong> and expand <strong>Disc pressing</strong> on that disc.</p>
       <p>For games, <strong>Digital release</strong> opens automatically with the Digital format.
         Open it manually for a physical edition with a download. Use the store or publisher’s public details.
         Choose Base game, DLC or Bundle under <strong>Release type</strong>. Choose Unknown to clear it.

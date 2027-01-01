@@ -20,6 +20,9 @@ function gamePartGuide({ choice, gba }: { choice: string; gba?: boolean }) {
     return "Choose Disc for region and build details." +
       (gba ? " Choose Cartridge to record cartridge readings in Copy Editor." : "");
   }
+  if (isDisc(choice)) {
+    return "Record the track layout you read from a disc in Copy Editor → Inventory → Disc pressing.";
+  }
   if (isCartridge(choice)) {
     return "Use Printed code for the product code expected on the cartridge label." +
       (gba ? " Record your cartridge’s case stamp, software revision and save memory type in Copy Editor → Inventory." : "");

@@ -204,6 +204,14 @@ In the same **Disc pressing** group, enter the **Volume ID** reported by the dis
 
 The copy API accepts `volume_id` and `original_version` under `inventory[].observed_disc`. Both follow the same single-line and omit-or-clear rules as the label code. They use schema 5 with separate revision 1 `disc` and `game_build` details from disc inspection. Older observations reopen with both fields unknown. Keeping the new details separate allows earlier builds to read the pressing record.
 
+### Observed game disc track layout
+
+In Page Editor → Edition → Expected contents, choose **Disc** for the expected part. In Copy Editor → Inventory, choose **Present**, **Substituted** or **Partial** when available, then expand **Disc pressing**. Use **Track layout** to transcribe the order and types reported by your reader, for example `01 Data (Mode 1), 02–05 Audio`. Leave it blank if unknown. The reading counts as one filled field and appears on its inventory row in Copy Editor, Explorer and Layout preview.
+
+The copy API accepts `inventory[].observed_disc.track_layout` as a single line of up to 256 characters with at least one non-whitespace character. It preserves leading zeros, spaces and punctuation. Omit it to keep the reading or send null to clear it independently of other pressing facts. Reclassifying the part keeps the reading available for review. Removing the inventory observation removes its pressing evidence.
+
+The field uses a separate revision 1 `disc` detail with an inspection source in schema 5. Earlier observations reopen with the track layout unknown. Staged backup validation checks the owner, value and uniqueness of the inspection record.
+
 ### Inventory row photos
 
 Attach one or more photos to an expected-part observation or extra in Copy Editor. Save the copy to upload them. The compact thumbnails open Image Viewer from the Inventory tab, Copy Editor’s saved details, and Copies in Explorer and Layout preview. A photo by itself leaves a previously unchecked part unchecked. Clearing a row keeps its photos under general copy photos. Removing a photo uses the existing shared-media reference checks.

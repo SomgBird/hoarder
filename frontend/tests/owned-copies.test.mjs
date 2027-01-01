@@ -1096,3 +1096,32 @@ test("legacy GBA and disc rows explain status requirements and keep readings aft
   assert.match(old.textContent, /read-only/);
   assert.ok([...old.querySelectorAll("input")].some((input) => input.value === "001" && input.matches(":disabled")));
 });
+
+test("clearing a track layout from a collapsed pressing group sends only that pressing change", async (t) => {
+  item.item_type = { name: "game" };
+  item.components = [{ id: "disc", kind: "disc", label: "Game disc" }];
+  const line = { id: "seen", component_id: "disc", state: "present" };
+  const remainingPressing = { catalog_id: "DISC-01", volume_id: "GAME_01" };
+  const save = t.mock.method(itemService, "updateCopy", async () => ({
+    ...item, owned_copies: [{ ...first, inventory: [{ ...line, observed_disc: remainingPressing }] }],
+  }));
+  await render([{
+    ...first, inventory: [{ ...line, observed_disc: { ...remainingPressing, track_layout: "01 Data, 02 Audio" } }],
+  }]);
+  await click("Edit copy");
+  await click("Inventory");
+  const group = inventoryGroups()[0].querySelector("details");
+  assert.match(group.querySelector("summary").textContent, /^Disc pressing \(3\)/);
+  group.open = true;
+  assert.equal(field("Track layout", group).value, "01 Data, 02 Audio");
+  await change("Track layout", "", group);
+  assert.match(group.querySelector("summary").textContent, /^Disc pressing \(2\)/);
+  group.open = false;
+  await click("Save copy");
+  assert.equal(save.mock.callCount(), 1);
+  assert.deepEqual(save.mock.calls[0].arguments[2].inventory, [{
+    ...line, extra_label: null, quantity_seen: null, notes: null, observed_disc: { track_layout: null },
+  }]);
+  assert.match(details().textContent, /Disc label code DISC-01.*Volume ID GAME_01/);
+  assert.doesNotMatch(details().textContent, /Track layout/);
+});
