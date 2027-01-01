@@ -37,12 +37,12 @@ export const trackerService = {
     request(searchPath(itemId, id), { method: "PUT", body: JSON.stringify(draft), allowEmpty: true }),
   deleteSearch: (itemId: number, id: string) =>
     request(searchPath(itemId, id), { method: "DELETE", allowEmpty: true }),
-  check: ({ itemId, id, check }: { itemId: number; id: string; check: Check }) =>
-    request(searchPath(itemId, id) + "/check", { method: "POST", body: JSON.stringify(check), allowEmpty: true }),
-  async verify(itemId: number, search: Search) {
-    const saved = await request<Search>(searchPath(itemId, search.id));
+  check: ({ itemId, id, check, signal }: { itemId: number; id: string; check: Check; signal?: AbortSignal }) =>
+    request(searchPath(itemId, id) + "/check", { method: "POST", body: JSON.stringify(check), signal, allowEmpty: true }),
+  async verify(itemId: number, search: Search, signal?: AbortSignal) {
+    const saved = await request<Search>(searchPath(itemId, search.id), { signal });
     if (saved?.id !== search.id || saved.url !== search.url || !isDestination(saved.url)) {
-      throw new Error("Destination changed. Refresh Tracker and review the new link.");
+      throw new Error("Destination changed. Refresh the list and review the new link.");
     }
   },
 };

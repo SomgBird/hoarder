@@ -7,6 +7,7 @@ import { SelectField } from "@components/SelectField/SelectField";
 import { itemService } from "@services/itemService";
 import { ApiError } from "@services/client";
 import { trackerService, isDestination, type Search, type Wanted } from "@services/trackerService";
+import { openSavedSearch } from "@services/openSavedSearch";
 import styles from "./Tracker.module.css";
 
 type Draft = { itemId: number; id: string; previous?: Search; name: string; url: string };
@@ -116,21 +117,12 @@ export default function Tracker() {
   }
 
   async function openSearch(itemId: number, search: Search) {
-    const tab = window.open("about:blank", "_blank");
-    if (!tab) {
-      setFailure({ message: "Allow popups for Hoarder or copy the displayed address into a new tab." });
-      return;
-    }
-    tab.opener = null;
     setFailure(undefined);
     try {
-      await trackerService.verify(itemId, search);
-      const link = tab.document.createElement("a");
-      link.href = search.url;
-      link.rel = "noreferrer";
-      link.click();
+      if (await openSavedSearch({ itemId, search }) === "blocked") {
+        setFailure({ message: "Allow popups for Hoarder or copy the displayed address into a new tab." });
+      }
     } catch (error) {
-      tab.close();
       setFailure({ message: error instanceof Error ? error.message : describeError(error) });
     }
   }

@@ -86,7 +86,9 @@ export const navigation: readonly NavEntry[] = [
     icon: <MicrosoftExchange variant="32x32_4" />,
   },
   {
+    path: "/shopping-list",
     label: "Shopping List",
+    Component: lazy(() => import("@pages/ShoppingList/ShoppingList")),
     icon: <Notepad2 variant="32x32_4" />,
   },
   {

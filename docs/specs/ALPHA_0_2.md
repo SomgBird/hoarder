@@ -45,7 +45,7 @@ Keep wanted items and saved marketplace searches available between shopping sess
 - Add/remove existing catalog items from a persistent wanted list independently of ownership.
 - Save multiple named search links, including Avito/eBay URLs. Open one or the full set from an explicit user action. Provide a fallback for blocked popup windows.
 - Save **Mark checked** time and display **Last checked**. Define timezone display and unset ordering in the active card.
-- Implement Tracker/Shopping List routes, empty states, item links, narrow layouts and finishing a search.
+- **Implemented** — Shopping List groups saved searches by wanted item. The item’s catalog number links to its item page. Open one search or the item’s full set. If a verified destination could not open, follow its individual link. After reviewing a search, use **Mark checked** in either Shopping List or Tracker. See the [Shopping List verification](../releases/alpha-0.2/TRACKER.md#shopping-list).
 - **Reopen check** — add two wanted items/search sets, mark one checked, restart, open a search and remove one entry. Include all new data in backups. Scraping, automatic purchases and price tracking are outside scope.
 
 ## What to record for each format

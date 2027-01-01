@@ -50,7 +50,21 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
         Times appear in local time. Unchecked searches come first, then the oldest checks for each item.</p>
       <p>Editing the address clears the check time after confirmation. Removing an item from wanted deletes its searches.
         Your catalog record and copies stay in place.</p>
-    </>, related: ["collection", "copies", "backup"],
+    </>, related: ["collection", "shopping", "copies", "backup"],
+  },
+  shopping: {
+    introduction: "Open the marketplace searches you saved in Tracker.",
+    content: <>
+      <h2>Open saved searches</h2>
+      <p>Use the catalog number and title to find the edition you want. Select the title to open its item page.
+        Choose <strong>Open search</strong> for one search or <strong>Open all searches</strong> for that item's full set.</p>
+      <p>If your browser blocks a tab, use the <strong>Open in new tab</strong> link beside that search.
+        If a saved search changed or could not be verified, choose <strong>Refresh</strong> and review the current address.</p>
+      <h2>Record a check</h2>
+      <p>Return to Shopping List after reviewing the results and choose <strong>Mark checked</strong> for each search
+        you reviewed. Opening a tab leaves <strong>Last checked</strong> as it was.
+        Check times appear in local time and are shared with Tracker.</p>
+    </>, related: ["tracker", "collection"],
   },
   backup: {
     introduction: "Use Collection → Backup and restore to move your collection or recover an earlier copy.",

@@ -40,7 +40,7 @@ The owner prioritized wanted tracking before scanning and a dedicated Notificati
 - [x] Add and remove wanted items independently of ownership.
 - [x] Save named searches in Tracker and update **Last checked** for each search.
 - [x] Filter wanted items and collapse compact search lists inside the [scrollable Tracker window](docs/releases/alpha-0.2/TRACKER.md#long-wanted-lists).
-- [ ] Open one search or a group from Shopping List, with a fallback for blocked popups.
+- [x] [Open one search or a group from Shopping List](docs/releases/alpha-0.2/TRACKER.md#shopping-list), with a fallback for blocked popups.
 
 ### Catalog upgrade
 

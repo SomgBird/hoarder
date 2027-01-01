@@ -60,3 +60,15 @@ Local UI changes based on `954974c`. From `frontend`, `npm test` passed 165 test
 
 - Used a disposable collection and headless Chrome with three wanted items and 36 searches, including long addresses. At 1200 × 800 and 390 × 800 the document matched the viewport and the wanted list scrolled internally. Checked the brick theme at both widths and Windows 95 at 390 px.
 - Used Page Down inside the list, filtered to one title, collapsed the matching list, cleared the filter and toggled all lists. Saved a search by keyboard, reloaded, marked a search checked and cancelled an edit. After restarting the API and reloading, all 37 searches appeared with one recorded check. Enter opened the updated Tracker Help. Filters and folding are temporary view settings.
+
+## Shopping List
+
+2027-01-01 · `hoarder-alpha-0.2` · local changes based on `64ee526`.
+
+- In headless macOS Chrome at 1200 px, opened Shopping List by keyboard from the main navigation. Verified the empty list, an item without searches, and the item link to Collection Manager. Opened one search with Enter and the full two-search group with the group button. The destination pages had no opener or referrer.
+- Simulated partial and complete popup denial by controlling the blank-tab calls in Chrome. Each blocked search offered its own keyboard-accessible link. Following one fallback opened the expected destination. Changing a saved URL between loading the list and opening a group withheld that row’s fallback until refresh.
+- The two searches remained unchecked through the opening actions. Marked one checked with Enter and verified Tracker showed only one unchecked search. The local timestamp and both searches reopened after restarting the browser and API.
+- Enter opened the Shopping List Help topic. At 390 px in Modern Dark, the group control fit the viewport and had a visible keyboard focus indicator. The browser walkthrough used a disposable collection and intercepted fictional marketplace URLs.
+- The [frontend regressions](../../../frontend/tests/tracker.test.mjs) cover synchronous tab reservation, stale and blocked destinations, empty and failed list loads, preservation of the timestamp on check retry and reloading after a confirmed write without reposting the check.
+
+From `frontend`, all 227 tests passed. Lint, build and the generated API type drift check passed. Vite reported its main chunk size warning. From `backend`, the unittest suite ran 172 tests with one Windows-only skip. Local Markdown links and `git diff --check` passed.

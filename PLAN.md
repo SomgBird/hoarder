@@ -2,22 +2,23 @@
 
 Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-alpha` on this branch. See the [release evidence](docs/releases/alpha-0.1/README.md), [backup specification](docs/specs/BACKUP_RESTORE.md) and [pre-alpha history](docs/history/PRE_ALPHA_PLAN.md). Follow the [agent workflow](docs/development/WORKFLOW.md) and [alpha roadmap](ROADMAP.md).
 
-## Active task — Alpha 0.2 remaining expected cartridge details
+## Active task — Alpha 0.2 Shopping List
 
-- **Status** — Verified. Alpha 0.2 remains in progress. The [territory code](docs/releases/alpha-0.2/INVENTORY.md#expected-cartridge-territory-code) feature was committed in `c9b59d3`.
-- **Owner requirements** — Complete the remaining explicit Cartridge entries in the [game checklist](docs/specs/ALPHA_0_2.md#format-implementation-checklist). Follow the [conditional field guidelines](docs/development/CODING_GUIDELINES.md#making-conditional-fields-discoverable). Keep Edition compact, preserve linked copies and keep Explorer read-only. Keep shopping and printing in Alpha 0.2, with wanted tracking before scanning.
-- **Collector action** — Describe the expected cartridge in Page Editor → Edition → Expected contents. Record the label product code, printed revision, board, save technology, clock, sensors and link support as known.
-- **After reopening** — These details follow their expected part in Edition, Explorer and Layout preview. Copy Editor shows the same expected values beside observations of the owned cartridge.
-- **Existing support and gap addressed** — Printed code holds the expected label product code. The counted [Cartridge details](docs/specs/CATALOG_DATABASE.md#expected-cartridge-specifications) group now stores printed revision, board, save technology, real-time clock, sensors and link support. Copy Editor keeps observations separately and shows the expected specifications in a collapsed group on the matching row.
-- **Implemented defaults** — Optional transcriptions for the text fields and Unknown, Present or Absent for the clock. Reclassification keeps saved details visible with independent clear controls.
+- **Status** — Verified. Alpha 0.2 remains in progress. The previous [cartridge specifications](docs/releases/alpha-0.2/INVENTORY.md#expected-cartridge-specifications) landed in `64ee526`.
+- **Owner requirements** — Keep wanted tracking before scanning and retain shopping and barcode printing. Implement the [Shopping List outcome](docs/specs/ALPHA_0_2.md#wanted-list-and-shopping).
+- **Collector action** — Open one search or all saved searches for an item from Shopping List. If a popup is blocked, follow that search’s individual link. Mark each search checked after reviewing it.
+- **After reopening** — Shopping List reads the same wanted items, saved searches and check times as Tracker. Check times display in local time, with never-checked searches first within each item.
+- **Existing support** — Tracker stores and verifies saved searches, updates each timestamp independently and stores everything in collection backups.
+- **Delivered** — Shopping List has its own navigation entry, item links, empty states and contextual Help. It uses the existing Tracker API to verify each destination and record explicit checks.
+- **Implemented defaults** — Group by wanted item and show its catalog identity. Keep search editing in Tracker. Offer fallback links only for verified destinations that did not open.
 
 ## Acceptance checks
 
-- [x] Discover Cartridge details on a new or legacy game part and save all checklist fields, including an explicit absent clock.
-- [x] Verify minimal field writes, 422 validation, retries, reclassification, independent clearing and Cancel.
-- [x] Verify reorder, restart, restore and earlier collections with unchanged linked observations.
-- [x] Check keyboard, contextual Help, read-only views, and 1200 px and 390 px layouts.
-- [x] Finish backend, frontend and API checks.
+- [x] Open one search and a full group from Shopping List. Confirm no automatic opens or check-time changes.
+- [x] Exercise fully and partially blocked popups, stale destinations, refresh and check retry.
+- [x] Reopen saved searches and explicit check times after restarting the disposable collection.
+- [x] Verify keyboard access, contextual Help and 1200 px and 390 px layouts.
+- [x] Finish frontend checks and record evidence.
 
 ## Decisions and invariants
 
@@ -32,8 +33,8 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 
 | Field | Checkpoint |
 | --- | --- |
-| Date, branch, revision | 2027-01-01 on `hoarder-alpha-0.2`, based on `c9b59d3`. No push. |
-| Outcome | This commit records the remaining expected cartridge specifications, generated types, tests and verification evidence. |
-| Checks | Backend suite ran 172 tests with one Windows-only skip. All 225 frontend tests passed. Lint, build, generated API types, drift check, local links and `git diff --check` passed. See the [walkthrough and compatibility evidence](docs/releases/alpha-0.2/INVENTORY.md#expected-cartridge-specifications). |
+| Date, branch, revision | 2027-01-01 on `hoarder-alpha-0.2`, based on `64ee526`. Local changes only. |
+| Outcome | Shopping List implementation, regressions and roadmap evidence are uncommitted. The branch started with a clean working tree. |
+| Checks | Backend suite ran 172 tests with one Windows-only skip. All 227 frontend tests, lint, build, API type drift, local Markdown links and `git diff --check` passed. See the [Shopping List browser walkthrough](docs/releases/alpha-0.2/TRACKER.md#shopping-list). |
 | Open issues | Live walkthroughs for disc catalog IDs and accessories and the release-wide alternate-theme review remain open. Closing the restore tab can lose its pending token. See [navigation and manual create retry findings](docs/development/CODE_REVIEW.md#remaining-findings). |
-| Next action | Implement opening one or more saved searches from Shopping List, including the popup fallback. See [wanted list and shopping](ROADMAP.md#wanted-list-and-shopping). |
+| Next action | Render supported stored barcode symbols below Languages by default while honoring saved layouts. Follow the [barcode display and printing spec](docs/specs/ALPHA_0_2.md#barcode-display-and-printing). |
