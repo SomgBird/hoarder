@@ -64,6 +64,7 @@ export function cartridgeChanges(current: Part["expected_cartridge"], previous: 
     const value = current?.[key] ?? "";
     if (value !== (previous?.[key] ?? "")) changes[key] = value.trim() ? value : null;
   }
+  if ((current?.rtc ?? null) !== (previous?.rtc ?? null)) changes.rtc = current?.rtc ?? null;
   return changes;
 }
 

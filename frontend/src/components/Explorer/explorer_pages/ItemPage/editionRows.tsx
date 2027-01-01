@@ -1,5 +1,6 @@
 import type { ItemRead } from "@types";
-import { expectedCartridgeFields } from "@config/expectedCartridge";
+import { CatalogLabel } from "@components/CatalogLabel/CatalogLabel";
+import { expectedCartridgeFacts } from "@config/expectedCartridge";
 import {
   digitalGroups, digitalReleaseTypeLabel, digitalReleaseTypes, publishedPackageSizeLabel,
 } from "@config/digitalRelease";
@@ -50,8 +51,8 @@ export function editionRows({ edition, components, digital_release: digitalRelea
           <strong>{part.label}</strong>{part.quantity === null ? " · Quantity unknown" : ` × ${part.quantity}`}
           {part.optional && " (optional)"}
           <div>{[part.kind, part.medium, part.role].filter(Boolean).join(" · ")}</div>
-          {expectedCartridgeFields.map(([key, label]) => part.expected_cartridge?.[key] && <div key={key}>
-            {label} <span className={styles.printedCode}>{part.expected_cartridge[key]}</span>
+          {expectedCartridgeFacts(part.expected_cartridge).map(({ key, label, value }) => <div key={key}>
+            <CatalogLabel label={label} /> <span className={styles.printedCode}>{value}</span>
           </div>)}
           {part.expected_disc?.family && <div>Disc family <span className={styles.printedCode}>{part.expected_disc.family}</span></div>}
           {part.expected_disc?.region && <div>Disc region <span className={styles.printedCode}>{part.expected_disc.region}</span></div>}

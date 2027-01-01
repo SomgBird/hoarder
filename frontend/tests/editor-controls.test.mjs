@@ -1309,6 +1309,44 @@ test("a retained territory code can be cleared independently of cartridge family
   }] });
 });
 
+test("cartridge specifications save from a collapsed group and an absent clock counts as an edit", async () => {
+  const item = { ...storedItem, item_type: { name: "game" }, details: { type_name: "game" },
+    components: [{ id: "cart", label: "Game cartridge", kind: "Cartridge",
+      expected_cartridge: { family: "Custom card", territory: "USA" } }] };
+  await render(createElement(PageEditorWorkspace, { existingItem: item, onClose() {} }));
+  await click(tab("Edition"));
+  const contents = section("Expected contents");
+  const picker = contents.querySelector('[aria-label="Part type"]');
+  const group = contents.querySelector("details");
+  const getControl = (label) => [...group.querySelectorAll("label")].find((entry) => entry.textContent === label).control;
+  await click(group.querySelector("summary"));
+  const clock = getControl("Real-time clock");
+  assert.equal(clock.value, "");
+  await choose(clock, "false");
+  await choose(picker, "Manual");
+  assert.equal(getControl("Real-time clock").value, "Absent");
+  await click(button("Save"));
+  assert.match(container.textContent, /Choose Cartridge to save the edited cartridge details/);
+  assert.equal(document.activeElement, picker);
+  await choose(picker, "Cartridge");
+  for (const [label, value] of [["Printed revision", "Rev. 02"], ["Expected board", "BOARD-001"],
+    ["Save technology", "EEPROM"], ["Sensors", "None"], ["Link features", "Link cable"]]) {
+    await type(getControl(label), value);
+  }
+  await type(contents.querySelector('[aria-label="Printed code"]'), "LABEL-01");
+  await click(group.querySelector("summary"));
+  assert.equal(group.open, false);
+  assert.match(group.querySelector("summary").textContent, /^Cartridge details \(8\)/);
+  await click(button("Save"));
+  assert.deepEqual(savedPayload, { components: [{
+    id: "cart", label: "Game cartridge", kind: "Cartridge", printed_code: "LABEL-01",
+    expected_cartridge: {
+      printed_revision: "Rev. 02", pcb_revision: "BOARD-001", memory_type: "EEPROM",
+      sensors: "None", link_mode: "Link cable", rtc: false,
+    },
+  }] });
+});
+
 test("platform advice follows the selected primary platform and clears when the platform or type changes", async () => {
   await render(createElement(PageEditorWorkspace, {
     initialData: { pageType: "item", itemType: "game", title: "Example" }, onClose() {},

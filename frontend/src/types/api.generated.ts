@@ -1380,6 +1380,18 @@ export interface components {
         ExpectedCartridge: {
             /** Family */
             family?: string | null;
+            /** Link Mode */
+            link_mode?: string | null;
+            /** Memory Type */
+            memory_type?: string | null;
+            /** Pcb Revision */
+            pcb_revision?: string | null;
+            /** Printed Revision */
+            printed_revision?: string | null;
+            /** Rtc */
+            rtc?: boolean | null;
+            /** Sensors */
+            sensors?: string | null;
             /** Territory */
             territory?: string | null;
         };

@@ -147,17 +147,27 @@ Family, region and catalog ID use the `disc` detail profile. The intended build,
 
 In Page Editor → Edition → Expected contents, choose **Cartridge** and expand **Cartridge details**. Choose a suggestion or type the advertised cartridge or game card family. Existing **Game (cartridge)** parts can keep their type. The field is available across game formats. Leave it blank when unknown.
 
-The optional `components[].expected_cartridge.family` accepts a single line of up to 256 characters and preserves the submitted wording. Omit the field to preserve a saved family. Send null for the field or object to clear it. Reordering or reclassifying a part preserves its saved family. A reclassified part shows the family read-only and offers **Clear cartridge family**. To save a new family, choose Cartridge again. Explorer and Layout preview show the family in Info. Copy Editor labels it **Expected cartridge family** alongside the part’s own observations.
+The optional `components[].expected_cartridge.family` accepts a single line of up to 256 characters and preserves the submitted wording. Omit the field to preserve a saved family. Send null for the field to clear it. Reordering or reclassifying a part preserves its saved family. A reclassified part shows the family read-only and offers **Clear cartridge family**. To save a new family, choose Cartridge again. Explorer and Layout preview show the family in Info. Copy Editor shows it under **Expected cartridge details** alongside the part’s own observations.
 
 Schema 5 stores the family on the component in a revision 1 `cartridge` detail with a Page Editor source. Older parts reopen with no family until recorded. Backup validation checks the owner, uniqueness and value. Removing an unused part removes its Page Editor profiles. Linked observations continue to protect the part from removal.
 
 ### Expected cartridge territory code
 
-Use **Territory code** in **Cartridge details** to record the advertised code for that cartridge or game card, such as `USA`. Choose a suggestion or enter the publisher’s wording. Use **Printed code** for the full product code. The edition market and anything actually read from an owned cartridge stay in their own fields. Leave Territory code blank if unknown. Explorer and Layout preview show it beside the matching expected part. Copy Editor displays it as **Expected territory code**.
+Use **Territory code** in **Cartridge details** to record the advertised code for that cartridge or game card, such as `USA`. Choose a suggestion or enter the publisher’s wording. Use **Printed code** for the full product code. The edition market and anything actually read from an owned cartridge stay in their own fields. Leave Territory code blank if unknown. Explorer and Layout preview show it beside the matching expected part. Copy Editor displays it under **Expected cartridge details**.
 
-The API accepts optional `components[].expected_cartridge.territory` as a single line of up to 256 characters with at least one non-whitespace character. Omit it to preserve a saved code or send null for the field to clear it independently. A null `expected_cartridge` clears both the family and territory. Switching the part type retains the saved details. Choose Cartridge to edit them again or use **Clear territory code** on a reclassified part.
+The API accepts optional `components[].expected_cartridge.territory` as a single line of up to 256 characters with at least one non-whitespace character. Omit it to preserve a saved code or send null for the field to clear it independently. A null `expected_cartridge` clears all cartridge details. Switching the part type retains the saved details. Choose Cartridge to edit them again or use **Clear territory code** on a reclassified part.
 
 The code uses a separate schema 5 `release` detail on the expected component with a Page Editor source. Earlier parts that have a saved family reopen with an unknown territory. Backup validation checks that the code belongs to a distinct game component and validates its value.
+
+### Expected cartridge specifications
+
+Use **Printed code** on the expected part for the complete label product code, including its prefix and suffix. In **Cartridge details**, use **Printed revision** for the separate version printed for the expected part and **Expected board** for its documented board designation. The PCB marking and software header actually read from a copy belong in Copy Editor.
+
+Record **Save technology**, **Real-time clock**, **Sensors** and **Link features** as documented for the expected part. Leave a field empty if unknown. Enter `None` in a text field for a confirmed absence, or choose **Absent** in Real-time clock. A recorded battery marking on an owned unit stays separate from the clock specification.
+
+The API accepts text fields `printed_revision`, `pcb_revision`, `memory_type`, `sensors` and `link_mode` under `components[].expected_cartridge`. They follow the territory code’s text and field patch rules. The optional boolean `rtc` maps to Present, Absent or Unknown when null. Omitting any field preserves it. Clearing a field preserves the other details, printed product code and copy observations. Reclassified parts keep their values visible with an individual clear button.
+
+Schema 5 stores these Page Editor facts in separate revision 1 details on the component. The `release` profile stores the printed revision wording in `publication_label`, the `board_part` profile stores the expected board, and the `cartridge` profile stores the features. Earlier records reopen with the new specifications unknown. Explorer and Layout preview list the saved values in Info. Copy Editor groups them under **Expected cartridge details** on the same row as the observed cartridge.
 
 ### Digital game release
 

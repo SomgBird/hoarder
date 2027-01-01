@@ -1,8 +1,9 @@
 import { useRef, type MouseEvent } from "react";
 import { New16 } from "@react95/icons";
 import { Button, Input, TextArea } from "@react95/core";
+import { CatalogLabel } from "@components/CatalogLabel/CatalogLabel";
 import { isCartridge, isDisc } from "@config/partTypes";
-import { expectedCartridgeFields } from "@config/expectedCartridge";
+import { expectedCartridgeFacts } from "@config/expectedCartridge";
 import { describePart, stateLabels } from "@components/OwnedCopies/inventory";
 import { SelectField } from "@components/SelectField/SelectField";
 import type { OwnedCopyRead } from "@types";
@@ -69,7 +70,10 @@ export function CopyInventory({ rows, gba, game, serviceEvents, testEvents, disa
       {rows.map((row) => {
         const fixed = row.state === "unknown" || row.state === "missing";
         const title = row.part ? describePart(row.part) : "Extra";
-        const isGbaCartridge = gba && isCartridge(row.part?.kind);
+        const cartridge = isCartridge(row.part?.kind);
+        const isGameCartridge = (game || gba) && cartridge;
+        const isGbaCartridge = gba && cartridge;
+        const expectedFacts = expectedCartridgeFacts(row.part?.expected_cartridge);
         const isGameDisc = game && isDisc(row.part?.kind);
         const hasCartridge = row.markings.some((mark) => mark.saved.length > 0) || !!row.headers?.length ||
           !!row.saveMemoryReports?.length;
@@ -83,11 +87,7 @@ export function CopyInventory({ rows, gba, game, serviceEvents, testEvents, disa
               <strong>{row.part?.label ?? "Extra"}</strong>
               {row.part && <div>{[row.part.quantity != null && `Expected ${row.part.quantity}`, row.part.optional && "Optional"]
                 .filter(Boolean).join(" · ")}</div>}
-              {expectedCartridgeFields.map(([key, label]) => row.part?.expected_cartridge?.[key] && <div key={key}>
-                Expected {label.toLowerCase()}{" "}
-                <span className={styles.printedCode}>{row.part.expected_cartridge[key]}</span>
-              </div>)}
-              {isGbaCartridge && row.part?.printed_codes?.map((code) => <div key={code}>
+              {isGameCartridge && row.part?.printed_codes?.map((code) => <div key={code}>
                 Expected printed code <span className={styles.printedCode}>{code}</span>
               </div>)}
             </div>
@@ -130,6 +130,12 @@ export function CopyInventory({ rows, gba, game, serviceEvents, testEvents, disa
           </div>
           <InventoryRowPhotos title={row.part?.label || row.label.trim() || title} photos={rowPhotos}
             onAdd={(files) => onAddPhotos(row.id, files)} onRemove={onRemovePhoto} />
+          {expectedFacts.length > 0 && <details className={styles.discPressing}>
+            <summary>Expected cartridge details ({expectedFacts.length})</summary>
+            {expectedFacts.map(({ key, label, value }) => <div key={key}>
+              <CatalogLabel label={label} /> <span className={styles.printedCode}>{value}</span>
+            </div>)}
+          </details>}
           {fixed && (isGameDisc || isGbaCartridge) && <p>To enter readings, choose Present, Substituted or Partial when available.</p>}
           {!isGameDisc && row.discPressing?.saved && <p>Saved readings are read-only until the part type is Disc.</p>}
           {row.discPressing && (isGameDisc || row.discPressing.saved) && <DiscPressingEditor

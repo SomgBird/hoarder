@@ -64,7 +64,7 @@ export function useItemEditor({ initialData, existingItem }: ItemEditorSource, o
       }
       if (itemType !== "game" || part.custom || !isCartridge(part.kind)) {
         const changes = cartridgeChanges(part.expected_cartridge, saved?.expected_cartridge);
-        if (Object.values(changes).some(Boolean)) {
+        if (Object.values(changes).some((value) => value != null)) {
           return { index, field: "kind", message: "Choose Cartridge to save the edited cartridge details or clear them." };
         }
       }

@@ -2,7 +2,9 @@
 from datetime import date
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, create_model, model_validator
+from pydantic import (
+    AfterValidator, AliasChoices, BaseModel, ConfigDict, Field, StringConstraints, create_model, model_validator,
+)
 
 
 Text = Annotated[str, StringConstraints(min_length=1, max_length=4096, pattern=r"\S")]
@@ -10,6 +12,7 @@ PrintedMarking = Annotated[str, Field(max_length=256, pattern=r"^[^\r\n\x00]*[^\
 EXPECTED_DISC_SOURCE = "page_editor_expected_disc"
 EXPECTED_CARTRIDGE_SOURCE = "page_editor_expected_cartridge"
 EXPECTED_CARTRIDGE_TERRITORY_SOURCE = "page_editor_expected_cartridge_territory"
+EXPECTED_CARTRIDGE_DETAILS_SOURCE = "page_editor_expected_cartridge_details"
 Count = Annotated[int, Field(ge=0, le=2**63 - 1)]
 Positive = Annotated[int, Field(gt=0, le=2**63 - 1)]
 Byte = Annotated[int, Field(ge=0, le=255)]
@@ -53,7 +56,33 @@ class ExpectedCartridgeTerritory(DetailFields):
     territory: PrintedMarking | None = None
 
 
-class ExpectedCartridge(ExpectedCartridgeFamily, ExpectedCartridgeTerritory):
+class ExpectedCartridgeRevision(DetailFields):
+    printed_revision: PrintedMarking | None = None
+
+
+class ExpectedCartridgeReleaseRecord(ExpectedCartridgeRevision):
+    # Use the release profile's existing field so earlier schema 5 readers can validate the archive.
+    printed_revision: PrintedMarking | None = Field(
+        default=None, validation_alias=AliasChoices("publication_label", "printed_revision"),
+        serialization_alias="publication_label",
+    )
+
+
+class ExpectedCartridgeBoard(DetailFields):
+    pcb_revision: PrintedMarking | None = None
+
+
+class ExpectedCartridgeFeatures(DetailFields):
+    memory_type: PrintedMarking | None = None
+    rtc: bool | None = None
+    sensors: PrintedMarking | None = None
+    link_mode: PrintedMarking | None = None
+
+
+class ExpectedCartridge(
+    ExpectedCartridgeFamily, ExpectedCartridgeTerritory, ExpectedCartridgeRevision,
+    ExpectedCartridgeBoard, ExpectedCartridgeFeatures,
+):
     pass
 
 
@@ -61,6 +90,11 @@ EXPECTED_PART_PROFILES = {
     EXPECTED_DISC_SOURCE: {"disc": ExpectedDiscMedia, "game_build": ExpectedDiscBuild},
     EXPECTED_CARTRIDGE_SOURCE: {"cartridge": ExpectedCartridgeFamily},
     EXPECTED_CARTRIDGE_TERRITORY_SOURCE: {"release": ExpectedCartridgeTerritory},
+    EXPECTED_CARTRIDGE_DETAILS_SOURCE: {
+        "release": ExpectedCartridgeReleaseRecord,
+        "board_part": ExpectedCartridgeBoard,
+        "cartridge": ExpectedCartridgeFeatures,
+    },
 }
 
 OBSERVED_DISC_SOURCE = "copy_editor_observed_disc"

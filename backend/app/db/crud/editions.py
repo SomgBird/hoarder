@@ -10,7 +10,8 @@ from app.db.models.catalog import (
 )
 from app.db.schemas import ItemCreate, ItemUpdate
 from app.db.schemas.catalog import (
-    EXPECTED_CARTRIDGE_SOURCE, EXPECTED_CARTRIDGE_TERRITORY_SOURCE, EXPECTED_DISC_SOURCE, ExpectedCartridge, ExpectedDisc,
+    EXPECTED_CARTRIDGE_DETAILS_SOURCE, EXPECTED_CARTRIDGE_SOURCE, EXPECTED_CARTRIDGE_TERRITORY_SOURCE,
+    EXPECTED_DISC_SOURCE, ExpectedCartridge, ExpectedDisc,
 )
 from app.db.schemas.editions import ComponentRead, ComponentWrite
 from app.errors import ConflictError, InvalidReferenceError
@@ -23,7 +24,9 @@ from .inventory import count_conflict
 
 PRINTED_PART_SCHEME = "part"
 PRINTED_PART_LOCATION = "printed"
-CARTRIDGE_LOCATORS = (EXPECTED_CARTRIDGE_SOURCE, EXPECTED_CARTRIDGE_TERRITORY_SOURCE)
+CARTRIDGE_LOCATORS = (
+    EXPECTED_CARTRIDGE_SOURCE, EXPECTED_CARTRIDGE_TERRITORY_SOURCE, EXPECTED_CARTRIDGE_DETAILS_SOURCE,
+)
 EXPECTED_PART_FIELDS = {"expected_disc": (EXPECTED_DISC_SOURCE,), "expected_cartridge": CARTRIDGE_LOCATORS}
 COMPONENT_DETAIL_FIELDS = set(EXPECTED_PART_FIELDS) | {"printed_code"}
 
@@ -45,11 +48,13 @@ def read_components(session: Session, item_id: int) -> list[ComponentRead]:
                 codes.append(identifier.value)
         for component_id, groups in load_expected_parts(session, item_id).items():
             if EXPECTED_DISC_SOURCE in groups:
-                reads[component_id].expected_disc = ExpectedDisc(**read_expected_part_fields(groups[EXPECTED_DISC_SOURCE]))
-            family = read_expected_part_fields(groups.get(EXPECTED_CARTRIDGE_SOURCE, {}))
-            territory = read_expected_part_fields(groups.get(EXPECTED_CARTRIDGE_TERRITORY_SOURCE, {}))
-            if family or territory:
-                reads[component_id].expected_cartridge = ExpectedCartridge(**family, **territory)
+                fields = read_expected_part_fields(EXPECTED_DISC_SOURCE, groups[EXPECTED_DISC_SOURCE])
+                reads[component_id].expected_disc = ExpectedDisc(**fields)
+            cartridge_fields = {}
+            for locator in CARTRIDGE_LOCATORS:
+                cartridge_fields.update(read_expected_part_fields(locator, groups.get(locator, {})))
+            if cartridge_fields:
+                reads[component_id].expected_cartridge = ExpectedCartridge(**cartridge_fields)
     return list(reads.values())
 
 

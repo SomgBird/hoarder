@@ -1,7 +1,6 @@
 """Shared part facts entered in Page Editor."""
 from collections import defaultdict
 from datetime import datetime, timezone
-import json
 from uuid import UUID, uuid4
 
 from sqlalchemy import tuple_
@@ -30,10 +29,11 @@ def load_expected_parts(session: Session, item_id: int, *, component_ids: set[UU
     return records
 
 
-def read_expected_part_fields(records: dict[str, DetailRecord]) -> dict:
+def read_expected_part_fields(locator: str, records: dict[str, DetailRecord]) -> dict:
     fields = {}
-    for record in records.values():
-        fields.update(json.loads(record.data_json))
+    for kind, record in records.items():
+        profile = EXPECTED_PART_PROFILES[locator][kind]
+        fields.update(profile.model_validate_json(record.data_json).model_dump(exclude_none=True))
     return fields
 
 
@@ -55,7 +55,7 @@ def save_expected_part(session: Session, *, item_id: int, component_id: UUID, lo
             continue
         if updated.model_dump(exclude_none=True):
             if current:
-                current.data_json = updated.model_dump_json(exclude_none=True)
+                current.data_json = updated.model_dump_json(exclude_none=True, by_alias=True)
                 current.recorded_at = datetime.now(timezone.utc)
             else:
                 add_expected_part_record(session, item_id=item_id, component_id=component_id,
@@ -73,6 +73,6 @@ def add_expected_part_record(session: Session, *, item_id: int, component_id: UU
     session.flush()
     session.add(DetailRecord(
         id=uuid4(), item_id=item_id, component_id=component_id, source_id=source.id, kind=kind,
-        schema_rev=1, status="accepted", data_json=fields.model_dump_json(exclude_none=True),
+        schema_rev=1, status="accepted", data_json=fields.model_dump_json(exclude_none=True, by_alias=True),
         recorded_at=datetime.now(timezone.utc),
     ))
