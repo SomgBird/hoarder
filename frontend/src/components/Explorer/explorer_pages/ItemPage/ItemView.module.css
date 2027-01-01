@@ -76,6 +76,13 @@
   font-size: 0.85em;
 }
 
+@container (width > 560px) {
+  /* Give retail bars room for their narrowest lines in the two-column view. */
+  .right_column:has([data-page-block="barcodes"] svg) {
+    flex: 0 0 max(25%, min(260px, 45%));
+  }
+}
+
 @container (max-width: 560px) {
   .container { flex-direction: column; }
 }

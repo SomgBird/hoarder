@@ -1,0 +1,17 @@
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list li + li { margin-block-start: 0.75em; }
+
+.symbol {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  margin-block-end: 0.25em;
+  forced-color-adjust: none;
+}
+
+.value { white-space: pre-wrap; }

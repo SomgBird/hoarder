@@ -124,6 +124,10 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
       <h2>Working with a page</h2>
       <p>Use <strong>File → New page…</strong> to start a new item. When an item is open, <strong>Edit → Edit page…</strong> opens its editor and <strong>File → Delete item…</strong> asks for confirmation before deleting it.</p>
       <p>Explorer’s Help menu and toolbar open this topic. About Hoarder opens the application information page.</p>
+      <h2>Barcodes</h2>
+      <p>Barcodes appear below Languages in the default layout. Inspect the saved value and type under each symbol.
+        Hoarder draws EAN-13, EAN-8, UPC-A and ISBN-13. An unsupported type or invalid number appears as text with
+        an explanation. To change a barcode, open <strong>Page Editor → Catalog</strong>.</p>
       <h2>Owned copies</h2>
       <p>The item page shows the grade and notes for each recorded copy. To make changes, use <strong>Edit → Edit copies…</strong> or the <strong>Copies</strong> toolbar button. Both open Copy Editor for the item shown in Explorer.</p>
     </>, related: ["copies", "collection", "filters", "edit-item", "delete-item"],
@@ -257,6 +261,10 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
       <p>Under <strong>Gallery</strong>, choose <strong>Add images…</strong>, select photos from your collection, and choose <strong>Add selected</strong>. Give each image its own caption. Use <strong>Move up</strong>, <strong>Move down</strong>, or <strong>Remove</strong> to arrange the gallery before saving.</p>
       <p>For a franchise page, edit the <strong>Introduction</strong> and choose <strong>Save franchise page</strong>. The member list follows the franchise assignments on the items.</p>
       <p>For a custom page, edit each text, gallery or link independently. Use <strong>Move up</strong> and <strong>Move down</strong> to arrange blocks. With a block's controls focused, <strong>Alt+Up</strong> and <strong>Alt+Down</strong> also move it. <strong>Remove block</strong> removes it from the page and keeps linked records and photos used elsewhere. Save keeps the new order at the original address; <strong>Cancel</strong> discards pending content, reorder and removal changes.</p>
+      <h2>Barcodes</h2>
+      <p>Enter the complete barcode in <strong>Catalog → Barcodes</strong>, including leading zeroes and the check digit.
+        Choose its printed type. Spaces and hyphens in the saved value stay visible. After saving, open
+        <strong> Layout → Preview</strong> to see the same barcode symbols and text as in Explorer.</p>
       <h2>Arranging an item page</h2>
       <p>Open the item's <strong>Layout</strong> tab. The main and side columns contain its live catalog sections. Move <strong>Owned copies</strong> above <strong>Description</strong> with <strong>Move up</strong>, or focus the block's controls and press <strong>Alt+Up</strong>. A section can also move to the other column. Each built-in section stays on the page once; its contents follow the catalog and newly recorded copies.</p>
       <p>Use <strong>Add text</strong>, <strong>Add gallery</strong> or <strong>Add link</strong> in either column to insert your own content. Move it between sections or remove it without changing the catalog fields. Choose a <strong>Page theme</strong> and scroll to <strong>Preview</strong> to inspect your draft. The preview uses saved catalog details; its links keep you in the editor. New items show their catalog preview after creation.</p>

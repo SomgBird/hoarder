@@ -2,22 +2,20 @@
 
 Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-alpha` on this branch. See the [release evidence](docs/releases/alpha-0.1/README.md), [backup specification](docs/specs/BACKUP_RESTORE.md) and [pre-alpha history](docs/history/PRE_ALPHA_PLAN.md). Follow the [agent workflow](docs/development/WORKFLOW.md) and [alpha roadmap](ROADMAP.md).
 
-## Active task — Alpha 0.2 Shopping List
+## Active task — Alpha 0.2 barcode display
 
-- **Status** — Verified. Alpha 0.2 remains in progress. The previous [cartridge specifications](docs/releases/alpha-0.2/INVENTORY.md#expected-cartridge-specifications) landed in `64ee526`.
-- **Owner requirements** — Keep wanted tracking before scanning and retain shopping and barcode printing. Implement the [Shopping List outcome](docs/specs/ALPHA_0_2.md#wanted-list-and-shopping).
-- **Collector action** — Open one search or all saved searches for an item from Shopping List. If a popup is blocked, follow that search’s individual link. Mark each search checked after reviewing it.
-- **After reopening** — Shopping List reads the same wanted items, saved searches and check times as Tracker. Check times display in local time, with never-checked searches first within each item.
-- **Existing support** — Tracker stores and verifies saved searches, updates each timestamp independently and stores everything in collection backups.
-- **Delivered** — Shopping List has its own navigation entry, item links, empty states and contextual Help. It uses the existing Tracker API to verify each destination and record explicit checks.
-- **Implemented defaults** — Group by wanted item and show its catalog identity. Keep search editing in Tracker. Offer fallback links only for verified destinations that did not open.
+- **Status** — Verified on `hoarder-alpha-0.2` after committing [Shopping List](docs/releases/alpha-0.2/TRACKER.md#shopping-list) in `9e4c2b9`.
+- **Owner requirements** — Follow the [barcode display and printing spec](docs/specs/ALPHA_0_2.md#barcode-display-and-printing). Show barcodes below Languages by default and preserve saved layouts.
+- **Collector action** — Save typed barcode values in Page Editor → Catalog. Open the item in Explorer or its Layout preview to see supported symbols and the saved value and type.
+- **After reopening** — The same saved values and layout produce the same symbols. Older and unsupported values remain readable.
+- **Delivered** — The existing Barcodes section now renders valid EAN-13, EAN-8, UPC-A and ISBN-13 (as EAN-13) in the shared item view. In a two-column view, the sidebar gains room for narrow lines when it contains a symbol.
+- **Implemented defaults** — Preserve leading zeroes and the saved display value. Ignore spaces and hyphens when encoding. Explain unsupported types and invalid values inline. Barcode printing is the following task.
 
 ## Acceptance checks
 
-- [x] Open one search and a full group from Shopping List. Confirm no automatic opens or check-time changes.
-- [x] Exercise fully and partially blocked popups, stale destinations, refresh and check retry.
-- [x] Reopen saved searches and explicit check times after restarting the disposable collection.
-- [x] Verify keyboard access, contextual Help and 1200 px and 390 px layouts.
+- [x] Render the supported symbols with readable values, contrasting bars, and quiet zones. Exercise invalid, unknown and unsupported values.
+- [x] Verify default and custom section placement, missing Languages, Layout preview, and persistence after restart.
+- [x] Check contextual Help, keyboard navigation and 1200 px and 390 px layouts with two schemes.
 - [x] Finish frontend checks and record evidence.
 
 ## Decisions and invariants
@@ -33,8 +31,8 @@ Alpha 0.1 is the last verified release. [VERSION](VERSION) already reads `0.2.0-
 
 | Field | Checkpoint |
 | --- | --- |
-| Date, branch, revision | 2027-01-01 on `hoarder-alpha-0.2`, based on `64ee526`. Local changes only. |
-| Outcome | Shopping List implementation, regressions and roadmap evidence are uncommitted. The branch started with a clean working tree. |
-| Checks | Backend suite ran 172 tests with one Windows-only skip. All 227 frontend tests, lint, build, API type drift, local Markdown links and `git diff --check` passed. See the [Shopping List browser walkthrough](docs/releases/alpha-0.2/TRACKER.md#shopping-list). |
+| Date, branch, revision | 2027-01-01 on `hoarder-alpha-0.2`, based on `9e4c2b9` (Shopping List). |
+| Outcome | This commit contains barcode display, its regression and roadmap evidence. |
+| Checks | 228 frontend tests, lint, build, API type drift, local Markdown links and `git diff --check` passed. The [barcode walkthrough](docs/releases/alpha-0.2/BARCODES.md#barcode-display) verified reopening and independent decoding. |
 | Open issues | Live walkthroughs for disc catalog IDs and accessories and the release-wide alternate-theme review remain open. Closing the restore tab can lose its pending token. See [navigation and manual create retry findings](docs/development/CODE_REVIEW.md#remaining-findings). |
-| Next action | Render supported stored barcode symbols below Languages by default while honoring saved layouts. Follow the [barcode display and printing spec](docs/specs/ALPHA_0_2.md#barcode-display-and-printing). |
+| Next action | Add a print flow for supported barcode symbols with readable values. Follow the [barcode printing spec](docs/specs/ALPHA_0_2.md#barcode-display-and-printing). |

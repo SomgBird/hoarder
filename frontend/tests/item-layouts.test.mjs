@@ -178,3 +178,57 @@ test("moving a block between columns retains keyboard focus and allows another k
   assert.deepEqual(order(), ["info", "copies", "description"]);
   assert.equal(item.page_layout.blocks.find((block) => block.id === id).column, "main");
 });
+
+test("Explorer and the layout preview show barcode symbols in the saved section", async () => {
+  const retail = [
+    ["978-0-441-01359-3", "ISBN-13"],
+    ["045496590420", "UPC-A"],
+    ["4006381333931", "EAN-13"],
+    ["96385074", "EAN-8"],
+    ["4006381333932", "EAN-13"],
+    ["400638133393", "EAN-13"],
+    ["979-0-2600-0043-8", "ISBN-13"],
+    ["0441013597", "ISBN-10"],
+    ["045496590420", null],
+  ];
+  item.barcodes = retail.map(([code, name], index) => ({
+    id: index + 1,
+    code,
+    barcode_type: name ? { id: index + 1, name } : null,
+  }));
+  await render("/collection-view?itemId=42");
+  const section = () => view().querySelector('[data-page-block="barcodes"]');
+  assert.equal(section().previousElementSibling.dataset.pageBlock, "languages");
+  const entries = [...section().querySelectorAll("li")];
+  assert.deepEqual(entries.map(entry => entry.querySelector("span").textContent), retail.map(([code]) => code));
+  const symbols = [...section().querySelectorAll("svg")];
+  assert.deepEqual(symbols.map(symbol => symbol.getAttribute("viewBox").split(" ")[2]), ["117", "117", "117", "89"]);
+  assert.ok(symbols.every(symbol => symbol.querySelectorAll("g rect").length >= 20));
+  assert.equal(new Set(symbols.map(symbol => symbol.innerHTML)).size, 4);
+  assert.match(entries[4].textContent, /Check the digits/);
+  assert.match(entries[5].textContent, /Check the digits/);
+  assert.match(entries[6].textContent, /Check the digits/);
+  assert.match(entries[7].textContent, /ISBN-10.*Text only/);
+  assert.match(entries[8].textContent, /Choose a barcode type/);
+  assert.equal(writes.length, 0);
+
+  item.languages = [];
+  await click(container.querySelector('[aria-label="Refresh"]'));
+  assert.equal(view().querySelector('[data-page-block="languages"]'), null);
+  assert.equal(section().querySelectorAll("svg").length, 4);
+  const explorerBarcodes = section().innerHTML;
+  await openEditor();
+  await layoutTab();
+  await choose(container.querySelector("#item-page-theme"), "midnight");
+  const barcodes = blocks("sidebar").find(block => /Barcodes/.test(block.textContent));
+  await click(button("Move to main column", barcodes));
+  const preview = container.querySelector('[aria-label="Item page preview"]');
+  assert.equal(view(preview).dataset.pageTheme, "midnight");
+  assert.deepEqual(order(preview), ["info", "description", "copies", "barcodes"]);
+  const previewSection = view(preview).querySelector('[data-page-block="barcodes"]');
+  assert.equal(previewSection.innerHTML, explorerBarcodes);
+  await click(button("Save"));
+  assert.deepEqual(order(), ["info", "description", "copies", "barcodes"]);
+  assert.deepEqual(Object.keys(writes[0]), ["page_layout"]);
+  assert.equal(section().querySelectorAll("svg").length, 4);
+});

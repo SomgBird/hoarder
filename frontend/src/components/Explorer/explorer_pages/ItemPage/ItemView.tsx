@@ -2,6 +2,7 @@ import { CatalogLabel } from "@components/CatalogLabel/CatalogLabel";
 import styles from "./ItemView.module.css";
 import { SUPPORT_LABELS, type ItemRead } from "@types";
 import { coverUrl } from "@services";
+import { ItemBarcodes } from "./ItemBarcodes";
 import { editionRows } from "./editionRows";
 import { detailRows } from "./details";
 import { OwnedCopies } from "@components/OwnedCopies/OwnedCopies";
@@ -68,9 +69,7 @@ function ItemView({ item, layout = item.page_layout }: Props) {
           <td>{language.name}</td><td>{ui ? "✓" : ""}</td><td>{text ? "✓" : ""}</td><td>{voice ? "✓" : ""}</td>
         </tr>)}
       </tbody></table> : <ul>{item.languages.map(({ language }) => <li key={language.id}>{language.name}</li>)}</ul>}</> : null,
-    barcodes: item.barcodes.length > 0 ? <><h2>Barcodes</h2><ul>
-      {item.barcodes.map((barcode) => <li key={barcode.id}>{barcode.code}{barcode.barcode_type && ` (${barcode.barcode_type.name})`}</li>)}
-    </ul></> : null,
+    barcodes: item.barcodes.length > 0 ? <ItemBarcodes barcodes={item.barcodes} /> : null,
   };
   const blocks: ItemLayoutRead["blocks"] = layout?.blocks ?? DEFAULT_SECTIONS.map((section, index) => ({
     id: section, kind: "section", section, column: index < 3 ? "main" : "sidebar",

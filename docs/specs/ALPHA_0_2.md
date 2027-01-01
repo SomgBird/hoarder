@@ -376,10 +376,10 @@ Use [GBA console records](https://gbhwdb.gekkio.fi/consoles/agb/) to distinguish
 
 Reopen the item to see barcode graphics and readable values below Languages. Print supported symbols without the surrounding app windows.
 
-The `barcodes` section already follows `languages` in the default layout but renders text only. Extend it and the shared editor preview. Do not add a seventh required section or reset saved layouts.
+The shared `barcodes` section shows [symbols and saved values](../releases/alpha-0.2/BARCODES.md#barcode-display) in Explorer and Layout preview. The six built-in sections keep their saved placements.
 
 - Render supported stored codes locally with value/type text, leading zeroes, explicit type mapping, validation, readable contrast and spacing.
 - Keep Barcodes directly below Languages in the default sidebar. Show Barcodes even if Languages is empty. Honor customized placement. This is the proposed interpretation of the placement request.
-- Proposed initial symbols are valid EAN-13, EAN-8, UPC-A and ISBN-13 mapped to EAN-13. Verify the renderer's documentation before implementation. ISBN-10, ISSN, UPC-E, Other, unknown or invalid values retain text with an explanation when unsupported. Do not silently invent an encoding or rewrite data.
+- **Implemented** — EAN-13, EAN-8, UPC-A and ISBN-13 as EAN-13. Rendering ignores spaces and hyphens and requires the complete number with a valid check digit. ISBN-10, ISSN, UPC-E, Other, unknown and invalid values retain their text with an explanation.
 - Provide print output with readable text, spacing and no clipping. Check 1200 px/390 px, keyboard, built-in themes and print preview. Validate representative output with an independent decoder where available. Record physical printing/scanning limits if unverified.
 - **Reopen check** — save multiple codes, reopen, compare preview/Explorer, print, edit one and reopen. Old items and customized layouts retain data/order.
