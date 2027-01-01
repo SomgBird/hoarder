@@ -149,7 +149,15 @@ In Page Editor → Edition → Expected contents, choose **Cartridge** and expan
 
 The optional `components[].expected_cartridge.family` accepts a single line of up to 256 characters and preserves the submitted wording. Omit the field to preserve a saved family. Send null for the field or object to clear it. Reordering or reclassifying a part preserves its saved family. A reclassified part shows the family read-only and offers **Clear cartridge family**. To save a new family, choose Cartridge again. Explorer and Layout preview show the family in Info. Copy Editor labels it **Expected cartridge family** alongside the part’s own observations.
 
-Schema 5 stores the family on the component in a revision 1 `cartridge` detail with a Page Editor source. Older parts reopen with no family until recorded. Backup validation checks the owner, uniqueness and value. Removing an unused part removes its Page Editor profile. Linked observations continue to protect the part from removal.
+Schema 5 stores the family on the component in a revision 1 `cartridge` detail with a Page Editor source. Older parts reopen with no family until recorded. Backup validation checks the owner, uniqueness and value. Removing an unused part removes its Page Editor profiles. Linked observations continue to protect the part from removal.
+
+### Expected cartridge territory code
+
+Use **Territory code** in **Cartridge details** to record the advertised code for that cartridge or game card, such as `USA`. Choose a suggestion or enter the publisher’s wording. Use **Printed code** for the full product code. The edition market and anything actually read from an owned cartridge stay in their own fields. Leave Territory code blank if unknown. Explorer and Layout preview show it beside the matching expected part. Copy Editor displays it as **Expected territory code**.
+
+The API accepts optional `components[].expected_cartridge.territory` as a single line of up to 256 characters with at least one non-whitespace character. Omit it to preserve a saved code or send null for the field to clear it independently. A null `expected_cartridge` clears both the family and territory. Switching the part type retains the saved details. Choose Cartridge to edit them again or use **Clear territory code** on a reclassified part.
+
+The code uses a separate schema 5 `release` detail on the expected component with a Page Editor source. Earlier parts that have a saved family reopen with an unknown territory. Backup validation checks that the code belongs to a distinct game component and validates its value.
 
 ### Digital game release
 

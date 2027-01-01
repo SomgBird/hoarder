@@ -9,6 +9,7 @@ Text = Annotated[str, StringConstraints(min_length=1, max_length=4096, pattern=r
 PrintedMarking = Annotated[str, Field(max_length=256, pattern=r"^[^\r\n\x00]*[^\s\x00][^\r\n\x00]*$")]
 EXPECTED_DISC_SOURCE = "page_editor_expected_disc"
 EXPECTED_CARTRIDGE_SOURCE = "page_editor_expected_cartridge"
+EXPECTED_CARTRIDGE_TERRITORY_SOURCE = "page_editor_expected_cartridge_territory"
 Count = Annotated[int, Field(ge=0, le=2**63 - 1)]
 Positive = Annotated[int, Field(gt=0, le=2**63 - 1)]
 Byte = Annotated[int, Field(ge=0, le=255)]
@@ -44,13 +45,22 @@ class ExpectedDisc(ExpectedDiscMedia, ExpectedDiscBuild):
     pass
 
 
-class ExpectedCartridge(DetailFields):
+class ExpectedCartridgeFamily(DetailFields):
     family: PrintedMarking | None = None
+
+
+class ExpectedCartridgeTerritory(DetailFields):
+    territory: PrintedMarking | None = None
+
+
+class ExpectedCartridge(ExpectedCartridgeFamily, ExpectedCartridgeTerritory):
+    pass
 
 
 EXPECTED_PART_PROFILES = {
     EXPECTED_DISC_SOURCE: {"disc": ExpectedDiscMedia, "game_build": ExpectedDiscBuild},
-    EXPECTED_CARTRIDGE_SOURCE: {"cartridge": ExpectedCartridge},
+    EXPECTED_CARTRIDGE_SOURCE: {"cartridge": ExpectedCartridgeFamily},
+    EXPECTED_CARTRIDGE_TERRITORY_SOURCE: {"release": ExpectedCartridgeTerritory},
 }
 
 OBSERVED_DISC_SOURCE = "copy_editor_observed_disc"

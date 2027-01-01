@@ -9,7 +9,9 @@ from app.db.models.catalog import (
     CatalogIdentifier, CatalogSource, Component, CopyComponent, DetailRecord, Edition, ItemRelation,
 )
 from app.db.schemas import ItemCreate, ItemUpdate
-from app.db.schemas.catalog import EXPECTED_CARTRIDGE_SOURCE, EXPECTED_DISC_SOURCE, ExpectedCartridge, ExpectedDisc
+from app.db.schemas.catalog import (
+    EXPECTED_CARTRIDGE_SOURCE, EXPECTED_CARTRIDGE_TERRITORY_SOURCE, EXPECTED_DISC_SOURCE, ExpectedCartridge, ExpectedDisc,
+)
 from app.db.schemas.editions import ComponentRead, ComponentWrite
 from app.errors import ConflictError, InvalidReferenceError
 
@@ -21,7 +23,8 @@ from .inventory import count_conflict
 
 PRINTED_PART_SCHEME = "part"
 PRINTED_PART_LOCATION = "printed"
-EXPECTED_PART_FIELDS = {"expected_disc": EXPECTED_DISC_SOURCE, "expected_cartridge": EXPECTED_CARTRIDGE_SOURCE}
+CARTRIDGE_LOCATORS = (EXPECTED_CARTRIDGE_SOURCE, EXPECTED_CARTRIDGE_TERRITORY_SOURCE)
+EXPECTED_PART_FIELDS = {"expected_disc": (EXPECTED_DISC_SOURCE,), "expected_cartridge": CARTRIDGE_LOCATORS}
 COMPONENT_DETAIL_FIELDS = set(EXPECTED_PART_FIELDS) | {"printed_code"}
 
 
@@ -43,9 +46,10 @@ def read_components(session: Session, item_id: int) -> list[ComponentRead]:
         for component_id, groups in load_expected_parts(session, item_id).items():
             if EXPECTED_DISC_SOURCE in groups:
                 reads[component_id].expected_disc = ExpectedDisc(**read_expected_part_fields(groups[EXPECTED_DISC_SOURCE]))
-            if EXPECTED_CARTRIDGE_SOURCE in groups:
-                fields = read_expected_part_fields(groups[EXPECTED_CARTRIDGE_SOURCE])
-                reads[component_id].expected_cartridge = ExpectedCartridge(**fields)
+            family = read_expected_part_fields(groups.get(EXPECTED_CARTRIDGE_SOURCE, {}))
+            territory = read_expected_part_fields(groups.get(EXPECTED_CARTRIDGE_TERRITORY_SOURCE, {}))
+            if family or territory:
+                reads[component_id].expected_cartridge = ExpectedCartridge(**family, **territory)
     return list(reads.values())
 
 
@@ -70,7 +74,7 @@ def save_edition_contents(session: Session, item_id: int, data: ItemCreate | Ite
         ):
             raise InvalidReferenceError("expected_disc", item_type, "Expected disc details are available for games.")
         for part in data.components:
-            if part.expected_cartridge and part.expected_cartridge.family and (
+            if part.expected_cartridge and part.expected_cartridge.model_dump(exclude_none=True) and (
                 item_type != "game" or part.kind.strip().casefold() not in {"cartridge", "game"}
             ):
                 raise InvalidReferenceError("expected_cartridge", str(part.id), "Choose Cartridge in Part type.")
@@ -182,11 +186,11 @@ def replace_components(session: Session, item_id: int, drafts: list[ComponentWri
         for draft in detail_edits:
             groups = part_details.get(draft.id, {})
             for field in EXPECTED_PART_FIELDS.keys() & draft.model_fields_set:
-                locator = EXPECTED_PART_FIELDS[field]
-                removed_sources.update(save_expected_part(
-                    session, item_id=item_id, component_id=draft.id, locator=locator,
-                    draft=getattr(draft, field), records=groups.get(locator, {}),
-                ))
+                for locator in EXPECTED_PART_FIELDS[field]:
+                    removed_sources.update(save_expected_part(
+                        session, item_id=item_id, component_id=draft.id, locator=locator,
+                        draft=getattr(draft, field), records=groups.get(locator, {}),
+                    ))
     removed_sources.update(identifier.source_id for part_id in removed_codes for identifier in codes_by_part[part_id])
     if removed_sources:
         session.flush()

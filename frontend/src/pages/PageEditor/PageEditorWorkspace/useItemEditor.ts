@@ -1,5 +1,5 @@
 import { isCartridge, isGbaPlatform, partTypes, presetType } from "@config/partTypes";
-import { editionDraft, EditionError, invalidPartQuantity, type PartIssue } from "./editionForm";
+import { cartridgeChanges, editionDraft, EditionError, invalidPartQuantity, type PartIssue } from "./editionForm";
 import { useState } from "react";
 import type { ItemRead, ItemType } from "@types";
 import { formatEditorStatus, formatSaveError, type SaveStatus } from "./itemSaveStatus";
@@ -62,10 +62,11 @@ export function useItemEditor({ initialData, existingItem }: ItemEditorSource, o
           return { index, field: "custom", message: `Choose ${match} in Part type or enter a different custom type.` };
         }
       }
-      const family = part.expected_cartridge?.family;
-      if (family?.trim() && family !== saved?.expected_cartridge?.family &&
-          (itemType !== "game" || part.custom || !isCartridge(part.kind))) {
-        return { index, field: "kind", message: "Choose Cartridge to save the family or clear the family." };
+      if (itemType !== "game" || part.custom || !isCartridge(part.kind)) {
+        const changes = cartridgeChanges(part.expected_cartridge, saved?.expected_cartridge);
+        if (Object.values(changes).some(Boolean)) {
+          return { index, field: "kind", message: "Choose Cartridge to save the edited cartridge details or clear them." };
+        }
       }
       const count = part.quantity.trim();
       if (invalidPartQuantity(count)) {

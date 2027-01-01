@@ -1,6 +1,7 @@
 import { CatalogLabel } from "@components/CatalogLabel/CatalogLabel";
 import { Button, Checkbox, Input } from "@react95/core";
 import { isCartridge, isDisc, partTypes, presetType } from "@config/partTypes";
+import { cartridgeSuggestions, expectedCartridgeFields } from "@config/expectedCartridge";
 import { useEffect, useId, useRef, useState } from "react";
 import { SelectField } from "@components/SelectField/SelectField";
 import type { ItemRead, ItemType } from "@types";
@@ -14,9 +15,6 @@ const partFields = [
   ["label", "Part name"], ["kind", "Part type"], ["medium", "Material or format"],
   ["role", "Purpose"], ["printed_code", "Printed code"], ["quantity", "Expected quantity"],
 ] as const;
-
-const cartridgeFamilies = ["Game Boy Game Pak", "Game Boy Advance Game Pak", "Nintendo DS Game Card", "NES Game Pak",
-  "Nintendo Switch Game Card"];
 
 function gamePartGuide({ choice, gba }: { choice: string; gba?: boolean }) {
   if (!choice) {
@@ -59,7 +57,7 @@ export function EditionEditor({ value, onChange, item, itemType, digitalFormat, 
   const guide = isGame && gamePartGuide({ choice, gba });
   const disc = isGame && choice === "Disc";
   const cartridge = isGame && isCartridge(choice);
-  const family = part?.expected_cartridge?.family ?? "";
+  const cartridgeCount = expectedCartridgeFields.filter(([key]) => part?.expected_cartridge?.[key]?.trim()).length;
   const discCount = expectedDiscFields.filter(([key]) => part?.expected_disc?.[key]?.trim()).length
     + Number(part?.expected_disc?.extra_download != null);
   const showDiscFields = disc || discCount > 0;
@@ -212,24 +210,30 @@ export function EditionEditor({ value, onChange, item, itemType, digitalFormat, 
           {showDiscFields && !disc && <div role="status" className={styles.partType}>
             Kept from a previous type. Clear individual fields to remove them.
           </div>}
-          {(cartridge || family) && <details className={styles.partDetails}>
-            <summary>Cartridge details ({Number(!!family.trim())}) <span>Cartridge family</span></summary>
-            <div className={styles.field}>
-              <CatalogLabel label="Cartridge family" htmlFor={prefix + "family"} />
-              <Input id={prefix + "family"} value={family} readOnly={!cartridge} maxLength={256}
-                list={cartridge ? prefix + "families" : undefined}
-                onChange={(event) => changePart({ expected_cartridge: { family: event.target.value } })} />
-              {cartridge && <datalist id={prefix + "families"}>
-                {cartridgeFamilies.map((entry) => <option key={entry} value={entry} />)}
-              </datalist>}
+          {(cartridge || cartridgeCount > 0) && <details className={styles.partDetails}>
+            <summary>Cartridge details ({cartridgeCount}) <span>Cartridge family and territory code</span></summary>
+            {!cartridge && <p>Choose Cartridge to edit the retained details.</p>}
+            <div className={styles.editionFields}>
+              {expectedCartridgeFields.map(([key, label]) => {
+                const text = part.expected_cartridge?.[key] ?? "";
+                const inputId = prefix + key;
+                const optionsId = inputId + "-options";
+                return (cartridge || text.trim()) && <div className={styles.field} key={key}>
+                  <CatalogLabel label={label} htmlFor={inputId} />
+                  <Input id={inputId} value={text} readOnly={!cartridge} maxLength={256}
+                    list={cartridge ? optionsId : undefined}
+                    onChange={(event) => changePart({
+                      expected_cartridge: { ...part.expected_cartridge, [key]: event.target.value },
+                    })} />
+                  {cartridge ? <datalist id={optionsId}>
+                    {cartridgeSuggestions[key].map((entry) => <option key={entry} value={entry} />)}
+                  </datalist> : <Button type="button" onClick={() => {
+                    document.getElementById(prefix + "kind")?.focus();
+                    changePart({ expected_cartridge: { ...part.expected_cartridge, [key]: null } });
+                  }}>Clear {label.toLowerCase()}</Button>}
+                </div>;
+              })}
             </div>
-            {!cartridge && <div className={styles.partType}>
-              <span>Choose Cartridge to edit the retained family.</span>
-              <Button type="button" onClick={() => {
-                document.getElementById(prefix + "kind")?.focus();
-                changePart({ expected_cartridge: { family: null } });
-              }}>Clear cartridge family</Button>
-            </div>}
           </details>}
           <div className={styles.optionalPart}>
             <Checkbox id={prefix + "optional"} aria-label="Optional part" checked={!!part.optional}

@@ -1272,7 +1272,7 @@ test("cartridge family survives a type change and saves only from an applicable 
   assert.equal(family.readOnly, true);
   assert.equal(family.value, "Custom card");
   await click(button("Save"));
-  assert.match(container.textContent, /Choose Cartridge to save the family or clear the family/);
+  assert.match(container.textContent, /Choose Cartridge to save the edited cartridge details or clear them/);
   assert.equal(document.activeElement, picker);
   await choose(picker, "Cartridge");
   assert.equal(family.readOnly, false);
@@ -1283,6 +1283,29 @@ test("cartridge family survives a type change and saves only from an applicable 
   await click(button("Save"));
   assert.deepEqual(savedPayload, { components: [{
     id: "card", label: "Bonus card", kind: "Cartridge", expected_cartridge: { family: "Custom card" },
+  }] });
+});
+
+test("a retained territory code can be cleared independently of cartridge family and printed code", async () => {
+  const item = { ...storedItem, item_type: { name: "game" }, details: { type_name: "game" },
+    components: [{ id: "cart", label: "Bonus cartridge", kind: "Accessory", printed_codes: ["LABEL-001"],
+      expected_cartridge: { family: "Custom card", territory: "007 / USA" } }] };
+  await render(createElement(PageEditorWorkspace, { existingItem: item, onClose() {} }));
+  await click(tab("Edition"));
+  const group = section("Expected contents").querySelector("details");
+  const [family, territory] = group.querySelectorAll("input");
+  assert.match(group.querySelector("summary").textContent, /^Cartridge details \(2\)/);
+  assert.equal(territory.value, "007 / USA");
+  assert.equal(territory.readOnly, true);
+  await click(group.querySelector("summary"));
+  await click(button("Clear territory code"));
+  assert.equal(group.contains(territory), false);
+  assert.equal(family.value, "Custom card");
+  assert.match(group.querySelector("summary").textContent, /^Cartridge details \(1\)/);
+  await click(group.querySelector("summary"));
+  await click(button("Save"));
+  assert.deepEqual(savedPayload, { components: [{
+    id: "cart", label: "Bonus cartridge", kind: "Accessory", expected_cartridge: { territory: null },
   }] });
 });
 

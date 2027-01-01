@@ -1380,6 +1380,8 @@ export interface components {
         ExpectedCartridge: {
             /** Family */
             family?: string | null;
+            /** Territory */
+            territory?: string | null;
         };
         /** ExpectedDisc */
         ExpectedDisc: {

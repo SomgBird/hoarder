@@ -58,6 +58,7 @@ Store shared facts once in Page Editor. Use Copy Editor for what the collector o
 - [x] Start [Edition](docs/specs/CATALOG_DATABASE.md#edition-form) with three fields per item type and five more for digital games. Keep specialist details and expected parts accessible in [counted groups](docs/releases/alpha-0.2/INVENTORY.md#compact-edition-form).
 - [ ] In **Page Editor**, edit [format-specific edition details](docs/specs/ALPHA_0_2.md#format-implementation-checklist), model compatibility and the ordered list of expected parts without changing any copy’s inventory.
 - [x] Record the [expected cartridge family](docs/specs/CATALOG_DATABASE.md#expected-cartridge-family) of each game cartridge or game card and reopen it beside the matching part.
+- [x] Record the [advertised cartridge territory code](docs/specs/CATALOG_DATABASE.md#expected-cartridge-territory-code) independently of the cartridge family and printed code.
 - [x] Record [disc family and region](docs/releases/alpha-0.2/INVENTORY.md#expected-game-disc-details) for each expected game disc. Reopen the saved details and order in Explorer and Layout preview.
 - [x] Record the [intended build and download requirement](docs/releases/alpha-0.2/INVENTORY.md#expected-disc-builds-and-downloads) on each expected game disc. Preserve an explicit Not required separately from Unknown.
 - [x] Record a [catalog ID](docs/releases/alpha-0.2/INVENTORY.md#expected-disc-catalog-ids) per expected game disc. Keep each ID with its disc during reorder and allow edits independently of the printed code.

@@ -2,6 +2,7 @@ import { useRef, type MouseEvent } from "react";
 import { New16 } from "@react95/icons";
 import { Button, Input, TextArea } from "@react95/core";
 import { isCartridge, isDisc } from "@config/partTypes";
+import { expectedCartridgeFields } from "@config/expectedCartridge";
 import { describePart, stateLabels } from "@components/OwnedCopies/inventory";
 import { SelectField } from "@components/SelectField/SelectField";
 import type { OwnedCopyRead } from "@types";
@@ -82,9 +83,10 @@ export function CopyInventory({ rows, gba, game, serviceEvents, testEvents, disa
               <strong>{row.part?.label ?? "Extra"}</strong>
               {row.part && <div>{[row.part.quantity != null && `Expected ${row.part.quantity}`, row.part.optional && "Optional"]
                 .filter(Boolean).join(" · ")}</div>}
-              {row.part?.expected_cartridge?.family && <div>
-                Expected cartridge family <span className={styles.printedCode}>{row.part.expected_cartridge.family}</span>
-              </div>}
+              {expectedCartridgeFields.map(([key, label]) => row.part?.expected_cartridge?.[key] && <div key={key}>
+                Expected {label.toLowerCase()}{" "}
+                <span className={styles.printedCode}>{row.part.expected_cartridge[key]}</span>
+              </div>)}
               {isGbaCartridge && row.part?.printed_codes?.map((code) => <div key={code}>
                 Expected printed code <span className={styles.printedCode}>{code}</span>
               </div>)}

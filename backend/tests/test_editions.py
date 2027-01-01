@@ -230,10 +230,10 @@ class EditionTests(unittest.TestCase):
         with open_collection(self.db) as client:
             self.assertEqual(client.get("/items/1").json(), saved)
 
-    def test_expected_cartridge_family_follows_part_ids_through_retry_restart_and_restore(self):
+    def test_expected_cartridge_details_follow_part_ids_through_retry_restart_and_restore(self):
         spare = {"id": str(uuid4()), "kind": "Cartridge", "label": "Bonus cartridge"}
-        family = {"family": " 01 / Game Boy Advance Game Pak "}
-        bonus_family = {"family": "Custom card"}
+        main_details = {"family": " 01 / Game Boy Advance Game Pak ", "territory": " 007 / USA "}
+        bonus_details = {"family": "Custom card", "territory": "JPN"}
         with open_collection(self.db) as client:
             older = item(client, components=[self.cartridge, spare, self.manual])
             self.assertTrue(all(part["expected_cartridge"] is None for part in older["components"]))
@@ -241,26 +241,33 @@ class EditionTests(unittest.TestCase):
                 "id": str(uuid4()), "component_id": self.cartridge["id"], "state": "present",
             }]})
             copies = copy.raise_for_status().json()["owned_copies"]
+            family_only = client.patch("/items/1", json={"components": [
+                dict(self.cartridge, expected_cartridge={"family": main_details["family"]}, printed_code="LABEL-01"),
+                spare, self.manual,
+            ]}).raise_for_status().json()
+            self.assertEqual(family_only["components"][0]["expected_cartridge"], dict(main_details, territory=None))
             payload = {"components": [
-                dict(spare, expected_cartridge=bonus_family),
-                dict(self.cartridge, expected_cartridge=family, printed_code="LABEL-01"), self.manual,
+                dict(spare, expected_cartridge=bonus_details),
+                dict(self.cartridge, expected_cartridge={"territory": main_details["territory"]}), self.manual,
             ]}
             for _ in range(2):
                 saved = client.patch("/items/1", json=payload).raise_for_status().json()
                 self.assertEqual([part["expected_cartridge"] for part in saved["components"]],
-                                 [bonus_family, family, None])
+                                 [bonus_details, main_details, None])
+                self.assertEqual(saved["components"][1]["printed_codes"], ["LABEL-01"])
                 self.assertEqual(saved["owned_copies"], copies)
-            for invalid in (" ", "card\nfamily", "X" * 257, 1):
-                self.assertEqual(client.patch("/items/1", json={"components": [
-                    spare, dict(self.cartridge, expected_cartridge={"family": invalid}), self.manual,
-                ]}).status_code, 422)
+            for key in ("family", "territory"):
+                for invalid in (" ", "code\n002", "code\x00", "X" * 257, 1):
+                    self.assertEqual(client.patch("/items/1", json={"components": [
+                        spare, dict(self.cartridge, expected_cartridge={key: invalid}), self.manual,
+                    ]}).status_code, 422)
             self.assertEqual(client.patch("/items/1", json={"components": [
-                spare, self.cartridge, dict(self.manual, expected_cartridge=family),
+                spare, self.cartridge, dict(self.manual, expected_cartridge={"territory": "EUR"}),
             ]}).status_code, 422)
-            film_disc = dict(self.manual, id=str(uuid4()), kind="Cartridge")
-            film = item(client, details={"type_name": "film"}, components=[film_disc])
+            film_part = dict(self.manual, id=str(uuid4()), kind="Cartridge")
+            film = item(client, details={"type_name": "film"}, components=[film_part])
             self.assertEqual(client.patch(f"/items/{film['id']}", json={
-                "components": [dict(film_disc, expected_cartridge=family)],
+                "components": [dict(film_part, expected_cartridge={"territory": "USA"})],
             }).status_code, 422)
             self.assertEqual(client.get("/items/1").json(), saved)
         with open_collection(self.db) as client:
@@ -269,10 +276,18 @@ class EditionTests(unittest.TestCase):
             reordered = client.patch("/items/1", json={
                 "components": [reclassified, spare, self.manual],
             }).raise_for_status().json()
-            self.assertEqual([(part["id"], part["expected_cartridge"]) for part in reordered["components"]],
-                             [(self.cartridge["id"], family), (spare["id"], bonus_family), (self.manual["id"], None)])
+            self.assertEqual(
+                [(part["id"], part["expected_cartridge"]) for part in reordered["components"]],
+                [(self.cartridge["id"], main_details), (spare["id"], bonus_details), (self.manual["id"], None)],
+            )
             self.assertEqual(reordered["owned_copies"], copies)
             backup = export(client, "full")
+            without_territory = client.patch("/items/1", json={
+                "components": [dict(reclassified, expected_cartridge={"territory": None}), spare, self.manual],
+            }).raise_for_status().json()
+            self.assertEqual(without_territory["components"][0]["expected_cartridge"], dict(main_details, territory=None))
+            self.assertEqual(without_territory["components"][1]["expected_cartridge"], bonus_details)
+            self.assertEqual(without_territory["owned_copies"], copies)
             cleared = client.patch("/items/1", json={
                 "components": [dict(reclassified, expected_cartridge={"family": None}), self.manual],
             }).raise_for_status().json()
@@ -286,6 +301,13 @@ class EditionTests(unittest.TestCase):
             self.assertEqual(client.get("/items/1").json(), reordered)
             with closing(sqlite3.connect(self.db)) as connection:
                 connection.execute("UPDATE detail_record SET data_json=? WHERE kind='cartridge'", ('{"family":" "}',))
+                with self.assertRaises(InvalidBackup):
+                    validate_catalog(connection, version=5)
+                connection.rollback()
+                connection.execute(
+                    "UPDATE detail_record SET data_json=? WHERE json_extract(data_json, '$.territory')='JPN'",
+                    ('{"territory":" "}',),
+                )
                 with self.assertRaises(InvalidBackup):
                     validate_catalog(connection, version=5)
                 connection.rollback()

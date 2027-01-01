@@ -7,7 +7,7 @@ from pydantic import TypeAdapter
 from app.backup.archive import InvalidBackup, unique_object
 from app.db.schemas.catalog import (
     DIGITAL_COPY_EVIDENCE_SOURCE, DIGITAL_COPY_PROFILES, DIGITAL_ENTITLEMENT_SOURCE, DIGITAL_RELEASE_ID_SCHEMES,
-    DIGITAL_RELEASE_SOURCE, EXPECTED_CARTRIDGE_SOURCE, EXPECTED_DISC_SOURCE, EXPECTED_PART_PROFILES, MAX_DISC_RING_MARKS,
+    DIGITAL_RELEASE_SOURCE, EXPECTED_DISC_SOURCE, EXPECTED_PART_PROFILES, MAX_DISC_RING_MARKS,
     OBSERVED_DISC_PROFILES, OBSERVED_DISC_SOURCE,
     DigitalCopyFileReport, DigitalReleaseDetails, DiscRingMark, PrintedMarking, validate_detail,
 )
@@ -70,14 +70,16 @@ def validate_catalog(connection, *, version: int):
 
 
 def validate_expected_parts(connection) -> None:
+    locators = tuple(EXPECTED_PART_PROFILES.keys() - {EXPECTED_DISC_SOURCE})
+    placeholders = ", ".join("?" for _ in locators)
     records = set()
-    for component, item_type, locator, kind, data in connection.execute("""
+    for component, item_type, locator, kind, data in connection.execute(f"""
         SELECT d.component_id, t.name, s.locator, d.kind, d.data_json FROM detail_record d
         JOIN catalog_source s ON s.id=d.source_id JOIN item i ON i.id=d.item_id
         JOIN item_type t ON t.id=i.item_type_id
         WHERE d.status='accepted' AND s.method='manual'
-          AND ((s.locator=? AND d.kind IN ('disc', 'game_build')) OR s.locator=?)
-    """, (EXPECTED_DISC_SOURCE, EXPECTED_CARTRIDGE_SOURCE)):
+          AND ((s.locator=? AND d.kind IN ('disc', 'game_build')) OR s.locator IN ({placeholders}))
+    """, (EXPECTED_DISC_SOURCE, *locators)):
         owner = (component, locator, kind)
         profile = EXPECTED_PART_PROFILES[locator].get(kind)
         if component is None or owner in records or item_type != "game" or profile is None:

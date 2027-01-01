@@ -135,8 +135,9 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
       <p>For Game Boy Advance, choose the primary platform on General in Page Editor and select
         <strong> Cartridge</strong> in Expected contents. Older Game parts also work. In Copy Editor, choose Present,
         Substituted or Partial when applicable and open <strong>GBA cartridge details</strong>. Enter the physical <strong>Case stamp</strong> exactly as printed, including leading zeros. Leave it blank if unknown. Clearing the stamp keeps the header and service history.</p>
-      <p><strong>Expected cartridge family</strong> describes the part supplied with the edition. Edit it in Page Editor
-        under Edition → Expected contents → Cartridge details. Record any differences you found on this copy in Part notes.</p>
+      <p><strong>Expected cartridge family</strong> and <strong>Expected territory code</strong> describe the part
+        supplied with the edition. Edit them in Page Editor under Edition → Expected contents → Cartridge details.
+        Record any differences you found on this copy in Part notes.</p>
       <p>Use <strong>Label product code</strong> for the text on this cartridge’s front label, such as AGB-AXVE-USA. Copies highlights a difference from the expected printed code. Clear the field if the transcription should be removed. Edit the expected code in Page Editor and enter the cartridge’s software header separately.</p>
       <p>Use <strong>PCB revision</strong> for the marking on this cartridge’s printed circuit board, such as AGB-E05-01. Leave it blank if you have not inspected the board or a clear photo. Clearing the field keeps the case stamp and software revision.</p>
       <p>Use <strong>Panel position</strong> for the position marked on this board, such as I-5. Copy the letters, numbers and punctuation as printed. Leave it blank if unknown. You can edit or clear it independently of the PCB revision.</p>
@@ -214,9 +215,10 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
         and reorder them individually.</p>
       <p>To record the track layout read from a particular disc, open <strong>Copy Editor → Inventory</strong> and expand <strong>Disc pressing</strong> on that disc.</p>
       <p>Choose <strong>Cartridge</strong> under Part type, then open <strong>Cartridge details</strong>.
-        Choose or type the family supplied with the edition, such as Nintendo DS Game Card. Leave it blank if unknown.
-        Changing the part type keeps a saved family. Choose Cartridge to edit it or use <strong>Clear cartridge family</strong>
-        to remove it from a reclassified part.</p>
+        Choose or type the family supplied with the edition, such as Nintendo DS Game Card. Enter the advertised
+        <strong> Territory code</strong>, such as USA, separately from the full label in Printed code.
+        Leave either field blank if unknown. Changing the part type keeps the saved details.
+        Choose Cartridge to edit them again or use the clear button beside the field to remove it.</p>
       <p>For games, <strong>Digital release</strong> opens automatically with the Digital format.
         Open it manually for a physical edition with a download. Use the store or publisher’s public details.
         Choose Base game, DLC or Bundle under <strong>Release type</strong>. Choose Unknown to clear it.

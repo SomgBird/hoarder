@@ -1,5 +1,6 @@
 import type { ItemCreate, ItemRead, ItemUpdate } from "@types";
 import { digitalReleaseFields } from "@config/digitalRelease";
+import { expectedCartridgeFields } from "@config/expectedCartridge";
 
 type Edition = NonNullable<ItemCreate["edition"]>;
 type Part = NonNullable<ItemCreate["components"]>[number];
@@ -57,6 +58,15 @@ export function invalidPartQuantity(count: string) {
   return count !== "" && (!/^\d+$/.test(count) || !Number.isSafeInteger(Number(count)) || Number(count) < 1);
 }
 
+export function cartridgeChanges(current: Part["expected_cartridge"], previous: Part["expected_cartridge"]) {
+  const changes: NonNullable<Part["expected_cartridge"]> = {};
+  for (const [key] of expectedCartridgeFields) {
+    const value = current?.[key] ?? "";
+    if (value !== (previous?.[key] ?? "")) changes[key] = value.trim() ? value : null;
+  }
+  return changes;
+}
+
 function storedParts(parts: PartDraft[]) {
   return JSON.stringify(parts, (key, value) => key === "custom" ? undefined : value);
 }
@@ -77,10 +87,8 @@ function writePart({ part, index, initial }: { part: PartDraft; index: number; i
   if (role !== initial?.role) result.role = role?.trim() ? role : null;
   if (printed_code !== initial?.printed_code) result.printed_code = printed_code?.trim() ? printed_code : null;
   if (optional !== initial?.optional) result.optional = optional;
-  const family = part.expected_cartridge?.family ?? "";
-  if (family !== (initial?.expected_cartridge?.family ?? "")) {
-    result.expected_cartridge = { family: family.trim() ? family : null };
-  }
+  const cartridge = cartridgeChanges(part.expected_cartridge, initial?.expected_cartridge);
+  if (Object.keys(cartridge).length) result.expected_cartridge = cartridge;
   for (const [key] of expectedDiscFields) {
     const value = part.expected_disc?.[key];
     if (value !== initial?.expected_disc?.[key]) {
