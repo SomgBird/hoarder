@@ -160,13 +160,19 @@ export function EditionPicker({ metadata, releases, selected, chooseRelease, add
         {!metadata.requiredPart && " Choose Cartridge under Expected contents first."}</p>}
       {metadata.itemType === "game" && !item.format_id && <p>Cartridge and Optical Disc set up a required part in
         Edition. Digital opens the release fields. Choose Add edition for a different release.</p>}
+      {!item.format_id && metadata.itemType === "film" && <p>Disc formats require a Disc. VHS requires a Tape.</p>}
+      {!item.format_id && metadata.itemType === "book" && <p>Print bindings and boxed sets require a Volume.</p>}
+      {!item.format_id && metadata.itemType === "journal_issue" && <p>Print requires an Issue.</p>}
+      {!item.format_id && metadata.itemType === "board_game" && <p>Boxed requires a Box. Add the playing pieces separately.</p>}
+      {metadata.itemType === "lego_set" && current.suggestion && current.edition.parts.includes(current.suggestion.part)
+        && !current.suggestion.original && <p>Number of pieces sets the expected quantity until you edit the Piece row.</p>}
       {metadata.medium && <p role="status">
         {metadata.requiredPart
           ? <>Expected contents includes a required {metadata.medium} part.
             {metadata.medium === "Cartridge" ? " Open Cartridge details for the family and territory code."
-              : " Open Disc details for the region and intended build."}</>
+              : metadata.itemType === "game" ? " Open Disc details for the region and intended build." : null}</>
           : <>This edition has no required {metadata.medium} part.{" "}
-            <Button type="button" onClick={() => metadata.prepareMedium(metadata.medium)}>
+            <Button type="button" onClick={() => metadata.prepareMedium()}>
               Set up required {metadata.medium}
             </Button></>}
       </p>}

@@ -7,7 +7,7 @@ import type { ItemRead, ItemType } from "@types";
 import { EditionFields, EditionGroup } from "./EditionFields";
 import { ExpectedCartridgeEditor } from "./ExpectedCartridgeEditor";
 import {
-  expectedDiscFields, matchesMedium, movePart, type PhysicalGamePart, type EditionDraft, type PartDraft, type PartIssue,
+  expectedDiscFields, matchesMedium, movePart, type RequiredPartKind, type EditionDraft, type PartDraft, type PartIssue,
 } from "./editionForm";
 import styles from "./PageEditorWorkspace.module.css";
 
@@ -36,7 +36,7 @@ interface Props {
   item?: ItemRead;
   itemType: ItemType | null;
   digitalFormat: boolean;
-  medium?: PhysicalGamePart;
+  medium?: RequiredPartKind;
   requiredPart?: PartDraft;
   gba?: boolean;
   issue?: PartIssue;
@@ -98,7 +98,7 @@ export function EditionEditor({ value, onChange, item, itemType, digitalFormat, 
 
   function addPart() {
     const id = crypto.randomUUID();
-    onChange({ ...value, parts: [...parts, { id, label: "", kind: "", quantity: "", optional: false }] });
+    onChange({ ...value, parts: [...parts, { id, label: "", kind: "", quantity: "", optional: true }] });
     setSelected(id);
   }
 
@@ -130,7 +130,7 @@ export function EditionEditor({ value, onChange, item, itemType, digitalFormat, 
   return <>
     <EditionFields value={value} onChange={onChange} itemType={itemType} digitalFormat={digitalFormat} />
     <EditionGroup title="Expected contents" count={parts.length} expanded={!!requiredPart}>
-      <p className={styles.partHint}>List what came with this edition. Leave quantity blank if unknown.</p>
+      <p className={styles.partHint}>New parts start optional. Clear Optional part for essentials. Leave quantity blank if unknown.</p>
       <div className={styles.partWorkspace}>
         <div className={styles.partPicker}>
           <select ref={list} size={6} className={styles.partsList} aria-label="Expected parts" value={selected ?? ""}
@@ -151,8 +151,8 @@ export function EditionEditor({ value, onChange, item, itemType, digitalFormat, 
             <Button type="button" disabled={!part || index === parts.length - 1} onClick={() => move(1)}>Move down</Button>
             <Button type="button" disabled={!part || copies.length > 0 || lastRequired} onClick={removePart}>Remove part</Button>
           </div>
-          {lastRequired && <p>This format requires this {medium} part. Change the format or add
-            another required {medium} before changing its type, making it optional or removing it.</p>}
+          {lastRequired && <p>This edition needs at least one required {medium}. Add another required {medium} before
+            changing this part’s type, making it optional or removing it.</p>}
           {copies.length > 0 && <p role="status">Used by {copies.map((copy) => `copy #${copy.id}`).join(", ")}.
             Review those inventories before removing this part.</p>}
           {removed.map((entry) => <Button className={styles.restorePart} type="button" key={entry.part.id}

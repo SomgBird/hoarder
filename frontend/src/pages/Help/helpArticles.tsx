@@ -144,7 +144,7 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
       <h2>Record a copy</h2>
       <p>Select <strong>Add copy</strong>. Set <strong>Condition grade</strong> for physical condition and <strong>Completeness</strong> for whether the copy has all its parts. Leave either unknown if you haven’t checked it. Use Condition notes for details about wear and Copy notes for other details. Choose <strong>Save copy</strong> to return to the list or <strong>Apply</strong> to save all tabs and keep editing. Cancel discards changes made since the last save.</p>
       <p>On General, enter the <strong>Installed firmware</strong> shown by this hardware unit. Copies shows the version for each unit separately. Leave it blank if unknown or clear it and save to remove the current version.</p>
-      <p>For items with multiple editions, select <strong>Edition</strong> before adding or editing a copy.
+      <p>For items with multiple editions, choose <strong>Edition</strong> in the list or at the top of a blank Add copy form.
         Each edition has its own copies, expected contents and tests. Finish or cancel an edit to switch editions.</p>
       <p>For games, expand <strong>Digital access</strong> on General to enter the entitlement, redemption status, access start or expiry. Under <strong>Digital evidence</strong>, record the date obtained, installed build, applied update or a local report. To record a file digest, paste it from your file tool and enter the algorithm. Keep passwords, activation codes and private paths out of the catalog.</p>
       <p>Choose <strong>Record offline test…</strong> under Digital evidence to start a dated test on the Service &amp; tests tab. Describe what you tried and the conditions in Notes, such as launching single-player after signing in once. Choose a result and save to keep the check in the copy’s test history.</p>
@@ -234,6 +234,12 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
         genres, franchises, tags, credits and layout.</p>
       <p>For example, add a hardcover to a paperback and give each its own page count. Use another edition
         for a longer film cut or a hardware revision. Choose the edition in Copy Editor before adding copies.</p>
+      <p>Expected contents follows each edition. A print book needs a volume, a printed journal needs an issue,
+        a disc film needs a disc and VHS needs a tape. Boxed board games start with a box.
+        Figures, hardware and LEGO sets start with a figure, device or piece row. The set’s piece count fills
+        the quantity until you edit that row. Digital, audiobook and Print &amp; Play formats assume no physical parts.
+        Use Set up required on older editions with missing parts. Add part starts optional.
+        Clear Optional part for anything else essential to that edition.</p>
       <p>For games, choose <strong>Primary platform</strong> and <strong>Format</strong>
         independently. You can leave either blank. Choosing Cartridge or Optical Disc sets up a required
         part in Edition → Expected contents. A matching optional part becomes required if needed.

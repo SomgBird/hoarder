@@ -67,13 +67,17 @@ def _add_copy(session: Session, item_id: int, condition: str | None, notes: str,
     ))
 
 
+def _required_part(kind: str, *, quantity: int = 1) -> ComponentWrite:
+    return ComponentWrite(id=uuid4(), kind=kind, label=kind, quantity=quantity, optional=False)
+
+
 def seed_optical_game(session: Session) -> None:
     game_disc = ComponentWrite(
         id=uuid4(), kind="Disc", label="Game disc", quantity=1, role="Install and play",
         expected_disc=ExpectedDisc(family="DVD-ROM", region="North America"),
     )
     bonus_disc = ComponentWrite(
-        id=uuid4(), kind="Disc", label="Bonus disc", quantity=1, role="Developer interviews",
+        id=uuid4(), kind="Disc", label="Bonus disc", quantity=1, optional=True, role="Developer interviews",
         expected_disc=ExpectedDisc(family="CD-ROM", region="Worldwide"),
     )
     created = crud.create_item(session, ItemCreate(
@@ -88,7 +92,7 @@ def seed_optical_game(session: Session) -> None:
         titles=[TitleCreate(title_text="Lighthouse Lines", language_code="en")],
         details=GameDetailsCreate(type_name="game", game_platform_id=_id(session, GamePlatform, "PC")),
         edition=EditionWrite(edition_label="Boxed PC edition"),
-        components=[game_disc, bonus_disc, ComponentWrite(id=uuid4(), kind="Booklet", label="Manual", quantity=1)],
+        components=[game_disc, bonus_disc, ComponentWrite(id=uuid4(), kind="Manual", label="Manual", quantity=1, optional=True)],
     ))
     create_copy(session, created.id, OwnedCopyCreate(
         request_id=uuid4(), condition_type_id=_id(session, ConditionType, "Good"),
@@ -116,12 +120,14 @@ def seed_examples(session: Session) -> None:
     frank_herbert = crud.resolve_author(session, name="Frank Herbert").id
     nintendo = crud.resolve_company(session, name="Nintendo").id
 
+    bonsai_pieces = 878
     items: list[tuple[ItemCreate, list[dict]]] = [
         # ---- books
         (ItemCreate(
             release_date=date(2005, 8, 2), is_owned=True,
             description="Sample: a book with two titles, a barcode, tags, credits and an owned copy.",
             format_id=_id(session, Format, "Paperback"),
+            components=[_required_part("Volume")],
             titles=[TitleCreate(title_text="Dune", language_code="en"),
                     TitleCreate(title_text="Дюна", language_code="ru")],
             languages=[ItemLanguageCreate(language_code="en", text=True),
@@ -140,6 +146,7 @@ def seed_examples(session: Session) -> None:
             release_date=date(2008, 5, 1), is_owned=False,
             description="Sample: wishlist item (not owned) sharing author and franchise with Dune.",
             format_id=_id(session, Format, "Hardcover"),
+            components=[_required_part("Volume")],
             titles=[TitleCreate(title_text="Dune Messiah", language_code="en")],
             languages=[ItemLanguageCreate(language_code="en", text=True)],
             selected_language_code="en",
@@ -153,6 +160,7 @@ def seed_examples(session: Session) -> None:
             release_date=date(2017, 3, 3), is_owned=True,
             description="Sample: a game with platform, several credit kinds and one company in two roles.",
             format_id=_id(session, Format, "Cartridge"),
+            components=[_required_part("Cartridge")],
             titles=[TitleCreate(title_text="The Legend of Zelda: Breath of the Wild", short_text="BotW", language_code="en")],
             languages=[ItemLanguageCreate(language_code="en", ui=True, text=True, voice=True),
                        ItemLanguageCreate(language_code="ja", ui=True, text=True, voice=True)],
@@ -183,6 +191,7 @@ def seed_examples(session: Session) -> None:
             release_date=date(1982, 6, 25), is_owned=True,
             description="Sample: a film with runtime and crew credits.",
             format_id=_id(session, Format, "Blu-ray"),
+            components=[_required_part("Disc")],
             titles=[TitleCreate(title_text="Blade Runner", language_code="en")],
             languages=[en("voice")], selected_language_code="en",
             genre_ids=_ids(session, Genre, ["Science Fiction", "Thriller"]),
@@ -198,6 +207,7 @@ def seed_examples(session: Session) -> None:
             release_date=date(1995, 1, 1), is_owned=True,
             description="Sample: board game, no subtype fields yet.",
             format_id=_id(session, Format, "Boxed"),
+            components=[_required_part("Box")],
             titles=[TitleCreate(title_text="Catan", language_code="en")],
             languages=[en()], selected_language_code="en",
             genre_ids=_ids(session, Genre, ["Strategy", "Eurogame"]),
@@ -210,6 +220,7 @@ def seed_examples(session: Session) -> None:
             release_date=date(1988, 7, 1), is_owned=True,
             description="Sample: a journal issue linked to its journal.",
             format_id=_id(session, Format, "Print"),
+            components=[_required_part("Issue")],
             titles=[TitleCreate(title_text="Nintendo Power, Issue 1", short_text="NP #1", language_code="en")],
             languages=[en()], selected_language_code="en",
             genre_ids=_ids(session, Genre, ["Gaming Magazine"]),
@@ -226,6 +237,7 @@ def seed_examples(session: Session) -> None:
             languages=[en()], selected_language_code="en",
             franchise_ids=[zelda], tags=["shelf"],
             company_credits=[CompanyCreditCreate(company_name="Good Smile Company", role_name="Manufacturer")],
+            components=[_required_part("Figure")],
             details=FigurineDetailsCreate(type_name="figurine", scale_id=_id(session, Scale, "1:7", key="scale")),
         ), [dict(condition="Sealed", notes="Still in box")]),
         # ---- miniature
@@ -236,6 +248,7 @@ def seed_examples(session: Session) -> None:
             languages=[en()], selected_language_code="en",
             tags=["unpainted"],
             company_credits=[CompanyCreditCreate(company_name="Reaper Miniatures", role_name="Manufacturer")],
+            components=[_required_part("Figure")],
             details=MiniatureDetailsCreate(
                 type_name="miniature", height=32.0, width=20.0, scale_id=_id(session, Scale, "28 mm", key="scale")),
         ), []),
@@ -247,7 +260,8 @@ def seed_examples(session: Session) -> None:
             languages=[en()], selected_language_code="en",
             tags=["shelf"],
             company_credits=[CompanyCreditCreate(company_name="The LEGO Group", role_name="Manufacturer")],
-            details=LegoSetDetailsCreate(type_name="lego_set", number_of_pieces=878),
+            components=[_required_part("Piece", quantity=bonsai_pieces)],
+            details=LegoSetDetailsCreate(type_name="lego_set", number_of_pieces=bonsai_pieces),
         ), [dict(condition="Like New", notes="Built once")]),
     ]
 
@@ -266,6 +280,7 @@ def seed_examples(session: Session) -> None:
     book = crud.update_item(session, first_book, ItemUpdate(additional_editions=[ItemEditionWrite(
         key=uuid4(), edition=EditionWrite(edition_label="Illustrated sample"),
         format_id=_id(session, Format, "Hardcover"),
+        components=[_required_part("Volume")],
         details=BookDetailsCreate(type_name="book", page_count=600),
         languages=[ItemLanguageCreate(language_code="en", text=True)],
     )]))

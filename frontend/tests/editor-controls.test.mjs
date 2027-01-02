@@ -79,7 +79,10 @@ beforeEach(() => {
       languages: [{ id: 1, code: "en", name: "English" }, { id: 2, code: "ru", name: "Russian" }],
       franchises: [{ id: 7, name: "Existing franchise" }],
       "game-platforms": [{ id: 1, name: "Game Boy Advance" }, { id: 2, name: "Nintendo DS" }, { id: 3, name: "GBA" }],
-      formats: parsed.searchParams.get("item_type") === "book" ? [{ id: 3, name: "Hardcover" }] : [
+      formats: parsed.searchParams.get("item_type") === "book" ? [{ id: 3, name: "Hardcover" }] :
+        parsed.searchParams.get("item_type") === "film" ? [
+          { id: 7, name: "DVD" }, { id: 8, name: "VHS" }, { id: 6, name: "Digital" },
+        ] : [
         { id: 4, name: "Cartridge" }, { id: 5, name: "Optical Disc" }, { id: 6, name: "Digital" },
       ],
       genres: [{ id: 5, name: "Fantasy" }],
@@ -1572,4 +1575,56 @@ test("every item type keeps release fields and copy-specific controls on the cor
     assert.deepEqual(release.details, key ? { type_name: kind, [key]: value } : undefined);
     assert.equal(savedPayload.details, undefined);
   }
+});
+
+test("piece counts follow the current set until its expected quantity is edited", async () => {
+  await render(createElement(PageEditorWorkspace, {
+    initialData: { pageType: "item", itemType: "lego_set", title: "Garden" }, onClose() {},
+  }));
+  const field = (name) => container.querySelector(`[aria-label="${name}"]`);
+  await click(tab("Edition"));
+  await type(field("Number of pieces"), "150");
+  assert.equal(field("Expected quantity").value, "150");
+  const id = field("Expected parts").value;
+  await type(field("Expected quantity"), "140");
+  await type(field("Number of pieces"), "160");
+  await click(button("Add edition"));
+  await type(field("Number of pieces"), "30");
+  await click(button("Add part"));
+  assert.equal(field("Optional part").checked, true);
+  await choose(field("Part type"), "Manual");
+  await type(field("Part name"), "Guide");
+  await choose(field("Item editions"), "0");
+  assert.equal(field("Expected quantity").value, "140");
+  await click(button("Create"));
+  assert.deepEqual(savedPayload.components, [{ id, kind: "Piece", label: "Piece", quantity: 140, optional: false }]);
+  const [piece, guide] = savedPayload.additional_editions[0].components;
+  assert.notEqual(piece.id, id);
+  assert.equal(piece.quantity, 30);
+  assert.equal(guide.optional, true);
+});
+
+test("film format changes replace only untouched media within the selected edition", async () => {
+  await render(createElement(PageEditorWorkspace, {
+    initialData: { pageType: "item", itemType: "film", title: "Winter" }, onClose() {},
+  }));
+  const field = (name) => container.querySelector(`[aria-label="${name}"]`);
+  await click(tab("Edition"));
+  await choose(field("Format"), "7");
+  const disc = field("Expected parts").value;
+  assert.equal(field("Part type").value, "Disc");
+  assert.doesNotMatch(container.textContent, /region and intended build/);
+  await click(button("Add edition"));
+  await choose(field("Format"), "7");
+  await choose(field("Format"), "8");
+  assert.equal(field("Part type").value, "Tape");
+  assert.equal(field("Optional part").disabled, true);
+  assert.equal(field("Expected parts").options.length, 1);
+  await choose(field("Format"), "6");
+  assert.equal(field("Expected parts").textContent, "No parts recorded");
+  await choose(field("Item editions"), "0");
+  assert.equal(field("Expected parts").value, disc);
+  await click(button("Create"));
+  assert.deepEqual(savedPayload.components, [{ id: disc, kind: "Disc", label: "Disc", quantity: 1, optional: false }]);
+  assert.equal(savedPayload.additional_editions[0].components, undefined);
 });

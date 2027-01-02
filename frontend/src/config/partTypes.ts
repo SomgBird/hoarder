@@ -8,7 +8,7 @@ export function partTypes(type: ItemType | null): string[] {
     case "journal_issue": return ["Volume", "Issue", "Insert", "Supplement", "Slipcase"];
     case "board_game": return ["Board", "Card", "Token", "Die", "Miniature", "Rulebook", "Box"];
     case "hardware": return ["Device", "Controller", "Cable", "Adapter", "Manual", "Box"];
-    case "lego_set": return ["Brick", "Minifigure", "Sticker sheet", "Manual", "Box"];
+    case "lego_set": return ["Piece", "Brick", "Minifigure", "Sticker sheet", "Manual", "Box"];
     case "figurine":
     case "miniature": return ["Figure", "Base", "Accessory", "Box"];
     default: return ["Manual", "Box", "Accessory"];

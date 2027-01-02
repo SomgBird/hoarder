@@ -1,5 +1,5 @@
-import { isCartridge, isDisc } from "@config/partTypes";
-import type { ItemCreate, ItemRead, ItemUpdate } from "@types";
+import { isCartridge } from "@config/partTypes";
+import type { ItemCreate, ItemRead, ItemType, ItemUpdate } from "@types";
 import { digitalReleaseFields } from "@config/digitalRelease";
 import { expectedCartridgeFields } from "@config/expectedCartridge";
 
@@ -25,10 +25,29 @@ export const expectedDiscFields = [
 ] as const;
 
 export type PartDraft = Omit<Part, "quantity" | "source_id"> & { quantity: string; printedCodes?: string[]; custom?: boolean };
-export type PhysicalGamePart = "Cartridge" | "Disc";
+const formatParts = {
+  game: { cartridge: "Cartridge", "optical disc": "Disc" },
+  book: { hardcover: "Volume", paperback: "Volume", "mass market paperback": "Volume", "boxed set": "Volume" },
+  film: { dvd: "Disc", "blu-ray": "Disc", "4k uhd blu-ray": "Disc", laserdisc: "Disc", vhs: "Tape" },
+  journal_issue: { print: "Issue" },
+  board_game: { boxed: "Box" },
+} as const;
 
-export function matchesMedium(part: PartDraft, medium: PhysicalGamePart) {
-  return !part.custom && (medium === "Cartridge" ? isCartridge(part.kind) : isDisc(part.kind));
+export type RequiredPartKind = "Cartridge" | "Disc" | "Tape" | "Volume" | "Issue" | "Box" | "Figure" | "Device" | "Piece";
+
+export function requiredPartKind(type: ItemType | null, format?: string): RequiredPartKind | undefined {
+  switch (type) {
+    case null: return;
+    case "figurine":
+    case "miniature": return "Figure";
+    case "hardware": return "Device";
+    case "lego_set": return "Piece";
+    default: return Object.entries(formatParts[type]).find(([name]) => name === format)?.[1];
+  }
+}
+
+export function matchesMedium(part: PartDraft, medium: RequiredPartKind) {
+  return !part.custom && (medium === "Cartridge" ? isCartridge(part.kind) : part.kind.trim().toLowerCase() === medium.toLowerCase());
 }
 
 export interface EditionDraft {

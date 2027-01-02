@@ -85,6 +85,7 @@ def _game_copies(session, game, good, sealed):
 def _firmware_examples(session: Session, gba: int) -> int:
     reader = crud.create_item(session, ItemCreate(
         titles=[dict(title_text="Tideglass Cartridge Reader", language_code="en")],
+        components=[dict(id=uuid4(), kind="Device", label="Device", quantity=1)],
         details=dict(type_name="hardware", kind="Cartridge reader", family="Tideglass", model="TG-1",
                      color="Sea green", revision="B"),
         platform_support=[dict(id=uuid4(), platform_id=gba, role="reads", support="limited",
@@ -152,6 +153,7 @@ def seed_harbor(session: Session, *, nintendo: int, franchise: int) -> None:
     sealed = reference_id(session, ConditionType, "Sealed")
     handheld = crud.create_item(session, ItemCreate(
         titles=[dict(title_text="Game Boy Advance (Indigo)", language_code="en")],
+        components=[dict(id=uuid4(), kind="Device", label="Device", quantity=1)],
         details=dict(type_name="hardware", kind="Handheld", family="Game Boy", model="AGB-001",
                      color="Indigo", revision="01"),
         platform_support=[dict(id=uuid4(), platform_id=gba, role="accepts", support="native"),
@@ -169,6 +171,7 @@ def seed_harbor(session: Session, *, nintendo: int, franchise: int) -> None:
 
     guide = crud.create_item(session, ItemCreate(
         titles=[dict(title_text="Harbor Routes Field Guide", language_code="en")],
+        components=[dict(id=uuid4(), kind="Volume", label="Volume", quantity=1)],
         details=dict(type_name="book", page_count=96), format_id=reference_id(session, Format, "Paperback"), is_owned=False,
         edition=dict(edition_label="Pocket guide", printing="Second printing"),
         tags=["demo"], franchise_ids=[franchise], description="Wanted for the fold-out map of the west channel.",
@@ -190,7 +193,7 @@ def seed_harbor(session: Session, *, nintendo: int, franchise: int) -> None:
         platform_support=[dict(id=uuid4(), platform_id=ds, role="playable on", support="limited",
                                restrictions="Single player only. No link cable mode.")],
         components=[dict(id=uuid4(), kind=kind, label=label, quantity=count, medium=medium, role=role,
-                         optional=kind == "card")
+                         optional=kind != "cartridge")
                     for kind, label, count, medium, role in [
                         ("cartridge", "Game cartridge", 1, "ROM cartridge", "Game"),
                         ("box", "Retail box", 1, "Cardboard", "Packaging"),

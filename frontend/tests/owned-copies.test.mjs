@@ -1130,3 +1130,29 @@ test("clearing a track layout from a collapsed pressing group sends only that pr
   assert.match(details().textContent, /Disc label code DISC-01.*Volume ID GAME_01/);
   assert.doesNotMatch(details().textContent, /Track layout/);
 });
+
+test("Add copy selects the edition before entry and retries against its release ID", async (t) => {
+  const release = { id: 91, key: "blue", edition: { edition_label: "Blue" }, owned_copies: [],
+    components: [{ id: "book", label: "Blue booklet", kind: "Manual" }] };
+  item.additional_editions = [release];
+  const save = t.mock.method(itemService, "addCopy", async () => {
+    if (!save.mock.callCount()) throw new Error("Interrupted");
+    return { ...item, ...release, owned_copies: [second], additional_editions: [] };
+  });
+  await render([first]);
+  await click("Add copy");
+  await change("Edition", "91");
+  await click("Inventory");
+  assert.match(container.textContent, /Blue booklet/);
+  await click("General");
+  await change("Copy notes", "Spare");
+  assert.equal(field("Edition").disabled, true);
+  await click("Save copy");
+  await click("Save copy");
+  assert.deepEqual(save.mock.calls.map((call) => call.arguments[0]), [91, 91]);
+  assert.equal(save.mock.calls[0].arguments[1].request_id, save.mock.calls[1].arguments[1].request_id);
+  assert.ok(copyRow(second.id));
+  await change("Edition", "42");
+  assert.ok(copyRow(first.id));
+  assert.equal(copyRow(second.id), null);
+});

@@ -1,3 +1,4 @@
+import { EditionSelect } from "@components/EditionSelect";
 import { useEffect, useRef, useState } from "react";
 import { Button, Fieldset, Frame, Input, TextArea } from "@react95/core";
 import { ITEM_TYPE } from "@types";
@@ -28,6 +29,8 @@ export type CopyEditState = "ready" | "dirty" | "busy";
 
 interface Props {
   item: ItemRead;
+  parentItem: ItemRead;
+  onEditionChange: (id: number) => void;
   copy?: OwnedCopyRead;
   onSaved: (item: ItemRead, keepEditing?: OwnedCopyRead) => void;
   onCancel: () => void;
@@ -54,7 +57,7 @@ function savedPhotos(copy?: OwnedCopyRead): DraftPhoto[] {
   }));
 }
 
-export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) {
+export function CopyForm({ item, parentItem, onEditionChange, copy, onSaved, onCancel, onEditState }: Props) {
   const [active, setActive] = useState<typeof sections[number]["title"]>("General");
   const form = useRef<HTMLFormElement>(null);
   const itemId = item.id;
@@ -255,11 +258,15 @@ export function CopyForm({ item, copy, onSaved, onCancel, onEditState }: Props) 
 
   const title = copy ? `Edit copy #${copy.id}` : "Add copy";
   const unchanged = draftState() === "ready";
+  const pickingEdition = !copy && !!parentItem.additional_editions?.length;
   return <form ref={form} onSubmit={(event) => {
     event.preventDefault();
     void save("close");
   }} className={styles.form} aria-label={title}>
-    <PropertyTabs prefix="copy" label={title} sections={sections} active={active} onSelect={setActive} focusOnMount />
+    <EditionSelect parentItem={parentItem} selected={item.id} onSelect={onEditionChange}
+      disabled={!!copy || busy || !unchanged || !!saveError} autoFocus={pickingEdition} />
+    {pickingEdition && (!unchanged || saveError) && <span>Cancel this draft to choose another edition.</span>}
+    <PropertyTabs prefix="copy" label={title} sections={sections} active={active} onSelect={setActive} focusOnMount={!pickingEdition} />
     <Frame className={styles.sheet} bgColor="$material" boxShadow="$out">
       <PropertyPanel prefix="copy" title="General" active={active} className={styles.panel}>
         {item.item_type.name === ITEM_TYPE.hardware &&

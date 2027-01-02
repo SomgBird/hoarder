@@ -1,6 +1,6 @@
 import { isCartridge, isGbaPlatform, partTypes, presetType } from "@config/partTypes";
 import { cartridgeChanges, type EditionDraft, EditionError, invalidPartQuantity, matchesMedium,
-  type PartIssue, type PhysicalGamePart } from "./editionForm";
+  type PartIssue, requiredPartKind } from "./editionForm";
 import { useState } from "react";
 import type { ItemRead, ItemType } from "@types";
 import { formatEditorStatus, formatSaveError, type SaveStatus } from "./itemSaveStatus";
@@ -10,7 +10,7 @@ import type { PageData } from "../pageTypes";
 import { saveExistingItem, saveNewItem } from "./saveNewItem";
 import { defaultItemLayout, draftBlocks, writeBlocks, type DraftItemLayout } from "../itemLayout";
 import { useReferenceData } from "./referenceData";
-import { withoutUntouchedSuggestion, releaseDraft, releaseDrafts, releaseForm, type ReleaseDraft, type EditionChange } from "./itemEditions";
+import { preparePart, newRelease, releaseDrafts, releaseForm, type ReleaseDraft, type EditionChange } from "./itemEditions";
 import { buildItemCreate, additionalEditionChange, buildItemUpdate, type Values } from "./itemForm";
 
 export type ItemEditorSource = { initialData: PageData; existingItem?: never } | { initialData?: never; existingItem: ItemRead };
@@ -18,7 +18,7 @@ export type ItemEditorSource = { initialData: PageData; existingItem?: never } |
 /** Own the draft and successful-write checkpoints across image retries. */
 export function useItemEditor({ initialData, existingItem }: ItemEditorSource, onSaved?: (item: ItemRead) => void) {
   const [active, setActive] = useState<EditorSection>("General");
-  const [releases, setReleases] = useState(() => releaseDrafts(existingItem));
+  const [releases, setReleases] = useState(() => releaseDrafts(existingItem, initialData?.itemType));
   const initialForm = releases[0].initial;
   const [itemType, setItemType] = useState<ItemType | null>(initialForm?.itemType ?? initialData?.itemType ?? null);
   const [shared, setShared] = useState<Values>(initialForm?.item ?? { is_owned: false });
@@ -38,7 +38,11 @@ export function useItemEditor({ initialData, existingItem }: ItemEditorSource, o
   }
 
   const setEdition = (edition: EditionDraft) => editRelease({ edition });
-  const setDetails = (details: Values) => editRelease({ details });
+  function setDetails(details: Values) {
+    if (itemType === "lego_set" && current.suggestion) {
+      editRelease(preparePart({ ...current, details }, { type: itemType }));
+    } else editRelease({ details });
+  }
   const setPlatforms = (platforms: Values[]) => editRelease({ platforms });
   const setLanguages = (languages: Values[]) => editRelease({ languages });
   const setBarcodes = (barcodes: Values[]) => editRelease({ barcodes });
@@ -75,15 +79,8 @@ export function useItemEditor({ initialData, existingItem }: ItemEditorSource, o
     return name?.trim().toLowerCase();
   }
 
-  function physicalMedium(id: Values[string]): PhysicalGamePart | undefined {
-    if (itemType !== "game") return;
-    switch (formatName(id)) {
-      case "cartridge": return "Cartridge";
-      case "optical disc": return "Disc";
-    }
-  }
-
-  const medium = physicalMedium(item.format_id);
+  const format = formatName(item.format_id);
+  const medium = requiredPartKind(itemType, format);
   const requiredPart = medium && edition.parts.find((part) => !part.optional && matchesMedium(part, medium));
 
   function chooseRelease(index: number) {
@@ -92,7 +89,7 @@ export function useItemEditor({ initialData, existingItem }: ItemEditorSource, o
   }
 
   function addRelease() {
-    setReleases([...releases, releaseDraft(crypto.randomUUID())]);
+    setReleases([...releases, newRelease(crypto.randomUUID(), itemType)]);
     chooseRelease(releases.length);
   }
 
@@ -102,26 +99,12 @@ export function useItemEditor({ initialData, existingItem }: ItemEditorSource, o
     chooseRelease(selected - 1);
   }
 
-  function prepareMedium(next?: PhysicalGamePart) {
-    const parts = withoutUntouchedSuggestion(edition.parts, current.suggestion);
-    let suggestion: ReleaseDraft["suggestion"];
-    if (next && !parts.some((part) => !part.optional && matchesMedium(part, next))) {
-      const optional = parts.findIndex((part) => matchesMedium(part, next));
-      if (optional >= 0) {
-        const original = parts[optional];
-        parts[optional] = { ...original, optional: false };
-        suggestion = { part: parts[optional], original };
-      } else {
-        const part = { id: crypto.randomUUID(), label: next, kind: next, quantity: "1", optional: false };
-        suggestion = { part };
-        parts.push(part);
-      }
-    }
-    editRelease({ edition: { ...edition, parts }, suggestion });
+  function prepareMedium(nextFormat = format) {
+    editRelease(preparePart(current, { type: itemType, format: nextFormat }));
   }
 
   function changeCatalog(values: Values) {
-    if (values.format_id !== item.format_id) prepareMedium(physicalMedium(values.format_id));
+    if (values.format_id !== item.format_id) prepareMedium(formatName(values.format_id) ?? "");
     setItem(values);
   }
 
@@ -156,10 +139,8 @@ export function useItemEditor({ initialData, existingItem }: ItemEditorSource, o
 
   function changeItemType(next: ItemType | null) {
     if (!next || next === itemType) return;
-    prepareMedium();
+    editRelease(preparePart({ ...current, details: {}, platforms: [] }, { type: next }));
     setItemType(next);
-    setPlatforms([]);
-    setDetails({}); // subtype fields differ per type, so old values don't apply
     setItem({ ...item, format_id: "", genre_ids: [] });
   }
 
@@ -271,7 +252,7 @@ export function useItemEditor({ initialData, existingItem }: ItemEditorSource, o
 
   return {
     releases, selected, chooseRelease, addRelease, discardRelease,
-    active, setActive, references, edition, setEdition, gba, partIssue, format: formatName(item.format_id),
+    active, setActive, references, edition, setEdition, gba, partIssue, format,
     metadata: { multipleEditions: releases.length > 1, itemType, item, details, platforms, titles, languages, barcodes, authorCredits, companyCredits,
       medium, requiredPart, changeCatalog, prepareMedium,
       changeItemType, setItem, setDetails, setPlatforms, setTitles, setLanguages, setBarcodes, setAuthorCredits, setCompanyCredits },

@@ -1,12 +1,13 @@
 import type { ItemRead } from "@types";
 import { SelectField } from "./SelectField/SelectField";
 
-export function EditionSelect({ parentItem, selected, onSelect }: {
+export function EditionSelect({ parentItem, selected, onSelect, disabled, autoFocus }: {
+  disabled?: boolean; autoFocus?: boolean;
   parentItem: ItemRead; selected: number; onSelect: (id: number) => void;
 }) {
   if (!parentItem.additional_editions?.length) return null;
   return <label>Edition
-    <SelectField aria-label="Edition" value={selected} onChange={(event) => onSelect(Number(event.target.value))}>
+    <SelectField aria-label="Edition" disabled={disabled} autoFocus={autoFocus} value={selected} onChange={(event) => onSelect(Number(event.target.value))}>
       {[parentItem, ...parentItem.additional_editions].map((release, index) => {
         const platform = release.details?.type_name === "game" ? release.details.game_platform?.name : undefined;
         const name = [release.edition?.edition_label, platform, release.format?.name, release.release_date]

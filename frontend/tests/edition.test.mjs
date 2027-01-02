@@ -312,3 +312,28 @@ test("every catalog type offers relevant part choices and preserves an unlisted 
     dom.window.close();
   }
 });
+
+test("only the core part is implied by each seeded format or physical subtype", async () => {
+  const { requiredPartKind } = await import("../src/pages/PageEditor/PageEditorWorkspace/editionForm.ts");
+  const { partTypes } = await import("../src/config/partTypes.ts");
+  const cases = {
+    game: { cartridge: "Cartridge", "optical disc": "Disc" },
+    film: { dvd: "Disc", "blu-ray": "Disc", "4k uhd blu-ray": "Disc", laserdisc: "Disc", vhs: "Tape" },
+    book: { paperback: "Volume", hardcover: "Volume", "mass market paperback": "Volume",
+      "boxed set": "Volume", audiobook: undefined },
+    board_game: { boxed: "Box", "print & play": undefined },
+    journal_issue: { print: "Issue" },
+  };
+  for (const [type, formats] of Object.entries(cases)) {
+    for (const [format, kind] of Object.entries(formats)) {
+      assert.equal(requiredPartKind(type, format), kind);
+      if (kind) assert.ok(partTypes(type).includes(kind));
+    }
+    for (const format of [undefined, "digital", "custom"]) assert.equal(requiredPartKind(type, format), undefined);
+  }
+  for (const [type, kind] of Object.entries({ hardware: "Device", lego_set: "Piece", miniature: "Figure", figurine: "Figure" })) {
+    assert.equal(requiredPartKind(type), kind);
+    assert.ok(partTypes(type).includes(kind));
+  }
+  assert.equal(requiredPartKind("book", "cartridge"), undefined);
+});

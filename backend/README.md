@@ -9,7 +9,7 @@ python -m unittest discover -s tests
 python export_openapi.py
 ```
 
-For a fresh demo collection, run `python -m app.db.seed --examples` from this checkout. The command skips examples if any items exist. A fresh seed includes 15 items across all nine types and 24 copies. In Explorer, open **Authored pages → Harbor Routes collection tour**.
+For a fresh demo collection, run `python -m app.db.seed --examples` from this checkout. The command skips examples if any items exist. A fresh seed includes 15 items across all nine types, 17 editions and 24 copies. Each physical edition has one required part row. Both digital editions have empty expected contents. The LEGO set has one row for all 878 pieces. In Explorer, open **Authored pages → Harbor Routes collection tour**.
 
 - Compare the loose, boxed, partially complete and sealed copies of **Harbor Routes**. Check the boxed cartridge's repair history and its failed and passing save tests. Page Editor shows the edition, expected parts and custom layout.
 - Compare the header code, software revision, case stamp, PCB revision, panel position and chip markings in **Copies**. The loose cartridge has a Flash save memory report from the fictional Tideglass reader. Only the shell was inspected on the trading copy.

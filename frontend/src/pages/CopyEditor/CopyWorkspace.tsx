@@ -47,6 +47,11 @@ export function CopyWorkspace({ item: parentItem, message, onChanged: updateItem
     }
   }, [editing, target, selected?.id]);
 
+  function chooseEdition(id: number) {
+    setSelectedId(null);
+    setEditionId(id);
+  }
+
   function closeForm() {
     restoreFocus.current = true;
     setEditing(null);
@@ -104,15 +109,9 @@ export function CopyWorkspace({ item: parentItem, message, onChanged: updateItem
           {item && <span>{type} · Item #{parentItem?.id}{editing && (editing === "new" ? " · New copy" : ` · Copy #${editing.id}`)}</span>}
         </div>
       </header>
-      {parentItem && item && !editing && <EditionSelect parentItem={parentItem} selected={item.id} onSelect={(id) => {
-        setSelectedId(null);
-        setEditionId(id);
-      }} />}
-      {editing && item && !!parentItem?.additional_editions?.length && <strong>
-        Edition {item.id === parentItem.id ? 1 : parentItem.additional_editions.findIndex((row) => row.id === item.id) + 2}
-        {item.edition?.edition_label && ` · ${item.edition.edition_label}`}
-      </strong>}
-      {editing && item ? <CopyForm item={item} copy={editing === "new" ? undefined : editing}
+      {parentItem && item && !editing && <EditionSelect parentItem={parentItem} selected={item.id} onSelect={chooseEdition} />}
+      {editing && item && parentItem ? <CopyForm key={item.id} item={item} parentItem={parentItem}
+        onEditionChange={chooseEdition} copy={editing === "new" ? undefined : editing}
         onEditState={onEditState} onSaved={saved} onCancel={closeForm} /> : <div className={styles.browser}>
         <CopyList copies={copies} selected={selected} onSelect={setSelectedId} onEdit={setEditing}
           emptyMessage={message ?? "No copies recorded. Choose Add copy to record the first one."} />

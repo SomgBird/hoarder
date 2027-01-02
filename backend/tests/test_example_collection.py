@@ -32,6 +32,31 @@ class ExampleCollectionTests(unittest.TestCase):
             self.assertEqual(listing["total"], 15)
             self.assertNotIn("00-DEMO", str(listing))
             paths = {row["title"]: f"/items/{row['id']}" for row in listing["items"]}
+            required_by_type = {
+                "book": "volume", "film": "disc", "board_game": "box", "journal_issue": "issue",
+                "figurine": "figure", "miniature": "figure", "lego_set": "piece", "hardware": "device",
+            }
+            part_ids = set()
+            for path in paths.values():
+                record = client.get(path).json()
+                for release in [record, *record["additional_editions"]]:
+                    with self.subTest(release=release["id"]):
+                        required = [part for part in release["components"] if not part["optional"]]
+                        media_format = (release["format"] or {}).get("name")
+                        if media_format == "Digital":
+                            self.assertEqual(release["components"], [])
+                        else:
+                            kind = record["item_type"]["name"]
+                            expected = required_by_type.get(kind)
+                            if kind == "game":
+                                expected = {"Cartridge": "cartridge", "Optical Disc": "disc"}[media_format]
+                            self.assertEqual([part["kind"].lower() for part in required], [expected])
+                            self.assertEqual(required[0]["quantity"], 878 if kind == "lego_set" else 1)
+                            self.assertNotIn(required[0]["id"], part_ids)
+                            part_ids.add(required[0]["id"])
+                        for copy in release["owned_copies"]:
+                            self.assertEqual(copy["edition_id"], release["id"])
+            self.assertEqual(len(part_ids), 15)
             book = client.get(paths["Dune"]).json()
             hardcover, = book["additional_editions"]
             self.assertEqual((book["details"]["page_count"], hardcover["details"]["page_count"]), (544, 600))
