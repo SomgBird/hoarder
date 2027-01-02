@@ -185,3 +185,7 @@
   .partPicker { position: static; }
   .partsList { height: 78px; }
 }
+
+.releasePicker { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.releasePicker .partsList { flex: 1; height: 68px; overflow-y: auto; }
+.releaseCommands { display: grid; gap: 4px; }

@@ -1,10 +1,10 @@
 # Alpha 0.2 catalog database and migration
 
-**Status — In progress, 2027-01-01.** This is a design for the [Alpha 0.2 milestone](../../ROADMAP.md#alpha-02--wanted-tracking-catalog-upgrade-shopping-and-barcode-printing). The [media inventory](ALPHA_0_2.md#what-to-record-for-each-format), [game matrix](ALPHA_0_2.md#game-platform-and-format-matrix) and [hardware examples](ALPHA_0_2.md#consoles-handhelds-and-accessories) define the collector-facing fields. See [Tracker and schema 2 verification](../releases/alpha-0.2/TRACKER.md). [Schema 3 storage and migration](../releases/alpha-0.2/SCHEMA_THREE.md) are implemented. Schema 4 added [completeness](#copy-condition-and-completeness) and schema 5 added [inventory photos](#inventory-row-photos). See the [editor coverage](ALPHA_0_2.md#format-implementation-checklist) and [active verification task](../../PLAN.md).
+**Status — In progress, 2027-01-02.** This is a design for the [Alpha 0.2 milestone](../../ROADMAP.md#alpha-02--wanted-tracking-catalog-upgrade-shopping-and-barcode-printing). The [media inventory](ALPHA_0_2.md#what-to-record-for-each-format), [game matrix](ALPHA_0_2.md#game-platform-and-format-matrix) and [hardware examples](ALPHA_0_2.md#consoles-handhelds-and-accessories) define the collector-facing fields. See [Tracker and schema 2 verification](../releases/alpha-0.2/TRACKER.md). [Schema 3 storage and migration](../releases/alpha-0.2/SCHEMA_THREE.md) are implemented. Schema 4 added [completeness](#copy-condition-and-completeness) and schema 5 added [inventory photos](#inventory-row-photos). Schema 6 added game editions. Schema 7 supports [editions for all nine types](#multiple-item-editions). See the [editor coverage](ALPHA_0_2.md#format-implementation-checklist) and [active verification task](../../PLAN.md).
 
 **Owner requirements** — Plan a database upgrade covering the current media and their combinations, including a GBA cartridge, consoles and related items. Retain wanted tracking before scanning, named marketplace searches, shopping and barcode printing.
 
-**Proposed boundary** — Continue to use local SQLite, SQLModel, FastAPI and the generated client. Keep the existing item as the independently addressable catalog entry for a release or model. An item can be as vague as a title until the collector knows more. Add structure only as facts become available. Preserve every existing entry, even if two look identical. Follow the [edition and copy examples](ALPHA_0_2.md#choosing-between-an-edition-and-a-copy). No mandatory work/title hierarchy, global deduplication, automatic enrichment or storage of original audiovisual works.
+**Proposed boundary** — Continue to use local SQLite, SQLModel, FastAPI and the generated client. Keep the existing item as the independently addressable catalog entry for a game, other release or model. Every item type can group releases on one page. An item can be as vague as a title until the collector knows more. Add structure only as facts become available. Preserve every existing entry, even if two look identical. Follow the [edition and copy examples](ALPHA_0_2.md#choosing-between-an-edition-and-a-copy). No mandatory work/title hierarchy, global deduplication, automatic enrichment or storage of original audiovisual works.
 
 [Tables and keys](#relational-model) · [Detail fields](#typed-detail-records) · [Sample records](#example-records) · [Editor and API](#editing-and-api-contract) · [Version policy](#version-policy) · [Local upgrade](#local-upgrade) · [Conversion map](#conversion-map) · [Restore](#archive-upgrade-and-confirmation) · [Acceptance](#verification-matrix)
 
@@ -26,7 +26,8 @@ Keep identities, ownership, compatibility, counts, identifiers and searches in i
 ```text
 item ── 0..1 wanted_entry ── 0..* saved_search
   ├── 1 subtype (eight existing types or hardware)
-  ├── 0..1 edition
+  ├── 0..* item_edition ── 1 additional release record of the same type
+  ├── 0..1 edition per release record
   ├── 0..* platform_support ── 1 game_platform
   ├── 0..* item_relation ── 1 other item
   ├── 0..* component
@@ -37,11 +38,11 @@ item, component, owned_copy or copy_component
   └── 0..* detail_record ────── 1 catalog_source
 ```
 
-The diagram describes new writes. Tolerate old rows with missing optional details. A source can support multiple values. A single supplied part can be recorded without creating another item.
+The original record holds the first release. Each additional record owns its own edition facts, compatibility, components and copies. Tolerate old rows with missing optional details. A source can support multiple values. A single supplied part can be recorded without creating another item.
 
 ### Field ownership
 
-**Proposed schema 3 rules** — Ask whether the fact describes the release as supplied or the particular object or license in hand. Then choose the whole or one part. A wanted item can hold the complete specification without any copies. Show shared facts by reference. A new copy starts unchecked even if every other copy matches the specification.
+**Field rules** — First distinguish [shared title data from edition facts](#multiple-item-editions). Ask whether the fact describes the release as supplied or the particular object or license in hand. Then choose the whole or one part. A wanted item can hold the complete specification without any copies. Show shared facts by reference. A new copy starts unchecked even if every other copy matches the specification.
 
 | Field family | Item or expected component | Copy or its inventory line |
 | --- | --- | --- |
@@ -54,7 +55,7 @@ The diagram describes new writes. Tolerate old rows with missing optional detail
 
 Copy-specific means independently recorded. Two copies may share a lot, matrix, serial transcription or price. Only the internal copy number identifies the copy across the collection. Never merge or reject copies on these values. A product code called a “serial” by a platform can identify a shared release. Classify it by what it identifies.
 
-Validate the owner of each field on save and staged restore, including identifier schemes. For mixed kinds such as `game_build` and `machine`, split the advertised and observed fields into separate records. Reject installed versions, personal data and inspection results on shared owners. Keep the original evidence on its copy when explicitly accepting a corroborated release fact. Copy only the selected public fields and a source description free of private notes. Editing the specification changes the comparison for all copies without rewriting their observations.
+Validate the owner of each field on save and staged restore, including identifier schemes. For mixed kinds such as `game_build` and `machine`, split the advertised and observed fields into separate records. Reject installed versions, personal data and inspection results on shared owners. Keep the original evidence on its copy when explicitly accepting a corroborated release fact. Copy only the selected public fields and a source description free of private notes. Editing the specification changes the comparison for copies of the selected edition without rewriting their observations.
 
 ### Keys and values
 
@@ -88,6 +89,28 @@ Add a unique index on the existing `owned_copy(item_id,id)` to support a composi
 - For an unlisted extra require state `extra`, a nonblank `extra_label`, NULL `component_id` and positive or unknown count. SQLite permits multiple such lines per copy. All other states require a component and NULL extra label. Keep extras out of shared contents and completeness calculations. A publisher-listed optional spare remains an expected component. A separately collected release can have an `item_relation`. Neither creates an owned copy automatically.
 - Reorder by UUID with collision-safe position updates in one transaction. Preserve component IDs across edits. Show affected copies before deleting a referenced component and require explicit removal or reassignment of observations. A normal change of format or platform never deletes contents.
 
+### Multiple item editions
+
+**Implemented in schema 7** · [Verification](../releases/alpha-0.2/INVENTORY.md#editions-for-every-item-type) · [API](../../backend/app/db/schemas/items.py) · [Database](../../backend/app/db/models/catalog.py)
+
+Each item has a first release and any additional editions. A paperback and hardcover can share a book title. Different film cuts can have independent running times. Use separate editions for a separately sold cartridge and download or a port to a different platform. A download included with a cartridge belongs to the same edition. List systems that run the same release under Platform compatibility.
+
+| Owner | Fields and controls |
+| --- | --- |
+| Item | Titles and display language, description, genres, franchises, tags, author and company credits, item cover and icon, raw ownership flag, layout and theme |
+| Selected edition | Name, format, exact date and printed wording, variant and packaging, supported languages, barcodes, ordered expected parts and applicable type-specific fields |
+| Copy of that edition | Condition, completeness, inventory, observations, notes, history, photos, license and installation evidence |
+
+The edition owns book page counts, film length, journal and issue details, figurine scale, miniature dimensions and scale, LEGO piece counts, hardware specifications and game platforms. Board games use the common fields and parts. Only games expose Digital release and game cartridge or disc controls. Games and hardware support platform relationships. Each hardware edition requires Device type.
+
+Page Editor → Edition shows a three-row scrolling list above the form. Add edition starts an independent draft. Switching rows retains edits. Discard draft removes a new additional release before saving. Save writes all edits together. Copy Editor selects a saved edition before editing a copy. Explorer, Layout preview and barcode printing switch between saved releases. Collection Manager counts copies across editions and displays the original release date. Wanted searches still belong to the item and summarize its first edition.
+
+The original item ID also serves as the first release ID. Each additional release reserves a record number and uses the same item-scoped release, part and copy tables. `item_edition(id, parent_id, item_id)` links a stable UUID to the parent item and one unique additional release. Both numeric keys reference items of the same type. No nesting or cycles are allowed. The parent supplies shared fields. The collection list hides the additional records. Existing items retain their addresses and copy assignments, even when their names match.
+
+POST and PATCH on the item accept `additional_editions` as a list of changes keyed by UUID. A new key adds a release. Retry the same key to update that release. Omitted releases and omitted fields survive. Each included part list replaces only that edition’s membership. Direct item edits and deletion of child records are blocked. Deleting the parent removes the entire group and keeps issued numbers reserved. Saved releases cannot be individually removed or copies reassigned through the editor.
+
+Reads keep the original release fields at the top level and add `additional_editions` in record-number order. Use the selected release’s numeric ID for existing copy routes. Each copy exposes that ID as `edition_id`. The existing inventory constraints enforce matching ownership. The [upgrade](#version-policy) adds the link table without moving original rows.
+
 ### Edition form
 
 The [Edition fields](../../frontend/src/pages/PageEditor/PageEditorWorkspace/EditionFields.tsx) start with three shared fields. These defaults guide entry. Every field remains optional and available for every type in its original scope.
@@ -99,13 +122,13 @@ The [Edition fields](../../frontend/src/pages/PageEditor/PageEditorWorkspace/Edi
 | Board game | Edition name, Printing, Variant |
 | Figurine, miniature, LEGO set, hardware | Edition name, Variant, Packaging |
 
-**Additional edition details** holds the other fields and Date detail. Keep exact Release date on General. **Expected contents** opens on demand for any item. Its count is the number of parts, independent of quantities and copy inventory. Other headings count populated fields, including a published zero byte count. Closing a group keeps pending changes. Reopening the editor restores saved values with the default groups open.
+**Additional edition details** holds the other fields and Date detail. Keep exact Release date on Edition. **Expected contents** opens on demand for any item. Its count is the number of parts, independent of quantities and copy inventory. Other headings count populated fields, including a published zero byte count. Closing a group keeps pending changes. Reopening the editor restores saved values with the default groups open.
 
 ### Choosing a game part type
 
 **Owner requirement** — Collectors should be able to tell which choices offer more fields before entering text in Expected contents.
 
-**Implemented** — [EditionEditor](../../frontend/src/pages/PageEditor/PageEditorWorkspace/EditionEditor.tsx) gives every item type a required Part type picker under Edition → Expected contents → Add part. Start unselected, even for single-format games. A boxed game can include a manual. [Part types](../../frontend/src/config/partTypes.ts) lists the choices per item type. Every list includes Custom… in the editor.
+**Implemented** — [EditionEditor](../../frontend/src/pages/PageEditor/PageEditorWorkspace/EditionEditor.tsx) gives every item type a required Part type picker under Edition → Expected contents → Add part. Manually added parts start unselected. A boxed game can include a manual. [Part types](../../frontend/src/config/partTypes.ts) lists the choices per item type. Every list includes Custom… in the editor.
 
 ```text
 Part name *           [ Play disc                ]
@@ -114,7 +137,13 @@ Choose Disc for region and build details.
 Material or format    [ DVD                      ]
 ```
 
-Games offer **Disc**, **Cartridge**, **Manual**, **Box**, **Accessory** and **Custom…**. Preview specialist choices only while the picker is blank. Disc and Cartridge each open their own groups on request. Cartridge explains that Printed code is the product code expected on the cartridge label. For Game Boy Advance cartridges, including legacy Game rows, direct collectors to Copy Editor → Inventory for the case stamp, software revision and save memory type of an individual cartridge. Other types have no extra guidance under the picker. General shows the cartridge guidance only when the primary platform is Game Boy Advance or GBA. Changing or clearing the selection updates the guidance immediately. Hardware has a separate reminder about unit serials and firmware. On Catalog, Digital and Optical Disc games point to the matching Edition controls only while the corresponding format is selected.
+Games offer **Disc**, **Cartridge**, **Manual**, **Box**, **Accessory** and **Custom…**. Preview specialist choices only while the picker is blank. Disc and Cartridge each open their own groups on request. Cartridge explains that Printed code is the product code expected on the cartridge label. For Game Boy Advance cartridges, including legacy Game rows, direct collectors to Copy Editor → Inventory for the case stamp, software revision and save memory type of an individual cartridge. Other types have no extra guidance under the picker. Edition shows the cartridge guidance only when the primary platform is Game Boy Advance or GBA. Changing or clearing the selection updates the guidance immediately. Hardware has a separate reminder about unit serials and firmware. On Edition, Cartridge, Digital and Optical Disc games point to the matching Edition controls only while the corresponding format is selected.
+
+**Game format setup** — General → Catalog → Edition follows the order of entry. In Page Editor, choosing Cartridge or Optical Disc sets up one required matching part. Reuse a required match first, otherwise promote the first optional match or add a named part with quantity one. Legacy Game counts as Cartridge. Edition opens Expected contents at the matching row. Change Format or add a second required match before removing, retyping or making the last match optional. Inventory links still prevent removal.
+
+Switching formats undoes an untouched suggestion, including an automatic promotion. Keep saved and edited parts. Older items without a required match offer explicit setup on Edition. Loading or saving unrelated changes does not create parts. Digital opens Digital release. Custom and blank formats keep manual entry. These are editor rules. The API still accepts partial catalog records.
+
+Use [separate editions](#multiple-item-editions) for distinct releases of a game. Additional platforms indicate compatibility. A bundled download and cartridge can share one item. See [format setup checks](../releases/alpha-0.2/INVENTORY.md#required-game-parts).
 
 After choosing **Disc** on a game, keep focus on the picker. Place one collapsed group after the common fields. The collapsed group previews the fields.
 
@@ -171,7 +200,7 @@ Schema 5 stores these Page Editor facts in separate revision 1 details on the co
 
 ### Digital game release
 
-Selecting **Digital** in Catalog opens this group for games. Physical, custom and unset formats start collapsed and keep the same controls available for mixed releases. Use the [same field groups](../../frontend/src/config/digitalRelease.ts) in the form and both read-only Info views. Omit empty groups in Info.
+Selecting **Digital** in Edition opens this group for games. Physical, custom and unset formats start collapsed and keep the same controls available for mixed releases. Use the [same field groups](../../frontend/src/config/digitalRelease.ts) in the form and both read-only Info views. Omit empty groups in Info.
 
 | Group | Fields |
 | --- | --- |
@@ -362,7 +391,7 @@ These identifiers are shorthand for fixture IDs. The measurements illustrate the
 - Send `components` in display order. The list replaces membership and order. Use `[]` to clear the list if no components are referenced. Null is invalid. Each line needs a client UUID, kind and label. Reuse that UUID for edits, reordering and PATCH retries. Omitted optional fields retain their values. New lines default to required with unknown quantity. Known quantities are positive integers.
 - Source IDs must already belong to the item. Removing a component linked to inventory, an identifier, an observation or a relationship returns 409 `component_in_use`. Changes that would invalidate a saved inventory state also fail. Inventory conflicts include `copy_ids`. No copy observations are changed.
 
-**Implemented in Page Editor** — The [Edition tab](../../frontend/src/pages/PageEditor/PageEditorWorkspace/EditionEditor.tsx) edits details common to all copies and one expected part at a time. Hover or focus a dotted label for a [React95 hint](../../frontend/src/components/CatalogLabel/CatalogLabel.tsx). **Release as printed** and **Date detail** map to `release_label` and `release_precision`. **Part type** and **Purpose** map to `kind` and `role`. Exact dates stay on General. Blank quantities remain unknown. New parts start required. The [draft](../../frontend/src/pages/PageEditor/PageEditorWorkspace/editionForm.ts) assigns a UUID when the collector adds a part and keeps it through reordering, undo and retry. Unchanged optional fields and source references stay on the server.
+**Implemented in Page Editor** — The [Edition tab](../../frontend/src/pages/PageEditor/PageEditorWorkspace/EditionEditor.tsx) edits details common to copies of that release and one expected part at a time. Hover or focus a dotted label for a [React95 hint](../../frontend/src/components/CatalogLabel/CatalogLabel.tsx). **Release as printed** and **Date detail** map to `release_label` and `release_precision`. **Part type** and **Purpose** map to `kind` and `role`. Keep exact dates on Edition for all types. Blank quantities remain unknown. New parts start required. The [draft](../../frontend/src/pages/PageEditor/PageEditorWorkspace/editionForm.ts) assigns a UUID when the collector adds a part and keeps it through reordering, undo and retry. Unchanged optional fields and source references stay on the server.
 
 - Move up, Move down and Alt+Up or Alt+Down in the list change display order. Restore a removed part before saving to recover its draft. A selected part with recorded inventory shows the affected copy numbers and disables removal.
 - If a new reference or conflicting count blocks Save, return to Edition and retain the draft. Show the affected copy numbers supplied by the server.
@@ -410,7 +439,7 @@ Schema 3 archives are checked against their frozen definitions and upgraded in s
 
 Item detail responses, database backups and full backups include the value. Treat these as private. The UI displays it only in the hardware copy form and hides it in print. See [verification](../releases/alpha-0.2/INVENTORY.md#private-hardware-serials).
 
-**Implemented** — Choose Hardware in Page Editor and enter the device type on General. Product family, model code, revision and color are optional. Add a unit through the existing copy workflow. A hardware record needs no format or owned unit. The [detail schemas](../../backend/app/db/schemas/details.py) require a nonblank kind on creation and allow partial edits. A serial belongs to a unit and is rejected in model details.
+**Implemented** — Choose Hardware in Page Editor and enter the device type on Edition. Product family, model code, revision and color are optional. Add a unit through the existing copy workflow. A hardware record needs no format or owned unit. The [detail schemas](../../backend/app/db/schemas/details.py) require a nonblank kind on creation and allow partial edits. A serial belongs to a unit and is rejected in model details.
 
 - **Installed firmware** is an optional whole-unit machine observation in schema 4. JSON and multipart writes omit `installed_firmware` to preserve it or send null to clear the current value. Copy Editor trims edited text. [Firmware reads and writes](../../backend/app/db/crud/firmware.py) derive the current version only from accepted whole-unit observations. Conflicting accepted versions show their source IDs and block firmware changes pending review. Other copy edits remain available. See [verification](../releases/alpha-0.2/INVENTORY.md#installed-firmware).
 - **Firmware review** uses a separate `firmware_resolution` containing the chosen version and every reviewed observation ID, value and source ID. Omit it to leave a conflict unresolved. The API rejects stale or incomplete reviews and simultaneous version edits. Matching records remain accepted. Other versions become disputed, with unrelated machine facts kept accepted under the same source. The [evidence list](../../frontend/src/components/OwnedCopies/FirmwareEvidence.tsx) also shows superseded versions after a later edit or clear. See [verification](../releases/alpha-0.2/INVENTORY.md#firmware-review).
@@ -435,13 +464,15 @@ Use SQLite [`PRAGMA user_version`](https://sqlite.org/pragma.html#pragma_user_ve
 
 | Input | At the Tracker step | Current release branch |
 | --- | --- | --- |
-| New root, no DB | Create canonical 2 and seed | Create canonical 5 and seed |
-| Local pre-alpha 0, recognized shape | 0 → 1 → 2 | 0 → 1 → 2 → 3 → 4 → 5 |
-| Local 1 or full/database ZIP with 1 | 1 → 2 | 1 → 2 → 3 → 4 → 5 |
-| Local 2 or full/database ZIP with 2 | Validate 2 | 2 → 3 → 4 → 5 |
-| Local 3 or full/database ZIP with 3 | Reject as newer | 3 → 4 → 5 |
-| Local 4 or full/database ZIP with 4 | Reject as newer | 4 → 5 |
-| Local 5 or full/database ZIP with 5 | Reject as newer | Validate 5 |
+| New root, no DB | Create canonical 2 and seed | Create canonical 7 and seed |
+| Local pre-alpha 0, recognized shape | 0 → 1 → 2 | 0 → 1 → 2 → 3 → 4 → 5 → 6 → 7 |
+| Local 1 or full/database ZIP with 1 | 1 → 2 | 1 → 2 → 3 → 4 → 5 → 6 → 7 |
+| Local 2 or full/database ZIP with 2 | Validate 2 | 2 → 3 → 4 → 5 → 6 → 7 |
+| Local 3 or full/database ZIP with 3 | Reject as newer | 3 → 4 → 5 → 6 → 7 |
+| Local 4 or full/database ZIP with 4 | Reject as newer | 4 → 5 → 6 → 7 |
+| Local 5 or full/database ZIP with 5 | Reject as newer | 5 → 6 → 7 |
+| Local 6 or full/database ZIP with 6 | Reject as newer | 6 → 7 |
+| Local 7 or full/database ZIP with 7 | Reject as newer | Validate 7 |
 | Media-only ZIP, DB version NULL | Validate archive and compare against current references | Same. Never migrate or replace the DB during that restore. |
 | Archive 0, unsupported versions, inconsistent manifest, unknown objects or damaged DB | Fail before replacing anything | Same |
 
@@ -465,6 +496,8 @@ Freeze the exact schema for each supported archive version before changing the m
 | 2 → 3 | Add the copy parent index, edition, component, inventory, hardware, support, relation, source, identifier and detail tables and indexes. Seed only the new hardware type alongside the existing idempotent references. Resolve by exact canonical name, preserve old IDs and descriptions and stop on ambiguous collisions. | No synthetic hardware items, components, observed quantities, IDs for external products or inferred compatibility. Preserve every search ID and checked instant. |
 | 3 → 4 | Add copy completeness and move legacy Incomplete grades to it. | Keep other grades, notes and saved service facts. |
 | 4 → 5 | Add the inventory photo link table and the copy photo parent key. | Keep existing photo IDs, paths, captions, hashes and retry receipts. Older photos remain general copy photos. |
+| 5 → 6 | Add the game edition link table using the [frozen schema 5](../../backend/app/backup/schema_five.json) as input. | Existing games remain separate. Preserve every item, part, copy, retry receipt and media reference. |
+| 6 → 7 | Map [schema 6](../../backend/app/backup/schema_six.json) game links into item edition links. | Preserve release UUIDs, parent and child record numbers, copies and inventory. Reject nested and cross-type links. |
 | Current → current | Verify and reopen. Run only safe idempotent initialization. | No duplicate seeds, inventory, searches or replays. No unreviewed media path changes. |
 
 Keep all original item and subtype fields in their current columns. Do not convert unitless miniature dimensions to millimeters, a piece count to an audited inventory, a print issue to an integer, a film length to a cut-specific runtime or “Digital” to a particular provider. Preserve null format/platform, custom format scopes, missing subtype details and unusual pairs. Report questionable combinations for review without rewriting them. Copies imply ownership. Preserve the raw `is_owned` value, including NULL, even when the displayed state differs.

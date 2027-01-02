@@ -9,11 +9,12 @@ python -m unittest discover -s tests
 python export_openapi.py
 ```
 
-For a fresh demo collection, run `python -m app.db.seed --examples` from this checkout. The command skips examples if any items exist. A fresh seed includes 15 items across all nine types and 22 copies. In Explorer, open **Authored pages → Harbor Routes collection tour**.
+For a fresh demo collection, run `python -m app.db.seed --examples` from this checkout. The command skips examples if any items exist. A fresh seed includes 15 items across all nine types and 24 copies. In Explorer, open **Authored pages → Harbor Routes collection tour**.
 
 - Compare the loose, boxed, partially complete and sealed copies of **Harbor Routes**. Check the boxed cartridge's repair history and its failed and passing save tests. Page Editor shows the edition, expected parts and custom layout.
 - Compare the header code, software revision, case stamp, PCB revision, panel position and chip markings in **Copies**. The loose cartridge has a Flash save memory report from the fictional Tideglass reader. Only the shell was inspected on the trading copy.
-- Open **Lighthouse Lines** to compare the expected DVD-ROM game disc and CD-ROM bonus disc in **Info**. Its second-hand copy shows the game disc present and the bonus disc missing.
+- Open **Dune** to compare a 544-page paperback with a fictional 600-page illustrated hardcover. Each has one copy.
+- Select the boxed PC or Switch download edition of **Lighthouse Lines** in Copy Editor or Explorer. Each has a separate copy. Open the PC edition to compare the expected DVD-ROM game disc and CD-ROM bonus disc in **Info**. Its second-hand copy shows the game disc present and the bonus disc missing.
 - Open **Tideglass Cartridge Reader** to compare three fictional units. Expand **Firmware evidence** on the bench and travel readers to see superseded and disputed versions. Edit the loan reader in **Copy Editor** to review an unresolved conflict.
 - In **Copy Editor**, choose **Game Boy Advance (Indigo)** and edit each unit to see its fictional private serial. The units share the same model and platform support.
 - Open **Tracker** for the owned game and the unowned field guide. The example searches use placeholder destinations on `example.com`. One has a recorded check time.
@@ -36,15 +37,17 @@ Even a partial restore needs room for a recovery copy of the entire current data
 
 ### Upgrading a collection
 
-Download a full backup with the old build before opening an older collection. Startup and the seed CLI automatically upgrade recognized pre-alpha and schema 1 through 4 databases to schema 5. Close other database tools first. Unexpected SQLite sidecars stop startup. Preserve them with the original database for recovery.
+Download a full backup with the old build before opening an older collection. Startup and the seed CLI automatically upgrade recognized pre-alpha and schema 1 through 6 databases to schema 7. Close other database tools first. Unexpected SQLite sidecars stop startup. Preserve them with the original database for recovery.
 
 The installer stages the conversion and keeps a verified copy under `.hoarder-backup/before-upgrade-<token>/`. The token in `.hoarder-backup/upgrade.json` identifies the last successful upgrade. These directories contain private records and media and are retained across restarts. Allow space for staging and two recovery copies. An interrupted installation rolls back on restart. To return to an older build, stop Hoarder, preserve the newer root separately and copy the retained database and media into a fresh root for the compatible build. Changes made after the upgrade are absent from that copy.
 
-Full and database-only backups include wanted items, search URLs and UTC check times. Restoring a schema 1 ZIP replaces the wanted list with an empty one. Restoring a schema 2 or later ZIP keeps the wanted entries and searches from that backup. The ZIP format remains version 1. New full and database-only exports require a schema 5 reader.
+Full and database-only backups include wanted items, search URLs and UTC check times. Restoring a schema 1 ZIP replaces the wanted list with an empty one. Restoring a schema 2 or later ZIP keeps the wanted entries and searches from that backup. The ZIP format remains version 1. New full and database-only exports require a schema 7 reader.
 
 [Schema 3](../docs/releases/alpha-0.2/SCHEMA_THREE.md) adds empty catalog tables and a hardware type. An existing exact `hardware` type keeps its ID and description. A conflicting spelling stops the upgrade so the original can be reviewed. Catalog editing is still in development.
 
 [Schema 4](../docs/specs/CATALOG_DATABASE.md#copy-condition-and-completeness) adds copy completeness and the revised service facts. A legacy Incomplete grade becomes Incomplete completeness with the grade unset. Other grades and existing service observations are preserved.
+
+[Schema 7](../docs/specs/CATALOG_DATABASE.md#multiple-item-editions) extends schema 6 game editions to every type. Each original item and its copies remain the first release. Additional editions have their own record for platform, format, digital details, parts and copy requests. Each item remains one collection entry.
 
 [Schema 5](../docs/specs/CATALOG_DATABASE.md#inventory-row-photos) adds links from existing copy photos to inventory rows. Older photos reopen in the copy’s general photos with their original paths and captions.
 Collections created with the interim field-photo layout convert to row-level links at startup and receive the same pre-upgrade recovery checkpoint.

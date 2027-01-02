@@ -10,6 +10,16 @@ def uuid_key():
     return CheckConstraint("typeof(id) = 'text' AND length(id) = 32 AND id NOT GLOB '*[^0-9a-f]*'")
 
 
+class ItemEdition(SQLModel, table=True):
+    """Additional release records use the same copy and catalog keys as the original item."""
+    __tablename__ = "item_edition"
+    __table_args__ = (uuid_key(), CheckConstraint("item_id <> parent_id"))
+
+    id: UUID = Field(primary_key=True)
+    parent_id: int = Field(foreign_key="item.id", index=True)
+    item_id: int = Field(foreign_key="item.id", unique=True)
+
+
 def source_key(owner="item_id"):
     return ForeignKeyConstraint([owner, "source_id"], ["catalog_source.item_id", "catalog_source.id"])
 

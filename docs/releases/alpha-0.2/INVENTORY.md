@@ -404,3 +404,43 @@ Chrome used a disposable seeded collection at 1200 × 800 in Brick and 390 × 84
 - Used Enter to clear and select all ten text-only barcode entries. Space excluded one. Print media emulation showed nine entries and hid the controls. Reopening selected all ten. This check did not repeat the earlier [PDF decoding](BARCODES.md#barcode-printing) or use a physical printer or scanner.
 
 From backend, `../.venv/bin/python -m unittest discover -s tests` ran 173 tests with one skip and no failures. The first run exposed old response expectations. Upgrade tests now check the three additional fields are null for the original fixture. Starlette reported its TestClient deprecation warning. From frontend, `npm test` passed 232 tests. Lint, build, API generation and the generated type check passed with the existing Vite chunk size warning. Only the wanted item summary changed in the generated contract.
+
+## Game platform and format choices
+
+2027-01-02 · Local changes on `hoarder-alpha-0.2` at `a65aae2`. [Matrix](../../specs/ALPHA_0_2.md#game-platform-and-format-matrix) · [Regression tests](../../../backend/tests/test_game_matrix.py)
+
+- From `backend`, run `python -m unittest discover -s tests -p test_game_matrix.py`. A fresh collection offered the 30 expected platforms and three game formats. With Harbor Console, Data tape and a blank choice on each axis, all 32 × 5 combinations reopened under their original item numbers through the API. This checks storage and independent selection. It makes no claim about hardware compatibility.
+- A second game changed from Game Boy Advance and Cartridge to Nintendo DS and Digital, then to both blank. The same copy retained its inventory row, case stamp 007 and AXVE header at revision zero through both changes and restart.
+- In Chrome at 1200 px, open example #15 in Page Editor on disposable storage. Select Nintendo DS on General and Cartridge on Catalog. Check the directions to Cartridge details, open Help with Enter and save with Enter. The expected discs and owned copies remained identical. Restart FastAPI and reopen at 390 px in Modern Dark. Both choices and the directions returned. Open Help, clear Format and check the directions disappear. Cancel kept the saved item unchanged. The document fit both widths.
+
+## Required game parts
+
+2027-01-02 · Follow-up on `a65aae2`. This supersedes the earlier Catalog directions. [Editor rules](../../specs/CATALOG_DATABASE.md#choosing-a-game-part-type)
+
+- In Chrome at 1200 px with disposable example #15, use Right Arrow from General to Catalog, choose Optical Disc and then Cartridge, and use Right Arrow to Edition. Expected contents opened with the cartridge selected. Its type, optional checkbox and Remove part were disabled. Rename the cartridge and open Help and Save with Enter.
+- The first check missed the sample manual. After checking the seed, repeat the format switch and rename. The saved record contained the two original discs, manual and one cartridge. Copy inventory stayed identical. After restarting FastAPI, reopen at 390 px in Modern Dark, check the name, controls and Help, clear Format and cancel. The saved response stayed identical. Both document widths matched their viewports.
+- Frontend tests cover an untouched suggestion, edited mixed media, required controls, a legacy Game part linked to inventory, retry payloads, setup on older records and tab navigation.
+
+## Multiple game editions
+
+2027-01-02 · Uncommitted changes on `hoarder-alpha-0.2` at `a65aae2`. [Current edition contract](../../specs/CATALOG_DATABASE.md#multiple-item-editions) · [Storage tests](../../../backend/tests/test_item_editions.py) · [Editor tests](../../../frontend/tests/editor-controls.test.mjs)
+
+The game format and platform controls moved to Edition after the earlier single-release walkthroughs. Catalog now holds game classifications. All walkthroughs used disposable storage.
+
+1. Seed examples with `python -m app.db.seed --examples`. Lighthouse Lines has one boxed PC copy and one Nintendo Switch download. In Chrome at 1200 px, use Right Arrow from General through Catalog to Edition. Select the second release and verify Harbor Store. Add Handheld blue on Game Boy Advance with Cartridge, printed code ABCD-99, and a fourth Digital edition with Blue store. Switch back with the keyboard and save. One game now has four releases.
+2. Reopen Page Editor. Check Help and select the cartridge in Layout preview. Open Copy Editor, select the cartridge, verify the expected code in Inventory and save a copy with the note Travel unit. The cartridge copy returned its release ID. The original inventory was unchanged. Explorer showed the note on the cartridge only.
+3. Restart FastAPI and open at 390 px in Modern Dark. Check the stored code, cancel a rename and repeat Help, preview, copy and Explorer comparisons. The edition list measured 68 px high with 98 px of scrollable content at both widths. The document matched each viewport.
+4. Edit only the cartridge barcode and date. Switch to another draft before saving. Check the prior copy and other editions, open Print barcodes from the cartridge and switch back to the empty barcode list on the first release. No physical printing.
+
+**Checks** — From backend, `python -m unittest discover -s tests` ran 177 tests with one Windows-only skip. The focused suite `python -m unittest discover -s tests -p test_item_editions.py` passed again after adding schema 5 database ZIP restore. The example suite compared the two editions after full restore. Two historical test builders initially retained the schema 6 link table. They now recreate the correct older shapes. The seed uses the digital provider field.
+
+From frontend, `npm test` passed all 237 tests. `npm run lint`, `npm run build`, `npm run generate:types` and `npm run check:types` passed with the backend interpreter used for type generation. Vite reported a large bundle warning. The draft tests cover switching releases, exact writes, retry identity and component undo. A barcode-only regression exposed an unnecessary null platform write. The editor now treats a missing platform and blank selection alike.
+
+## Editions for every item type
+
+2027-01-02 · Local changes on `hoarder-alpha-0.2` at `a65aae2`. [Schema 7](../../specs/CATALOG_DATABASE.md#multiple-item-editions) · [Storage tests](../../../backend/tests/test_item_editions.py) · [Editor tests](../../../frontend/tests/editor-controls.test.mjs)
+
+- The three-row list and edition-specific form now apply to books, games, films, board games, journal issues, figurines, miniatures, LEGO sets and hardware. Tests exercised all nine types with separate copies, updated edition facts and reopening. Wrong subtypes and incomplete hardware were rejected. A schema 6 fixture retained its game edition key, ID and copy. The schema 5 database ZIP restored into schema 7. The full demo restore compared both book and game releases.
+- In Chrome at 1200 px on disposable seed data, use arrow keys to open Edition for Dune. Compare the paperback (544 pages) and illustrated hardcover (600). Add a pocket edition (718) and a digital edition. Return to the pocket draft, check its page count and save. Four entries scrolled in a 68 px list. Open Help, compare the pocket edition in Layout preview and add a copy to it in Copy Editor. Explorer showed its note only on that edition.
+- Restart FastAPI on the same disposable root. Repeat at 390 px in Modern Dark. Cancel a change to the pocket page count and verify the saved value, other editions and original copy. The document fit both viewport widths.
+- From backend, `python -m unittest discover -s tests` ran 180 tests with one Windows-only skip. From frontend, all 238 tests passed with `npm test`. Lint, production build, type regeneration and `npm run check:types` passed. Vite reported its large bundle warning.

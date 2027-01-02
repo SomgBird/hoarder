@@ -1,6 +1,6 @@
 # Hoarder alpha roadmap
 
-**Next up** — [Alpha 0.2 window redesign](PLAN.md) · [Detailed release guide](docs/specs/ALPHA_0_2.md) · [Database and migration](docs/specs/CATALOG_DATABASE.md)
+**Next up** — [Alpha 0.2 item editions](PLAN.md) · [Detailed release guide](docs/specs/ALPHA_0_2.md) · [Database and migration](docs/specs/CATALOG_DATABASE.md)
 
 ## Release sequence
 
@@ -57,15 +57,17 @@ Store shared facts once in Page Editor. Use Copy Editor for what the collector o
 
 | Subject | Target scope including proposed fields |
 | --- | --- |
-| Item (edition or model) | Edition, market, printing, packaging, run size, retail codes, platform support, advertised specifications and requirements |
-| Expected part of the item | Part code, role, medium, expected quantity, optional status and shipped revision of each volume, disc, cartridge or accessory |
+| Item | Shared titles, description, classification, credits, item images and layout |
+| Selected edition or model | Edition, market, printing, packaging, run size, retail codes, platform support, advertised specifications and requirements |
+| Expected part of the release | Part code, role, medium, expected quantity, optional status and shipped revision of each volume, disc, cartridge or accessory |
 | Owned copy | Unit serial or numbered exemplar, acquisition date, source, price and currency, storage location, entitlement and expiry, physical condition, completeness and service history |
 | Part in one copy | Count seen, missing or substituted parts, extras, markings, actual revision, measurements, damage, repairs and test results |
 
 - [x] Upgrade existing collections to schema 2 and restore Alpha 0.1 backups without changing item or copy numbers.
 - [x] Upgrade to [schema 3](docs/releases/alpha-0.2/SCHEMA_THREE.md) with new facts unknown. Keep existing item fields, copy histories and wanted searches intact.
-- [x] Start [Edition](docs/specs/CATALOG_DATABASE.md#edition-form) with three fields per item type and five more for digital games. Keep specialist details and expected parts accessible in [counted groups](docs/releases/alpha-0.2/INVENTORY.md#compact-edition-form).
+- [x] Show three primary [edition details](docs/specs/CATALOG_DATABASE.md#edition-form) per item type and five more for digital games. Keep specialist details and expected parts accessible in [counted groups](docs/releases/alpha-0.2/INVENTORY.md#compact-edition-form).
 - [x] Edit [shared edition fields and ordered expected parts](docs/specs/ALPHA_0_2.md#shared-fields-and-copy-inventory) in Page Editor while retaining copy inventories.
+- [x] Keep [multiple editions under one item](docs/specs/CATALOG_DATABASE.md#multiple-item-editions). Choose a release in Page Editor, Copy Editor and Explorer. Keep copies and expected contents separate.
 - [ ] Finish [format-specific edition and copy fields](docs/specs/ALPHA_0_2.md#format-implementation-checklist), including books, journals, film, tabletop, collectibles and hardware specifications.
 - [ ] Add general acquisition, purchase and storage fields beyond the digital game acquisition date.
 - [x] Record the [expected cartridge family](docs/specs/CATALOG_DATABASE.md#expected-cartridge-family) of each game cartridge or game card and reopen it beside the matching part.
@@ -93,7 +95,7 @@ Store shared facts once in Page Editor. Use Copy Editor for what the collector o
 - [x] Save [physical condition and completeness](docs/specs/CATALOG_DATABASE.md#copy-condition-and-completeness) independently. On upgrade to schema 4, carry the old Incomplete grade into completeness and preserve existing service records.
 - [x] Record [dated test results](docs/releases/alpha-0.2/INVENTORY.md#dated-test-results) on copies and parts and show them in Copies.
 - [x] On the **read-only Explorer item page** and in **Page Editor preview**, show shared details and expected parts in **Info** and each copy’s inventory and notes in **Copies**. Preserve saved section order and themes.
-- [ ] Verify all 90 named [game platform and format pairs](docs/specs/ALPHA_0_2.md#game-platform-and-format-matrix) plus custom and unset values. Platform and format can already be selected independently.
+- [x] [Reopen all 90 named game platform and format pairs](docs/releases/alpha-0.2/INVENTORY.md#game-platform-and-format-choices) plus custom and unset values. Preserve copy readings when either choice changes.
 - [x] Record console and accessory compatibility on the model and [private serials](docs/releases/alpha-0.2/INVENTORY.md#private-hardware-serials) and repairs on each unit.
 - [x] Record [installed firmware](docs/releases/alpha-0.2/INVENTORY.md#installed-firmware) on each unit separately from shared model specifications.
 - [x] Resolve conflicting installed versions through [firmware review](docs/releases/alpha-0.2/INVENTORY.md#firmware-review) and retain all sources.

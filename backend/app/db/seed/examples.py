@@ -22,7 +22,8 @@ from app.db.schemas import (
     ItemCreate, ItemLanguageCreate, JournalIssueDetailsCreate, LegoSetDetailsCreate,
     MiniatureDetailsCreate, TitleCreate,
 )
-from app.db.schemas.catalog import ExpectedDisc
+from app.db.schemas.catalog import DigitalRelease, ExpectedDisc
+from app.db.schemas.items import ItemEditionWrite, ItemUpdate
 from app.db.schemas.editions import ComponentWrite, EditionWrite
 from app.db.schemas.inventory import InventoryWrite
 from app.db.schemas.parts import OwnedCopyCreate
@@ -76,7 +77,13 @@ def seed_optical_game(session: Session) -> None:
         expected_disc=ExpectedDisc(family="CD-ROM", region="Worldwide"),
     )
     created = crud.create_item(session, ItemCreate(
-        description="A fictional PC game. The boxed edition came with two discs and a printed manual.",
+        description="A fictional game about guiding ships through fog.",
+        additional_editions=[ItemEditionWrite(
+            key=uuid4(), edition=EditionWrite(edition_label="Switch download"),
+            format_id=_id(session, Format, "Digital"),
+            details=GameDetailsCreate(type_name="game", game_platform_id=_id(session, GamePlatform, "Nintendo Switch")),
+            digital_release=DigitalRelease(provider="Harbor Store", product_id="LIGHT-02"),
+        )],
         format_id=_id(session, Format, "Optical Disc"),
         titles=[TitleCreate(title_text="Lighthouse Lines", language_code="en")],
         details=GameDetailsCreate(type_name="game", game_platform_id=_id(session, GamePlatform, "PC")),
@@ -90,6 +97,9 @@ def seed_optical_game(session: Session) -> None:
             InventoryWrite(id=uuid4(), component_id=game_disc.id, state="present", quantity_seen=1),
             InventoryWrite(id=uuid4(), component_id=bonus_disc.id, state="missing", quantity_seen=0),
         ],
+    ))
+    create_copy(session, created.additional_editions[0].id, OwnedCopyCreate(
+        request_id=uuid4(), notes="Download edition on the travel console.",
     ))
     print(f"inserted #{created.id} [game] Lighthouse Lines")
 
@@ -241,11 +251,22 @@ def seed_examples(session: Session) -> None:
         ), [dict(condition="Like New", notes="Built once")]),
     ]
 
+    first_book = None
     for data, copies in items:
         created = crud.create_item(session, data)
+        if first_book is None and data.details.type_name == "book":
+            first_book = created.id
         for copy in copies:
             _add_copy(session, created.id, **copy)
         print(f"inserted #{created.id} [{created.item_type.name}] {created.titles[0].title_text}")
 
     seed_harbor(session, nintendo=nintendo, franchise=_named(session, Franchise, "Harbor Routes"))
     seed_optical_game(session)
+    # Append after the original sample records to preserve their collection addresses.
+    book = crud.update_item(session, first_book, ItemUpdate(additional_editions=[ItemEditionWrite(
+        key=uuid4(), edition=EditionWrite(edition_label="Illustrated sample"),
+        format_id=_id(session, Format, "Hardcover"),
+        details=BookDetailsCreate(type_name="book", page_count=600),
+        languages=[ItemLanguageCreate(language_code="en", text=True)],
+    )]))
+    _add_copy(session, book.additional_editions[0].id, "Good", "Illustrated hardcover on the reading shelf.")

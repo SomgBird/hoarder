@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Delete, Explorer100, FilePen, Files, New16, Warning } from "@react95/icons";
+import { editionItem } from "@components/editionItem";
+import { EditionSelect } from "@components/EditionSelect";
 import { ConfirmDialog } from "@components/ConfirmDialog/ConfirmDialog";
 import { ImageViewer } from "@components/ImageViewer/ImageViewer";
 import { Toolbar } from "@components/Toolbar";
@@ -18,7 +20,14 @@ interface Props {
   onViewItem: () => void;
 }
 
-export function CopyWorkspace({ item, message, onChanged, onEditState, onViewItem }: Props) {
+export function CopyWorkspace({ item: parentItem, message, onChanged: updateItem, onEditState, onViewItem }: Props) {
+  const [editionId, setEditionId] = useState<number>();
+  const item = parentItem && editionItem(parentItem, editionId);
+  function onChanged(updated: ItemRead) {
+    if (!parentItem || updated.id === parentItem.id) return updateItem(updated);
+    updateItem({ ...parentItem, additional_editions: parentItem.additional_editions.map((row) =>
+      row.id === updated.id ? { ...row, owned_copies: updated.owned_copies } : row) });
+  }
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [editing, setEditing] = useState<OwnedCopyRead | "new" | null>(null);
   const [target, setTarget] = useState<OwnedCopyRead | null>(null);
@@ -92,9 +101,17 @@ export function CopyWorkspace({ item, message, onChanged, onEditState, onViewIte
       <header className={styles.identity}>
         <Files variant="32x32_4" aria-hidden="true" />
         <div><h1 title={item?.display_title}>{item?.display_title ?? "Owned copies"}</h1>
-          {item && <span>{type} · Item #{item.id}{editing && (editing === "new" ? " · New copy" : ` · Copy #${editing.id}`)}</span>}
+          {item && <span>{type} · Item #{parentItem?.id}{editing && (editing === "new" ? " · New copy" : ` · Copy #${editing.id}`)}</span>}
         </div>
       </header>
+      {parentItem && item && !editing && <EditionSelect parentItem={parentItem} selected={item.id} onSelect={(id) => {
+        setSelectedId(null);
+        setEditionId(id);
+      }} />}
+      {editing && item && !!parentItem?.additional_editions?.length && <strong>
+        Edition {item.id === parentItem.id ? 1 : parentItem.additional_editions.findIndex((row) => row.id === item.id) + 2}
+        {item.edition?.edition_label && ` · ${item.edition.edition_label}`}
+      </strong>}
       {editing && item ? <CopyForm item={item} copy={editing === "new" ? undefined : editing}
         onEditState={onEditState} onSaved={saved} onCancel={closeForm} /> : <div className={styles.browser}>
         <CopyList copies={copies} selected={selected} onSelect={setSelectedId} onEdit={setEditing}

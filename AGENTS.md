@@ -16,6 +16,8 @@ Pick one collector outcome. State what the collector can do, what they see after
 
 Read and apply the [coding guidelines](docs/development/CODING_GUIDELINES.md) when writing or reviewing code. For Page Editor and Copy Editor, apply [conditional field guidance](docs/development/CODING_GUIDELINES.md#making-conditional-fields-discoverable) across affected variations. Follow the [refactoring workflow](docs/development/WORKFLOW.md#refactoring-and-review) for broader cleanup.
 
+For [item editions](docs/specs/CATALOG_DATABASE.md#multiple-item-editions), preserve one catalog entry per item, the original first release, additional edition keys and each copy’s edition. Exercise switching drafts, adding a copy to another edition, and reopening both after restart and restore.
+
 Preserve stable item/copy numbers, retry identities, authored block IDs, shared-media references and existing layouts. Explorer item pages remain read-only. Follow router/CRUD and UI/service boundaries. Never edit generated API types by hand. Add meaningful regression coverage and avoid unrelated rewrites.
 
 ## Find and verify

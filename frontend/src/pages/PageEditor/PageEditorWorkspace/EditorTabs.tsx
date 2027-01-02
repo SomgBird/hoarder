@@ -5,8 +5,8 @@ import styles from "./PageEditorWorkspace.module.css";
 
 const sections = [
   { title: "General", icon: FileText },
-  { title: "Edition", icon: Files },
   { title: "Catalog", icon: FolderFile },
+  { title: "Edition", icon: Files },
   { title: "Languages", icon: FileFont },
   { title: "Credits", icon: Addrbook },
   { title: "Layout", icon: FileSettings },

@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Button, Checkbox, Frame, TitleBar } from "@react95/core";
 import { Printer } from "@react95/icons";
 import { Link, useSearchParams } from "react-router-dom";
+import { editionItem } from "@components/editionItem";
+import { EditionSelect } from "@components/EditionSelect";
 import { BarcodeEntry } from "@components/Explorer/explorer_pages/ItemPage/ItemBarcodes";
 import { collectionPath, parseRecordId } from "@components/Explorer/locations";
 import { HelpButton } from "@components/HelpButton/HelpButton";
@@ -27,7 +29,7 @@ function PrintSheet({ item }: { item: ItemRead }) {
 
   return <>
     <h1>Barcodes for {title}</h1>
-    {item.barcodes.length === 0 ? <p>No saved barcodes. Add them in Page Editor → Catalog.</p> : <>
+    {item.barcodes.length === 0 ? <p>No saved barcodes. Add them in Page Editor → Edition.</p> : <>
       <div className={styles.controls}>
         <p>Choose the entries to print. Text-only entries print their saved value and explanation.</p>
       </div>
@@ -59,6 +61,8 @@ function PrintSheet({ item }: { item: ItemRead }) {
 }
 
 function SavedBarcodes({ itemId }: { itemId: number }) {
+  const [params] = useSearchParams();
+  const [selected, setSelected] = useState(parseRecordId(params.get("editionId")) ?? undefined);
   const [result, setResult] = useState<ItemResult>();
   const [attempt, setAttempt] = useState(0);
 
@@ -82,7 +86,13 @@ function SavedBarcodes({ itemId }: { itemId: number }) {
       setAttempt(previous => previous + 1);
     }}>Retry</Button>
   </div>;
-  return <PrintSheet item={result.item} />;
+  const item = editionItem(result.item, selected);
+  return <>
+    <div className={styles.screenOnly}>
+      <EditionSelect parentItem={result.item} selected={item.id} onSelect={setSelected} />
+    </div>
+    <PrintSheet key={item.id} item={{ ...item, id: itemId }} />
+  </>;
 }
 
 export default function BarcodePrint() {

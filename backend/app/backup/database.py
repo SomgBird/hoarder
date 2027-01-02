@@ -42,9 +42,10 @@ def schema(connection):
     return result
 
 
-@lru_cache(maxsize=5)
+@lru_cache(maxsize=7)
 def expected_schema(version=SCHEMA_VERSION):
-    historical = {1: "schema_one.json", 2: "schema_two.json", 3: "schema_three.json", 4: "schema_four.json"}
+    historical = {1: "schema_one.json", 2: "schema_two.json", 3: "schema_three.json", 4: "schema_four.json",
+                  5: "schema_five.json", 6: "schema_six.json"}
     if version in historical:
         return [tuple(row) for row in json.loads(Path(__file__).with_name(historical[version]).read_text())]
     if version != SCHEMA_VERSION:
@@ -166,6 +167,17 @@ def normalize_upgrade(path: Path, *, source_version: int | None = None, target_v
             raise InvalidBackup("Unrecognized collection tables. Check the installation before exporting.")
         migrating_completeness = source_version == 3 and target_version == 4
         for table in sorted(tables - {"sqlite_sequence"}):
+            if source_version == 6 and target_version == 7 and table == "game_edition":
+                saved.execute("""
+                    INSERT INTO item_edition (id, parent_id, item_id)
+                    SELECT id, game_id, item_id FROM legacy.game_edition
+                """)
+                if saved.execute("""
+                    SELECT id, game_id, item_id FROM legacy.game_edition
+                    EXCEPT SELECT id, parent_id, item_id FROM item_edition LIMIT 1
+                """).fetchone():
+                    raise InvalidBackup("An edition link changed during conversion.")
+                continue
             added_column = "completeness" if migrating_completeness and table == "owned_copy" else None
             removed_column = "field" if local_field_photos and table == "inventory_photo" else None
             copy_table(saved, table, added_column=added_column, removed_column=removed_column)

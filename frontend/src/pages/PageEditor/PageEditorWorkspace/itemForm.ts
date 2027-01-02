@@ -260,3 +260,23 @@ export function buildItemUpdate(form: FormState, initial: FormState): ItemUpdate
   if (differs(form.companyCredits, initial.companyCredits)) update.company_credits = buildCompanyCredits(form.companyCredits);
   return { ...update, ...editionChanges(form.edition, initial.edition) };
 }
+
+/** Only include release-owned values in an additional edition change. */
+export function additionalEditionChange(form: FormState, initial?: FormState): Omit<
+  NonNullable<ItemUpdate["additional_editions"]>[number], "key"
+> {
+  const changes = editionChanges(form.edition, initial?.edition);
+  const details = changedFields(buildDetails(form.itemType, form.details),
+    initial ? buildDetails(initial.itemType, initial.details) : { type_name: form.itemType });
+  const format = form.item.format_id;
+  const date = form.item.release_date;
+  return {
+    ...changes,
+    ...(Object.keys(details).length && { details: { type_name: form.itemType, ...details } }),
+    ...(format !== (initial?.item.format_id ?? "") && { format_id: parseOptionalNumber(format, "Format") ?? null }),
+    ...(date !== (initial?.item.release_date ?? "") && { release_date: parseOptionalText(date) ?? null }),
+    ...(differs(form.platforms, initial?.platforms ?? []) && { platform_support: buildPlatforms(form.platforms) }),
+    ...(differs(form.languages, initial?.languages ?? []) && { languages: buildLanguages(form.languages) }),
+    ...(differs(form.barcodes, initial?.barcodes ?? []) && { barcodes: buildBarcodes(form.barcodes) }),
+  };
+}

@@ -159,6 +159,7 @@ class FirmwareEvidence(FirmwareObservation):
 
 
 class OwnedCopyRead(_Read):
+    edition_id: int | None = None
     firmware_evidence: list[FirmwareEvidence] = PField(default_factory=list)
     firmware_conflicts: list[FirmwareObservation] = PField(default_factory=list)
     id: int

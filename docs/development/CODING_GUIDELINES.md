@@ -47,6 +47,7 @@ Hoarder uses `@react95/core` for components and `@react95/icons` for icons. Use 
 
 ### Keeping catalog forms compact
 
+- For [items with multiple editions](../specs/CATALOG_DATABASE.md#multiple-item-editions), keep title and classification on the item. Place type-specific fields, format, release date, supported languages, barcodes, applicable compatibility and digital details, and parts below the compact edition list. Use stable edition keys for writes and the selected release ID for copy operations. Keep retries and inventory links scoped to that release.
 - Before adding an Edition or Copy Editor field, identify who supplies the fact and whether it belongs to the release, an expected part, a copy or its inventory. Explain shared context once above the group. Use short labels and offer editable suggestions for open vocabularies.
 - For unfamiliar terms or similar fields, add a [shared hint](../../frontend/src/config/catalogHints.ts) with a concrete example. Check hover and keyboard focus in the editor and saved views. Keep the explanation out of the default form layout.
 - Review the whole tab for the affected item types. Keep everyday entry short. Place specialist facts in a named, keyboard-accessible group. Show counts for filled fields or parts. Distinguish unknown from zero and explicit negative answers. Keep mixed and custom formats reachable.

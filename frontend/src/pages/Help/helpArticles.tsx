@@ -127,7 +127,7 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
       <h2>Barcodes</h2>
       <p>Barcodes appear below Languages in the default layout. Inspect the saved value and type under each symbol.
         Hoarder draws EAN-13, EAN-8, UPC-A and ISBN-13. An unsupported type or invalid number appears as text with
-        an explanation. To change a barcode, open <strong>Page Editor → Catalog</strong>.</p>
+        an explanation. To change a barcode, open <strong>Edition → Barcodes</strong>.</p>
       <p>Choose <strong>Print barcodes…</strong> in the item's Barcodes section. Leave <strong>Include</strong> checked
         beside each entry you want. For multiple codes, use <strong>Select all</strong> or <strong>Clear selection</strong> to start over. Then choose <strong>Print selected…</strong> to open the browser's print preview.
         The sheet includes the item title and the selected codes. Text-only entries include the saved value and explanation.</p>
@@ -144,6 +144,8 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
       <h2>Record a copy</h2>
       <p>Select <strong>Add copy</strong>. Set <strong>Condition grade</strong> for physical condition and <strong>Completeness</strong> for whether the copy has all its parts. Leave either unknown if you haven’t checked it. Use Condition notes for details about wear and Copy notes for other details. Choose <strong>Save copy</strong> to return to the list or <strong>Apply</strong> to save all tabs and keep editing. Cancel discards changes made since the last save.</p>
       <p>On General, enter the <strong>Installed firmware</strong> shown by this hardware unit. Copies shows the version for each unit separately. Leave it blank if unknown or clear it and save to remove the current version.</p>
+      <p>For items with multiple editions, select <strong>Edition</strong> before adding or editing a copy.
+        Each edition has its own copies, expected contents and tests. Finish or cancel an edit to switch editions.</p>
       <p>For games, expand <strong>Digital access</strong> on General to enter the entitlement, redemption status, access start or expiry. Under <strong>Digital evidence</strong>, record the date obtained, installed build, applied update or a local report. To record a file digest, paste it from your file tool and enter the algorithm. Keep passwords, activation codes and private paths out of the catalog.</p>
       <p>Choose <strong>Record offline test…</strong> under Digital evidence to start a dated test on the Service &amp; tests tab. Describe what you tried and the conditions in Notes, such as launching single-player after signing in once. Choose a result and save to keep the check in the copy’s test history.</p>
       <p>To record a game disc’s pressing, open <strong>Inventory</strong>, choose Present, Substituted or Partial when available for the disc and expand <strong>Disc pressing</strong>. Enter the label code, side or known layer count. Add a separate ring marking for each matrix, mastering or mould code. Include its location when known, for example Side A, layer 0.</p>
@@ -153,7 +155,9 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
       <p>For hardware, enter the <strong>Private serial number</strong> on General exactly as printed. Clear the field and save to remove it. Reopen Edit copy to see it. Lists, searches and printouts omit serials. Full and database backups contain them, so keep those files private.</p>
       <h2>Check the contents</h2>
       <p>Open <strong>Inventory</strong> to compare this copy with the expected parts from Page Editor’s Edition tab. The checked count includes missing parts and excludes extras. Leave unverified parts <strong>Unchecked</strong>. Choose <strong>Missing</strong> for zero, <strong>Partial</strong> for a short count or <strong>Substituted</strong> for a replacement. Leave <strong>Quantity</strong> blank if you know a part is present but haven’t counted it.</p>
-      <p>For Game Boy Advance, choose the primary platform on General in Page Editor and select
+      <p>Changing a game’s format keeps its inventory. If the primary platform or part type changes,
+        saved GBA readings remain available for review and may become read-only.</p>
+      <p>For Game Boy Advance, choose the primary platform on Edition in Page Editor and select
         <strong> Cartridge</strong> in Expected contents. Older Game parts also work. In Copy Editor, choose Present,
         Substituted or Partial when applicable and open <strong>GBA cartridge details</strong>. Enter the physical <strong>Case stamp</strong> exactly as printed, including leading zeros. Leave it blank if unknown. Clearing the stamp keeps the header and service history.</p>
       <p>Expand <strong>Expected cartridge details</strong> on the inventory row to see what the edition specifies.
@@ -195,16 +199,16 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
       <p>Hover over a dotted label or use Tab to focus it for a hint.</p>
       <p>On <strong>Edition</strong>, enter details that apply to every copy. Use <strong>Release as printed</strong>
         for wording such as March 2003. Open <strong>Additional edition details</strong> to choose Month
-        under <strong>Date detail</strong>. An exact date belongs on General. Open <strong>Expected contents</strong> first.
+        under <strong>Date detail</strong>. Enter the exact date on Edition. Open <strong>Expected contents</strong> first.
         Choose <strong>Add part</strong> for each expected part, enter its name, choose a type or Custom…, and leave the quantity blank
         when unknown. Mark optional parts separately. Use <strong>Printed code</strong> for the code on each cartridge,
         box or manual. For a cartridge, enter the product code expected on its label, such as AGB-AXVE-USA.
         Record the code on your own cartridge in Copy Editor under Inventory. Leave the field blank if unknown. Save to show these details in Info.</p>
-      <p>Choose <strong>Hardware</strong> for a model. Enter the device type, such as handheld or adapter, on General.
-        In <strong>Catalog</strong>, choose <strong>Add platform</strong> for each relationship. For an adapter, record its host
+      <p>Choose <strong>Hardware</strong> for a model. Enter the device type, such as handheld or adapter, on Edition.
+        Under <strong>Edition → Platform compatibility</strong>, choose <strong>Add platform</strong> for each relationship. For an adapter, record its host
         and the platform it accepts separately. Choose Unknown when compatibility is unverified.
         Add each physical unit as a copy. Compatibility leaves game ownership unchanged.</p>
-      <p>Use <strong>General</strong> for the title, description and item details. <strong>Catalog</strong> holds classifications, platform compatibility and barcodes. The other tabs contain languages and alternative titles, credits, and images. You can switch tabs while editing and save them together.</p>
+      <p>Use <strong>General</strong> for the title, description and item details. <strong>Catalog</strong> holds classifications. Select <strong>Edition → Add edition</strong> for another release or variant of any item. Each edition has its own format, dates, barcodes, supported languages and contents. The other tabs contain languages and alternative titles, credits, and images. You can switch tabs while editing and save them together.</p>
     </>, related: ["edit-item", "images", "collection"],
   },
   "edit-item": {
@@ -224,6 +228,20 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
         before saving to undo its removal. A part used by a copy must stay until its inventory is reviewed.
         Clear <strong>Printed code</strong> to remove the code from that expected part. Use Copy Editor for the
         software header read from a particular cartridge. Layout preview shows the saved edition.</p>
+      <p>Choose an item in Page Editor and open <strong>Edition</strong>. Select a release in the list
+        or choose <strong>Add edition</strong>. Edit its name, release date, supported languages and barcodes below.
+        Switch rows to compare drafts. Save writes all editions together. The item shares titles, description,
+        genres, franchises, tags, credits and layout.</p>
+      <p>For example, add a hardcover to a paperback and give each its own page count. Use another edition
+        for a longer film cut or a hardware revision. Choose the edition in Copy Editor before adding copies.</p>
+      <p>For games, choose <strong>Primary platform</strong> and <strong>Format</strong>
+        independently. You can leave either blank. Choosing Cartridge or Optical Disc sets up a required
+        part in Edition → Expected contents. A matching optional part becomes required if needed.
+        Changing format removes an untouched suggestion. Saved or edited parts stay in the list.
+        Add another required part of the same type or change Format to unlock the last required part.</p>
+      <p>Use separate editions for a cartridge and a download sold separately. For a cartridge that
+        includes a download, use one edition with Cartridge and fill in Digital release on Edition.
+        Use additional platforms for compatibility with the same release.</p>
       <p>For a game with optical discs, choose Disc under <strong>Part type</strong> and open <strong>Disc details</strong>.
         For example, name the part Play disc and enter DVD under Material or format. Choose Custom… for an unlisted type.
         Changing type keeps existing details. Copy readings may become read-only.
@@ -257,15 +275,15 @@ export const helpArticles: Record<HelpTopicId, { introduction: string; content: 
         <li><strong>Technical identifiers</strong> holds the public <strong>Package ID</strong> and
           <strong> Build</strong>. Leave unknown details blank. Keep personal license keys out of Edition.</li>
       </ul>
-      <p>For hardware and games, open <strong>Catalog</strong> to change platform compatibility.
-        Use a separate relationship for each connection. Remove a row to clear that claim. The game’s primary platform stays on General.</p>
+      <p>Open <strong>Edition → Platform compatibility</strong> for hardware and games.
+        Use a separate relationship for each connection. Remove a row to clear that claim. The primary platform belongs to that release.</p>
       <p>The item keeps its type and Explorer address. Save applies the fields you changed. When you edit a list such as alternative titles or credits, Save replaces that list with the rows shown in the editor.</p>
       <p>For an article, edit the title or text, or choose <strong>Change linked item…</strong> to select a different target. <strong>Save article</strong> reopens the revised page at its original address. <strong>Cancel</strong> discards the draft.</p>
       <p>Under <strong>Gallery</strong>, choose <strong>Add images…</strong>, select photos from your collection, and choose <strong>Add selected</strong>. Give each image its own caption. Use <strong>Move up</strong>, <strong>Move down</strong>, or <strong>Remove</strong> to arrange the gallery before saving.</p>
       <p>For a franchise page, edit the <strong>Introduction</strong> and choose <strong>Save franchise page</strong>. The member list follows the franchise assignments on the items.</p>
       <p>For a custom page, edit each text, gallery or link independently. Use <strong>Move up</strong> and <strong>Move down</strong> to arrange blocks. With a block's controls focused, <strong>Alt+Up</strong> and <strong>Alt+Down</strong> also move it. <strong>Remove block</strong> removes it from the page and keeps linked records and photos used elsewhere. Save keeps the new order at the original address; <strong>Cancel</strong> discards pending content, reorder and removal changes.</p>
       <h2>Barcodes</h2>
-      <p>Enter the complete barcode in <strong>Catalog → Barcodes</strong>, including leading zeroes and the check digit.
+      <p>Enter the complete barcode in <strong>Edition → Barcodes</strong>, including leading zeroes and the check digit.
         Choose its printed type. Spaces and hyphens in the saved value stay visible. After saving, open
         <strong> Layout → Preview</strong> to see the same barcode symbols and text as in Explorer.</p>
       <h2>Arranging an item page</h2>

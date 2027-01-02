@@ -16,6 +16,35 @@ from app.names import name_key
 
 
 def validate_catalog(connection, *, version: int):
+    if version >= 7 and connection.execute("""
+        SELECT 1 FROM item_edition e
+        JOIN item parent ON parent.id=e.parent_id
+        JOIN item child ON child.id=e.item_id
+        JOIN item_type t ON t.id=child.item_type_id
+        LEFT JOIN (
+            SELECT id, 'game' AS kind FROM video_game
+            UNION ALL SELECT id, 'book' FROM book
+            UNION ALL SELECT id, 'film' FROM film
+            UNION ALL SELECT id, 'board_game' FROM board_game
+            UNION ALL SELECT id, 'journal_issue' FROM journal_issue
+            UNION ALL SELECT id, 'figurine' FROM figurine
+            UNION ALL SELECT id, 'miniature' FROM miniature
+            UNION ALL SELECT id, 'lego_set' FROM lego_set
+            UNION ALL SELECT id, 'hardware' FROM hardware
+        ) subtype ON subtype.id=child.id AND subtype.kind=t.name
+        WHERE parent.item_type_id <> child.item_type_id OR subtype.id IS NULL
+            OR e.parent_id IN (SELECT item_id FROM item_edition)
+        LIMIT 1
+    """).fetchone():
+        raise InvalidBackup("An edition must belong directly to an item of the same type.")
+    if version == 6 and connection.execute("""
+        SELECT 1 FROM game_edition e
+        JOIN item i ON i.id IN (e.game_id, e.item_id)
+        JOIN item_type t ON t.id=i.item_type_id
+        WHERE t.name <> 'game' OR e.game_id IN (SELECT item_id FROM game_edition)
+        LIMIT 1
+    """).fetchone():
+        raise InvalidBackup("An edition must belong directly to a game.")
     if connection.execute("""
         SELECT 1 FROM hardware h JOIN item i ON i.id=h.id JOIN item_type t ON t.id=i.item_type_id
         WHERE t.name <> 'hardware' LIMIT 1

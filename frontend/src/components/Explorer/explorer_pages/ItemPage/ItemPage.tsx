@@ -53,6 +53,6 @@ export function ItemPage({ id }: { id: number }) {
       );
     case "ready":
       return <ItemView item={result.item}
-        barcodeActions={<Link to={`/print-barcodes?itemId=${id}`}>Print barcodes…</Link>} />;
+        barcodeActions={(editionId) => <Link to={`/print-barcodes?itemId=${id}${editionId === id ? "" : `&editionId=${editionId}`}`}>Print barcodes…</Link>} />;
   }
 }

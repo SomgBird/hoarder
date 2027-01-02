@@ -2,7 +2,7 @@
 
 Hoarder is a personal catalog for games, books and collectibles, with a Windows 95-style interface.
 
-Pre-alpha **0.10** completes the collection-and-exhibit walkthrough: catalog games and books, document individual copies, and connect illustrated articles, franchise pages and custom exhibits. Saved links, photos, layouts and themes survive restart, including on an upgraded older collection. [Release evidence](docs/releases/0.10/README.md) records the walkthrough and final checks. Alpha 0.1 is in progress. In the working tree, **Collection → Backup and restore** downloads a full, database-only or media-only ZIP and previews a selected file before replacement.
+Pre-alpha **0.10** completes the collection-and-exhibit walkthrough: catalog games and books, document individual copies, and connect illustrated articles, franchise pages and custom exhibits. Saved links, photos, layouts and themes survive restart, including on an upgraded older collection. [Release evidence](docs/releases/0.10/README.md) records the walkthrough and final checks. Alpha 0.1 is verified. Alpha 0.2 adds [multiple editions per item](docs/specs/CATALOG_DATABASE.md#multiple-item-editions). Use Page Editor → Edition → Add edition for a separate release and select its edition in Copy Editor before adding a copy. In the working tree, **Collection → Backup and restore** downloads a full, database-only or media-only ZIP and previews a selected file before replacement.
 
 - [Current plan and agent handoff](PLAN.md) — the next task, its acceptance checks and where to resume.
 - [Alpha roadmap](ROADMAP.md) — release outcomes, acceptance checks and complete backlog mapping.

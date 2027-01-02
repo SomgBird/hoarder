@@ -48,6 +48,8 @@ Apply the [coding guidelines](CODING_GUIDELINES.md) within the requested scope. 
 | Storage/media | Backend checks plus fresh/upgraded disposable fixtures, restart, identity/reference comparisons, media hashes and failure injection |
 | Release | All backend/frontend checks, API check, release walkthrough, 1200 px/390 px, keyboard and contextual Help |
 
+For [item editions](../specs/CATALOG_DATABASE.md#multiple-item-editions), check the first and an additional edition in one save. Switch drafts, retry, cancel, add a copy on the second edition, verify one collection entry and compare both inventories after restart and full restore. Test schema 5 and 6 upgrades without combining titles.
+
 Frontend setup: `npm ci` in `frontend/`. Backend setup: `python -m pip install -r requirements-dev.txt` in its environment. Follow manifests/lockfiles and record interpreter/version when diagnosing differences. Do not install global dependencies to compensate for an inactive environment.
 
 The type generator defaults to `python3`. With the backend environment active, confirm `python --version` works. PowerShell: `$env:PYTHON = (Get-Command python).Source`. POSIX: `export PYTHON="$(command -v python)"`. Then run frontend type commands. This planning session's Windows `python` alias was unusable; locate the actual environment instead of copying machine-specific interpreter paths into instructions.

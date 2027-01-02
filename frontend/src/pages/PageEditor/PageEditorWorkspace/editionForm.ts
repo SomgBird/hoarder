@@ -1,3 +1,4 @@
+import { isCartridge, isDisc } from "@config/partTypes";
 import type { ItemCreate, ItemRead, ItemUpdate } from "@types";
 import { digitalReleaseFields } from "@config/digitalRelease";
 import { expectedCartridgeFields } from "@config/expectedCartridge";
@@ -24,9 +25,16 @@ export const expectedDiscFields = [
 ] as const;
 
 export type PartDraft = Omit<Part, "quantity" | "source_id"> & { quantity: string; printedCodes?: string[]; custom?: boolean };
+export type PhysicalGamePart = "Cartridge" | "Disc";
+
+export function matchesMedium(part: PartDraft, medium: PhysicalGamePart) {
+  return !part.custom && (medium === "Cartridge" ? isCartridge(part.kind) : isDisc(part.kind));
+}
+
 export interface EditionDraft {
   fields: Omit<Edition, "source_id">;
   parts: PartDraft[];
+  removed?: { part: PartDraft; index: number }[];
   digitalRelease: DigitalReleaseDraft;
 }
 

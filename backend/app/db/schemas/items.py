@@ -1,5 +1,6 @@
 """Item creation, partial updates, and full item responses."""
 from datetime import date
+from uuid import UUID
 from typing import Annotated, List, Optional
 
 from pydantic import AliasChoices, Field as PField, computed_field, field_validator
@@ -29,7 +30,36 @@ from .reference import FormatRead, FranchiseRead, GenreRead, ItemTypeRead, Langu
 from .item_layouts import ItemLayoutRead, ItemLayoutWrite
 
 
+class ItemEditionWrite(_Strict):
+    key: UUID
+    edition: EditionWrite | None = None
+    release_date: date | None = None
+    format_id: int | None = None
+    details: ItemDetailsUpdate | SkipJsonSchema[None] = None
+    components: list[ComponentWrite] = []
+    platform_support: list[PlatformSupportWrite] = []
+    digital_release: DigitalRelease | None = None
+    languages: list[ItemLanguageCreate] = []
+    barcodes: list[BarcodeCreate] = []
+
+
+class ItemEditionRead(_Read):
+    key: UUID
+    id: int
+    edition: EditionRead | None
+    release_date: date | None
+    format: FormatRead | None
+    details: ItemDetailsRead
+    components: list[ComponentRead]
+    platform_support: list[PlatformSupportRead]
+    digital_release: DigitalRelease | None
+    languages: list[ItemLanguageRead]
+    barcodes: list[BarcodeRead]
+    owned_copies: list[OwnedCopyRead]
+
+
 class ItemRead(ItemBase, _Read):
+    additional_editions: list[ItemEditionRead] = []
     id: int
     edition: EditionRead | None = None
     digital_release: DigitalRelease | None = None
@@ -69,6 +99,7 @@ class ItemRead(ItemBase, _Read):
 
 
 class ItemCreate(ItemBase, _Strict):
+    additional_editions: list[ItemEditionWrite] = []
     edition: EditionWrite | None = None
     digital_release: DigitalRelease | None = None
     platform_support: list[PlatformSupportWrite] = []
@@ -92,6 +123,7 @@ class ItemUpdate(_Strict):
     """Partial update. Omitted = leave alone; a list = replace the whole collection.
     `details` is partial too, and its type_name must match the item's current type."""
 
+    additional_editions: list[ItemEditionWrite] = []
     edition: EditionWrite | None = None
     digital_release: DigitalRelease | None = None
     platform_support: list[PlatformSupportWrite] | SkipJsonSchema[None] = None

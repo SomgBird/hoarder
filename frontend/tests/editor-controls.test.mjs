@@ -79,7 +79,9 @@ beforeEach(() => {
       languages: [{ id: 1, code: "en", name: "English" }, { id: 2, code: "ru", name: "Russian" }],
       franchises: [{ id: 7, name: "Existing franchise" }],
       "game-platforms": [{ id: 1, name: "Game Boy Advance" }, { id: 2, name: "Nintendo DS" }, { id: 3, name: "GBA" }],
-      formats: parsed.searchParams.get("item_type") === "book" ? [{ id: 3, name: "Hardcover" }] : [{ id: 4, name: "Cartridge" }],
+      formats: parsed.searchParams.get("item_type") === "book" ? [{ id: 3, name: "Hardcover" }] : [
+        { id: 4, name: "Cartridge" }, { id: 5, name: "Optical Disc" }, { id: 6, name: "Digital" },
+      ],
       genres: [{ id: 5, name: "Fantasy" }],
       tags: [{ id: 8, name: "One, two" }],
       "barcode-types": [{ id: 10, name: "EAN" }],
@@ -195,11 +197,12 @@ test("property tabs support arrow keys and keep a reference draft when switching
     new dom.window.KeyboardEvent("keydown", { key, bubbles: true })));
   tab("General").focus();
   await press("ArrowRight");
-  assert.equal(document.activeElement, tab("Edition"));
-  assert.equal(panel().id, tab("Edition").getAttribute("aria-controls"));
-  await press("ArrowRight");
   assert.equal(document.activeElement, tab("Catalog"));
   assert.equal(panel().id, tab("Catalog").getAttribute("aria-controls"));
+  await press("ArrowRight");
+  assert.equal(document.activeElement, tab("Edition"));
+  assert.equal(panel().id, tab("Edition").getAttribute("aria-controls"));
+  await press("ArrowLeft");
   const tags = panel().querySelector('[aria-label="Tags"]').closest("td");
   await click(button("+ Add new", tags));
   await type(tags.querySelector('[aria-label="New tags"]'), "Work in progress");
@@ -265,8 +268,8 @@ test("editor clears scoped selections on type change and submits chosen language
   await click(button("+ Add", section("Alternative titles")));
   await type(section("Alternative titles").querySelector('[aria-label="Title"]'), "Alternative");
   await choose(section("Alternative titles").querySelector('[aria-label="Language"]'), "en");
-  await click(button("+ Add", section("Languages")));
-  await choose(section("Languages").querySelector('[aria-label="Language"]'), "ru");
+  await click(button("+ Add", section("Supported languages")));
+  await choose(section("Supported languages").querySelector('[aria-label="Language"]'), "ru");
   await click(tab("General"));
   await choose(container.querySelector('[aria-label="Item type"]'), "game");
   assert.equal(container.querySelector('[aria-label="Format"]').value, "");
@@ -322,8 +325,8 @@ const editButton = () => [...container.querySelectorAll('[role="toolbar"] button
 test("item metadata from multiple tabs survives a failed save and retries as one partial update", async () => {
   await render(routed("/page-editor?itemId=42"));
   await type(container.querySelector('[aria-label="Title"]'), "Revised title");
+  await click(tab("Edition"));
   await type(container.querySelector('[aria-label="Page count"]'), "400");
-  await click(tab("Catalog"));
   await type(section("Barcodes").querySelector('[aria-label="Code"]'), "0012345678905");
   await click(tab("Languages"));
   await choose(container.querySelector('[aria-label="Display language"]'), "en");
@@ -332,7 +335,7 @@ test("item metadata from multiple tabs survives a failed save and retries as one
   await click(button("Save"));
   assert.match(container.querySelector('[role="alert"]').textContent, /Update failed/);
   assert.equal(container.querySelector('[aria-label="Display language"]').value, "en");
-  await click(tab("Catalog"));
+  await click(tab("Edition"));
   assert.equal(section("Barcodes").querySelector('[aria-label="Code"]').value, "0012345678905");
   await click(tab("General"));
   assert.equal(container.querySelector('[aria-label="Title"]').value, "Revised title");
@@ -663,7 +666,7 @@ test("explorer enables Edit for an item, loads the full form, and displays saved
   assert.equal(container.querySelector('[aria-label="Page count"]').value, "320");
   assert.equal(container.querySelector('[aria-label="Description"]').value, "Original description");
   assert.equal(section("Alternative titles").querySelector('[aria-label="Title"]').value, "Другой заголовок");
-  assert.equal(section("Languages").querySelector('[aria-label="Interface"]').checked, true);
+  assert.equal(section("Supported languages").querySelector('[aria-label="Interface"]').checked, true);
   assert.equal(section("Barcodes").querySelector('[aria-label="Code"]').value, "123456");
   assert.match(section("Authors").textContent, /Existing author/);
   assert.match(section("Companies").textContent, /Existing company/);
@@ -718,7 +721,7 @@ test("checkbox edits set explicit booleans while untouched unknown flags stay nu
   storedItem.languages = [{ ...storedItem.languages[0], ui: null, text: null, voice: null }];
   await render(routed("/page-editor?itemId=42"));
   const owned = container.querySelector('[aria-label="Owned"]');
-  const ui = section("Languages").querySelector('[aria-label="Interface"]');
+  const ui = section("Supported languages").querySelector('[aria-label="Interface"]');
   assert.equal(owned.checked, false);
   assert.equal(ui.checked, false);
   await click(owned);
@@ -1353,8 +1356,9 @@ test("platform advice follows the selected primary platform and clears when the 
   }));
   const platform = container.querySelector('[aria-label="Primary platform"]');
   const general = container.querySelector("#editor-panel-General");
+  const edition = container.querySelector("#editor-panel-Edition");
   const advice = /To record Game Boy Advance/;
-  assert.doesNotMatch(general.textContent, advice);
+  assert.doesNotMatch(edition.textContent, advice);
   await click(tab("Edition"));
   await click(button("Add part"));
   const picker = container.querySelector('[aria-label="Part type"]');
@@ -1366,11 +1370,11 @@ test("platform advice follows the selected primary platform and clears when the 
   await click(tab("General"));
   for (const value of ["1", "3"]) {
     await choose(platform, value);
-    assert.match(general.textContent, advice);
+    assert.match(edition.textContent, advice);
     assert.match(guide(), /case stamp, software revision and save memory type in Copy Editor/);
     assert.doesNotMatch(guide(), /Disc/);
     await choose(platform, value === "1" ? "2" : "");
-    assert.doesNotMatch(general.textContent, advice);
+    assert.doesNotMatch(edition.textContent, advice);
     assert.doesNotMatch(guide(), /case stamp/);
   }
   await choose(platform, "1");
@@ -1384,17 +1388,188 @@ test("platform advice follows the selected primary platform and clears when the 
   }
   await click(tab("General"));
   await choose(container.querySelector('[aria-label="Item type"]'), "hardware");
-  assert.doesNotMatch(general.textContent, advice);
+  assert.doesNotMatch(edition.textContent, advice);
   assert.match(general.textContent, /serial number and firmware/);
 });
 
-test("Catalog gives game format advice only for applicable choices", async () => {
-  for (const [name, expected] of [["Digital", /store and download/], ["Optical Disc", /region and intended build/],
-    ["Cartridge", null]]) {
-    const item = { ...storedItem, item_type: { name: "game" }, details: { type_name: "game" }, format: { id: 9, name } };
-    await render(createElement(PageEditorWorkspace, { key: name, existingItem: item, onClose() {} }));
-    const catalog = container.querySelector("#editor-panel-Catalog");
-    if (expected) assert.match(catalog.textContent, expected);
-    else assert.doesNotMatch(catalog.textContent, /store and download|region and intended build/);
+test("Edition prepares a required game part, drops untouched suggestions and retains edited mixed media", async () => {
+  await render(createElement(PageEditorWorkspace, {
+    initialData: { pageType: "item", itemType: "game", title: "Example" }, onClose() {},
+  }));
+  const field = (name) => container.querySelector(`[aria-label="${name}"]`);
+  await click(tab("Edition"));
+  const format = field("Format");
+  await choose(format, "5");
+  assert.match(container.textContent, /region and intended build/);
+  await choose(format, "4");
+  assert.match(container.textContent, /Cartridge details for the family/);
+  assert.doesNotMatch(container.textContent, /region and intended build/);
+  await click(tab("Edition"));
+  assert.equal(section("Expected contents").open, true);
+  const list = field("Expected parts");
+  assert.equal(list.options.length, 1);
+  const id = list.value;
+  assert.equal(field("Part type").value, "Cartridge");
+  assert.equal(field("Part type").disabled, true);
+  assert.equal(field("Optional part").disabled, true);
+  assert.equal(button("Remove part").disabled, true);
+  await type(field("Part name"), "Main card");
+  await click(tab("Edition"));
+  await choose(format, "6");
+  assert.equal(section("Digital release").open, true);
+  assert.equal(field("Part type").disabled, false);
+  await choose(format, "");
+  assert.equal(list.value, id);
+  await choose(format, "4");
+  assert.equal(list.options.length, 1);
+  await click(button("Create"));
+  assert.equal(savedPayload.format_id, 4);
+  assert.deepEqual(savedPayload.components, [{ id, kind: "Cartridge", label: "Main card", quantity: 1, optional: false }]);
+});
+
+test("a legacy game cartridge is reused and a failed format change retries with the same inventory link", async () => {
+  const item = { ...storedItem, item_type: { name: "game" }, details: { type_name: "game" }, format: null,
+    components: [{ id: "original", kind: "game", label: "Card", optional: true }],
+    owned_copies: [{ id: 7, inventory: [{ component_id: "original" }] }] };
+  await render(createElement(PageEditorWorkspace, { existingItem: item, onClose() {} }));
+  await click(tab("Edition"));
+  const format = container.querySelector('[aria-label="Format"]');
+  await choose(format, "4");
+  await choose(format, "");
+  assert.equal(container.querySelector('[aria-label="Optional part"]').checked, true);
+  await choose(format, "4");
+  failUpdate = true;
+  await click(button("Save"));
+  failUpdate = false;
+  await click(button("Save"));
+  const expected = { format_id: 4, components: [{ id: "original", kind: "game", label: "Card", optional: false }] };
+  assert.deepEqual(calls.filter((call) => call.method === "PATCH").map((call) => JSON.parse(call.body)),
+    [expected, expected]);
+});
+
+test("existing cartridge releases without parts are unchanged until setup is requested", async () => {
+  const item = { ...storedItem, item_type: { name: "game" }, details: { type_name: "game" },
+    format: { id: 4, name: "Cartridge" }, components: [] };
+  await render(createElement(PageEditorWorkspace, { existingItem: item, onClose() {} }));
+  await click(tab("Edition"));
+  assert.equal(container.querySelector('[aria-label="Part type"]'), null);
+  await click(button("Set up required Cartridge"));
+  await click(tab("Edition"));
+  assert.equal(container.querySelector('[aria-label="Part type"]').value, "Cartridge");
+  await click(button("Save"));
+  assert.equal(savedPayload.components.length, 1);
+  assert.equal(savedPayload.format_id, undefined);
+});
+
+test("game editions have independent drafts and one shared title, catalog and retry identity", async () => {
+  const item = { ...storedItem, item_type: { name: "game" }, details: { type_name: "game" },
+    format: null, components: [], edition: { edition_label: "Original" } };
+  await render(createElement(PageEditorWorkspace, { existingItem: item, onClose() {} }));
+  const field = (name) => container.querySelector(`[aria-label="${name}"]`);
+  await click(tab("Edition"));
+  const list = field("Item editions");
+  assert.equal(list.size, 3);
+  assert.equal(field("Format").closest('[role="tabpanel"]').id, "editor-panel-Edition");
+  assert.equal(field("Primary platform").closest('[role="tabpanel"]').id, "editor-panel-Edition");
+  assert.equal(field("Release date").closest('[role="tabpanel"]').id, "editor-panel-Edition");
+  await click(button("Add edition"));
+  await type(field("Edition name"), "Handheld");
+  await choose(field("Primary platform"), "2");
+  await choose(field("Format"), "4");
+  const partId = field("Expected parts").value;
+  await click(button("Add edition"));
+  await choose(field("Format"), "6");
+  await type(field("Storefront"), "Digital store");
+  await choose(list, "0");
+  assert.equal(field("Edition name").value, "Original");
+  assert.equal(field("Format").value, "");
+  await choose(list, "1");
+  assert.equal(field("Expected parts").value, partId);
+  assert.equal(field("Primary platform").value, "2");
+  await click(tab("General"));
+  await type(field("Title"), "Shared game");
+  failUpdate = true;
+  await click(button("Save"));
+  failUpdate = false;
+  await click(button("Save"));
+  const updates = calls.filter((call) => call.method === "PATCH").map((call) => JSON.parse(call.body));
+  assert.deepEqual(updates[0], updates[1]);
+  const [card, download] = savedPayload.additional_editions;
+  assert.notEqual(card.key, download.key);
+  assert.equal(savedPayload.titles[0].title_text, "Shared game");
+  assert.equal(savedPayload.components, undefined);
+  assert.equal(card.titles, undefined);
+  assert.equal(card.details.game_platform_id, 2);
+  assert.equal(card.components[0].id, partId);
+  assert.equal(download.components, undefined);
+  assert.equal(download.digital_release.provider, "Digital store");
+});
+
+test("an existing additional edition edits its own barcode and keeps undo across release switches", async () => {
+  const item = { ...storedItem, item_type: { name: "game" }, details: { type_name: "game" }, format: null,
+    components: [], additional_editions: [{
+      id: 75, key: "blue", edition: { edition_label: "Blue" }, details: { type_name: "game" },
+      components: [{ id: "booklet", kind: "Manual", label: "Blue manual" }],
+      format: { id: 6, name: "Digital" }, languages: [], barcodes: [{ code: "001" }], owned_copies: [],
+    }] };
+  await render(createElement(PageEditorWorkspace, { existingItem: item, onClose() {} }));
+  await click(tab("Edition"));
+  const list = container.querySelector('[aria-label="Item editions"]');
+  await choose(list, "1");
+  await click(button("Remove part"));
+  await choose(list, "0");
+  await choose(list, "1");
+  await click(button("Restore Blue manual"));
+  await type(section("Barcodes").querySelector('[aria-label="Code"]'), "002");
+  await choose(list, "0");
+  await click(button("Save"));
+  assert.deepEqual(savedPayload, { additional_editions: [{ key: "blue", barcodes: [{ code: "002" }] }] });
+});
+
+test("an empty edition draft blocks a save and can be discarded independently", async () => {
+  await render(createElement(PageEditorWorkspace, {
+    initialData: { pageType: "item", itemType: "game", title: "Example" }, onClose() {},
+  }));
+  await click(tab("Edition"));
+  await click(button("Add edition"));
+  await click(button("Create"));
+  assert.equal(savedPayload, null);
+  assert.match(container.textContent, /Edition 2 is empty/);
+  await click(button("Discard draft"));
+  await click(button("Create"));
+  assert.equal(savedPayload.additional_editions, undefined);
+});
+
+test("every item type keeps release fields and copy-specific controls on the correct edition", async () => {
+  const cases = [
+    ["book", "Page count", "page_count", 256],
+    ["film", "Length (minutes)", "length", 112],
+    ["journal_issue", "Issue", "issue", "13A"],
+    ["miniature", "Height", "height", 32],
+    ["lego_set", "Number of pieces", "number_of_pieces", 504],
+    ["hardware", "Device type", "kind", "handheld"],
+    ["board_game"], ["figurine"], ["game"],
+  ];
+  for (const [kind, label, key, value] of cases) {
+    savedPayload = null;
+    const item = { ...storedItem, item_type: { name: kind }, details: { type_name: kind,
+      ...(kind === "hardware" ? { kind: "console" } : {}) }, format: null, components: [] };
+    await render(createElement(PageEditorWorkspace, { key: kind, existingItem: item, onClose() {} }));
+    await click(tab("Edition"));
+    const panel = container.querySelector("#editor-panel-Edition");
+    const field = (name) => panel.querySelector(`[aria-label="${name}"]`);
+    assert.ok(field("Format") && field("Release date") && field("Item editions"), kind);
+    assert.equal(!!section("Platform compatibility"), ["hardware", "game"].includes(kind));
+    assert.equal(!!section("Digital release"), kind === "game");
+    assert.equal(!!field("Scale"), ["miniature", "figurine"].includes(kind));
+    await click(button("Add edition"));
+    await type(field("Edition name"), "Second");
+    if (label) await type(field(label), String(value));
+    await choose(field("Item editions"), "0");
+    await click(button("Save"));
+    const [release] = savedPayload.additional_editions;
+    assert.deepEqual(release.edition, { edition_label: "Second" });
+    assert.deepEqual(release.details, key ? { type_name: kind, [key]: value } : undefined);
+    assert.equal(savedPayload.details, undefined);
   }
 });

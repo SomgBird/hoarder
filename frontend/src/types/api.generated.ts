@@ -1792,6 +1792,11 @@ export interface components {
         /** ItemCreate */
         ItemCreate: {
             /**
+             * Additional Editions
+             * @default []
+             */
+            additional_editions?: components["schemas"]["ItemEditionWrite"][];
+            /**
              * Author Credits
              * @default []
              */
@@ -1858,6 +1863,69 @@ export interface components {
             tags?: string[];
             /** Titles */
             titles: components["schemas"]["TitleCreate"][];
+        };
+        /** ItemEditionRead */
+        ItemEditionRead: {
+            /** Barcodes */
+            barcodes: components["schemas"]["BarcodeRead"][];
+            /** Components */
+            components: components["schemas"]["ComponentRead"][];
+            /** Details */
+            details: components["schemas"]["BookDetailsRead"] | components["schemas"]["GameDetailsRead"] | components["schemas"]["FilmDetailsRead"] | components["schemas"]["BoardGameDetailsRead"] | components["schemas"]["JournalIssueDetailsRead"] | components["schemas"]["FigurineDetailsRead"] | components["schemas"]["MiniatureDetailsRead"] | components["schemas"]["LegoSetDetailsRead"] | components["schemas"]["HardwareDetailsRead"];
+            digital_release: components["schemas"]["DigitalRelease"] | null;
+            edition: components["schemas"]["EditionRead"] | null;
+            format: components["schemas"]["FormatRead"] | null;
+            /** Id */
+            id: number;
+            /**
+             * Key
+             * Format: uuid
+             */
+            key: string;
+            /** Languages */
+            languages: components["schemas"]["ItemLanguageRead"][];
+            /** Owned Copies */
+            owned_copies: components["schemas"]["OwnedCopyRead"][];
+            /** Platform Support */
+            platform_support: components["schemas"]["PlatformSupportRead"][];
+            /** Release Date */
+            release_date: string | null;
+        };
+        /** ItemEditionWrite */
+        ItemEditionWrite: {
+            /**
+             * Barcodes
+             * @default []
+             */
+            barcodes?: components["schemas"]["BarcodeCreate"][];
+            /**
+             * Components
+             * @default []
+             */
+            components?: components["schemas"]["ComponentWrite"][];
+            /** Details */
+            details?: components["schemas"]["BookDetailsCreate"] | components["schemas"]["GameDetailsCreate"] | components["schemas"]["FilmDetailsCreate"] | components["schemas"]["BoardGameDetailsCreate"] | components["schemas"]["JournalIssueDetailsCreate"] | components["schemas"]["FigurineDetailsCreate"] | components["schemas"]["MiniatureDetailsCreate"] | components["schemas"]["LegoSetDetailsCreate"] | components["schemas"]["HardwareDetailsUpdate"];
+            digital_release?: components["schemas"]["DigitalRelease"] | null;
+            edition?: components["schemas"]["EditionWrite"] | null;
+            /** Format Id */
+            format_id?: number | null;
+            /**
+             * Key
+             * Format: uuid
+             */
+            key: string;
+            /**
+             * Languages
+             * @default []
+             */
+            languages?: components["schemas"]["ItemLanguageCreate"][];
+            /**
+             * Platform Support
+             * @default []
+             */
+            platform_support?: components["schemas"]["PlatformSupportWrite"][];
+            /** Release Date */
+            release_date?: string | null;
         };
         /** ItemLanguageCreate */
         ItemLanguageCreate: {
@@ -1948,6 +2016,11 @@ export interface components {
         };
         /** ItemRead */
         ItemRead: {
+            /**
+             * Additional Editions
+             * @default []
+             */
+            additional_editions: components["schemas"]["ItemEditionRead"][];
             /** Author Credits */
             author_credits: components["schemas"]["AuthorCreditRead"][];
             /** Barcodes */
@@ -2030,6 +2103,11 @@ export interface components {
          *     `details` is partial too, and its type_name must match the item's current type.
          */
         ItemUpdate: {
+            /**
+             * Additional Editions
+             * @default []
+             */
+            additional_editions?: components["schemas"]["ItemEditionWrite"][];
             /** Author Credits */
             author_credits?: components["schemas"]["AuthorCreditCreate"][] | null;
             /** Barcodes */
@@ -2373,6 +2451,8 @@ export interface components {
             condition: components["schemas"]["ConditionRead"] | null;
             digital_entitlement: components["schemas"]["DigitalEntitlement"] | null;
             digital_evidence: components["schemas"]["DigitalCopyEvidence"] | null;
+            /** Edition Id */
+            edition_id: number | null;
             /** Firmware Conflicts */
             firmware_conflicts: components["schemas"]["FirmwareObservation"][];
             /** Firmware Evidence */

@@ -8,7 +8,7 @@ import { ImageUpload } from "./ImageUpload";
 import { ItemLayoutEditor } from "../ItemLayoutEditor";
 import { ReferenceContext } from "./referenceData";
 import { EditionEditor } from "./EditionEditor";
-import { ItemMetadataPanels } from "./ItemMetadataPanels";
+import { EditionLists, EditionPicker, ItemMetadataPanels } from "./ItemMetadataPanels";
 import { useItemEditor, type ItemEditorSource } from "./useItemEditor";
 import styles from "./PageEditorWorkspace.module.css";
 
@@ -19,20 +19,15 @@ type PageEditorWorkspaceProps = ItemEditorSource & {
 
 export function PageEditorWorkspace({ onClose, onSaved, ...source }: PageEditorWorkspaceProps) {
   const { existingItem } = source;
+  const editor = useItemEditor(source, onSaved);
   const {
-    active, setActive, references, edition, setEdition, gba, partIssue, metadata, layout, setLayout, setLayoutChanged, layoutPicking, setLayoutPicking,
+    active, setActive, format, references, edition, setEdition, gba, partIssue, metadata, layout, setLayout, setLayoutChanged, layoutPicking, setLayoutPicking,
     savedItem, imageItem, coverFile, coverError, setCoverFile, setCoverError,
     iconFile, iconError, setIconFile, setIconError, hasCover, generateIconFromCover, setAutoGenerateIcon,
     error, validationErrors, locked, busy, save, saveLabel, statusText,
-  } = useItemEditor(source, onSaved);
+  } = editor;
+  const release = editor.releases[editor.selected];
   const typeName = metadata.itemType ? ITEM_TYPE_LABELS[metadata.itemType] : "Item";
-
-  const formatId = metadata.item.format_id;
-  const formatName = existingItem?.format && String(existingItem.format.id) === formatId
-    ? existingItem.format.name
-    : references.options.formats.find((option) => option.value === formatId)?.label;
-
-  const format = formatName?.trim().toLowerCase();
 
   return <ReferenceContext.Provider value={references}>
     <PageEditorWindow className={styles.workspace} onClose={onClose} busy={busy} editing={!!existingItem}>
@@ -46,10 +41,13 @@ export function PageEditorWorkspace({ onClose, onSaved, ...source }: PageEditorW
       <Frame className={styles.sheet} bgColor="$material" boxShadow="$out">
         <fieldset disabled={locked || savedItem !== null} className={styles.field_group}>
           <EditorPanel title="Edition" active={active}>
-            <EditionEditor value={edition} onChange={setEdition} item={existingItem} gba={gba} issue={partIssue}
+            {metadata.itemType && <EditionPicker {...editor} />}
+            <EditionEditor key={release.key} value={edition} onChange={setEdition} item={release.saved} gba={gba} issue={partIssue}
+              medium={metadata.medium} requiredPart={metadata.requiredPart}
               itemType={metadata.itemType} digitalFormat={format === "digital"} />
+            {metadata.itemType && <EditionLists key={`lists-${release.key}`} metadata={metadata} />}
           </EditorPanel>
-          <ItemMetadataPanels metadata={metadata} gba={gba} format={format} active={active} editing={!!existingItem} />
+          <ItemMetadataPanels metadata={metadata} active={active} editing={!!existingItem} />
         </fieldset>
         <fieldset disabled={locked || savedItem !== null} className={styles.field_group}>
           <EditorPanel title="Layout" active={active}>

@@ -7,7 +7,7 @@ import type { ItemRead, ItemType } from "@types";
 import { EditionFields, EditionGroup } from "./EditionFields";
 import { ExpectedCartridgeEditor } from "./ExpectedCartridgeEditor";
 import {
-  expectedDiscFields, movePart, type EditionDraft, type PartDraft, type PartIssue,
+  expectedDiscFields, matchesMedium, movePart, type PhysicalGamePart, type EditionDraft, type PartDraft, type PartIssue,
 } from "./editionForm";
 import styles from "./PageEditorWorkspace.module.css";
 
@@ -36,18 +36,28 @@ interface Props {
   item?: ItemRead;
   itemType: ItemType | null;
   digitalFormat: boolean;
+  medium?: PhysicalGamePart;
+  requiredPart?: PartDraft;
   gba?: boolean;
   issue?: PartIssue;
 }
 
-export function EditionEditor({ value, onChange, item, itemType, digitalFormat, gba, issue }: Props) {
+export function EditionEditor({ value, onChange, item, itemType, digitalFormat, medium, requiredPart, gba, issue }: Props) {
   const isGame = itemType === "game";
   const prefix = useId();
   const { parts } = value;
-  const [selected, setSelected] = useState(parts[0]?.id);
+  const [selected, setSelected] = useState(requiredPart?.id ?? parts[0]?.id);
+  const preparedMedium = requiredPart && medium;
+  const [previousMedium, setPreviousMedium] = useState(preparedMedium);
+  if (preparedMedium !== previousMedium || (selected && !parts.some((entry) => entry.id === selected))) {
+    setPreviousMedium(preparedMedium);
+    setSelected(requiredPart?.id ?? parts[0]?.id);
+  }
   const list = useRef<HTMLSelectElement>(null);
   const index = parts.findIndex((part) => part.id === selected);
   const part = parts[index];
+  const lastRequired = medium && part && part === requiredPart && !parts.some((entry) =>
+    entry !== part && !entry.optional && matchesMedium(entry, medium));
   const customTypes = useRef(new Map<string, string>());
   const types = partTypes(itemType);
   const saved = item?.components?.find((entry) => entry.id === selected);
@@ -63,7 +73,7 @@ export function EditionEditor({ value, onChange, item, itemType, digitalFormat, 
   const download = part?.expected_disc?.extra_download;
   const copies = (item?.owned_copies ?? []).filter((copy) =>
     copy.inventory?.some((line) => line.component_id === selected));
-  const [removed, setRemoved] = useState<{ part: PartDraft; index: number }[]>([]);
+  const removed = value.removed ?? [];
 
   const [lastIssue, setLastIssue] = useState<PartIssue>();
   if (issue !== lastIssue) {
@@ -102,10 +112,9 @@ export function EditionEditor({ value, onChange, item, itemType, digitalFormat, 
   }
 
   function removePart() {
-    if (!part || copies.length) return;
-    setRemoved([...removed, { part, index }]);
+    if (!part || copies.length || lastRequired) return;
     const remaining = parts.filter((entry) => entry.id !== selected);
-    onChange({ ...value, parts: remaining });
+    onChange({ ...value, parts: remaining, removed: [...removed, { part, index }] });
     setSelected((remaining[index] ?? remaining[index - 1])?.id);
     list.current?.focus();
   }
@@ -113,15 +122,14 @@ export function EditionEditor({ value, onChange, item, itemType, digitalFormat, 
   function restorePart(entry: (typeof removed)[number]) {
     const next = [...parts];
     next.splice(entry.index, 0, entry.part);
-    onChange({ ...value, parts: next });
-    setRemoved(removed.filter((saved) => saved !== entry));
+    onChange({ ...value, parts: next, removed: removed.filter((saved) => saved !== entry) });
     setSelected(entry.part.id);
     list.current?.focus();
   }
 
   return <>
     <EditionFields value={value} onChange={onChange} itemType={itemType} digitalFormat={digitalFormat} />
-    <EditionGroup title="Expected contents" count={parts.length}>
+    <EditionGroup title="Expected contents" count={parts.length} expanded={!!requiredPart}>
       <p className={styles.partHint}>List what came with this edition. Leave quantity blank if unknown.</p>
       <div className={styles.partWorkspace}>
         <div className={styles.partPicker}>
@@ -141,8 +149,10 @@ export function EditionEditor({ value, onChange, item, itemType, digitalFormat, 
             <Button type="button" onClick={addPart}>Add part</Button>
             <Button type="button" disabled={index <= 0} onClick={() => move(-1)}>Move up</Button>
             <Button type="button" disabled={!part || index === parts.length - 1} onClick={() => move(1)}>Move down</Button>
-            <Button type="button" disabled={!part || copies.length > 0} onClick={removePart}>Remove part</Button>
+            <Button type="button" disabled={!part || copies.length > 0 || lastRequired} onClick={removePart}>Remove part</Button>
           </div>
+          {lastRequired && <p>This format requires this {medium} part. Change the format or add
+            another required {medium} before changing its type, making it optional or removing it.</p>}
           {copies.length > 0 && <p role="status">Used by {copies.map((copy) => `copy #${copy.id}`).join(", ")}.
             Review those inventories before removing this part.</p>}
           {removed.map((entry) => <Button className={styles.restorePart} type="button" key={entry.part.id}
@@ -155,7 +165,7 @@ export function EditionEditor({ value, onChange, item, itemType, digitalFormat, 
           {partFields.map(([key, label]) => key === "kind" ? (
             <div key={key} className={styles.partType}>
               <CatalogLabel label={label} htmlFor={prefix + key} required />
-              <SelectField id={prefix + key} aria-label={label} value={choice} aria-required="true"
+              <SelectField id={prefix + key} aria-label={label} disabled={lastRequired} value={choice} aria-required="true"
                 aria-describedby={guide ? prefix + "guide" : undefined}
                 onChange={(event) => chooseType(event.target.value)}>
                 <option value="" disabled>Choose a type…</option>
@@ -215,7 +225,7 @@ export function EditionEditor({ value, onChange, item, itemType, digitalFormat, 
           <ExpectedCartridgeEditor details={part.expected_cartridge} editable={cartridge} typePickerId={prefix + "kind"}
             onChange={(expected_cartridge) => changePart({ expected_cartridge })} />
           <div className={styles.optionalPart}>
-            <Checkbox id={prefix + "optional"} aria-label="Optional part" checked={!!part.optional}
+            <Checkbox id={prefix + "optional"} aria-label="Optional part" disabled={lastRequired} checked={!!part.optional}
               onChange={(event) => changePart({ optional: event.target.checked })} />
             <CatalogLabel label="Optional part" htmlFor={prefix + "optional"} />
           </div>

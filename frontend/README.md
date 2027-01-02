@@ -2,6 +2,10 @@
 
 React, TypeScript and Vite with React95 components. Read the root [agent instructions](../AGENTS.md) and [active plan](../PLAN.md) before changing the UI.
 
+## Item editions
+
+[Page Editor](src/pages/PageEditor/PageEditorWorkspace) keeps a three-row edition list and independent drafts. Edit the title and classification once. Choose a release on Edition for dates, platforms, formats, supported languages, barcodes and contents. Copy Editor, Explorer, Layout preview and barcode printing share the [edition selector](src/components/EditionSelect.tsx). Keep the collection URL on the item and use the release ID for copy requests. See the [data contract](../docs/specs/CATALOG_DATABASE.md#multiple-item-editions).
+
 ## Run locally
 
 From this directory:

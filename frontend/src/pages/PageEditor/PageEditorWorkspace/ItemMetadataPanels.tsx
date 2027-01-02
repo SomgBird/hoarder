@@ -2,10 +2,11 @@ import { CatalogLabel } from "@components/CatalogLabel/CatalogLabel";
 import { Button } from "@react95/core";
 import { ITEM_TYPE_OPTIONS, SUPPORT_LABELS } from "@types";
 import { SelectField } from "@components/SelectField/SelectField";
+import { EditionGroup } from "./EditionFields";
 import { EditorPanel, type EditorSection } from "./EditorTabs";
 import { Box, FieldInput, InfoTable, RowsEditor } from "./FormControls";
 import { CreditsEditor } from "./CreditsEditor";
-import { BARCODE_FIELDS, DESCRIPTION_FIELD, DETAILS_FIELDS, GENERAL_FIELDS, CATALOG_FIELDS,
+import { BARCODE_FIELDS, DESCRIPTION_FIELD, DETAILS_FIELDS, GENERAL_FIELDS, CATALOG_FIELDS, RELEASE_FIELDS,
   DISPLAY_LANGUAGE_FIELD, LANGUAGE_FIELDS, TITLE_FIELDS } from "./pageEditorFields";
 import type { Values } from "./itemForm";
 import type { ItemEditor } from "./useItemEditor";
@@ -13,14 +14,13 @@ import styles from "./PageEditorWorkspace.module.css";
 
 const str = (value: Values[string] | undefined) => typeof value === "string" ? value : "";
 
-export function ItemMetadataPanels({ metadata, active, editing, gba, format }: {
-  metadata: ItemEditor["metadata"]; active: EditorSection; editing: boolean; gba: boolean; format?: string;
+export function ItemMetadataPanels({ metadata, active, editing }: {
+  metadata: ItemEditor["metadata"]; active: EditorSection; editing: boolean;
 }) {
-  const { itemType, item, details, titles, languages, barcodes, authorCredits, companyCredits,
-    changeItemType, setItem, setDetails, setTitles, setLanguages, setBarcodes, setAuthorCredits, setCompanyCredits } = metadata;
+  const { itemType, item, titles, authorCredits, companyCredits,
+    changeItemType, setItem, setTitles, setAuthorCredits, setCompanyCredits } = metadata;
   const [mainTitle = {}, ...otherTitles] = titles;
   const setMainTitle = (key: string, value: string) => setTitles([{ ...mainTitle, [key]: value }, ...otherTitles]);
-  const detailSpecs = itemType ? DETAILS_FIELDS[itemType] : [];
   return <>
     <EditorPanel title="General" active={active}>
       <div className={styles.columns}>
@@ -42,17 +42,16 @@ export function ItemMetadataPanels({ metadata, active, editing, gba, format }: {
           <InfoTable specs={GENERAL_FIELDS}
             values={item} onChange={setItem}>
             <tr><th scope="row">Item type</th><td>
-              <SelectField aria-label="Item type" disabled={editing}
+              <SelectField aria-label="Item type" disabled={editing || metadata.multipleEditions}
                 value={itemType ?? ""} onChange={(e) => changeItemType(ITEM_TYPE_OPTIONS.find((o) => o.value === e.target.value)?.value ?? null)}>
                 {!itemType && <option value="">—</option>}
                 {ITEM_TYPE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
               </SelectField>
             </td></tr>
           </InfoTable>
-          {itemType === "hardware" && <p>Set model details here. Enter each unit’s serial number and firmware in Copy Editor.</p>}
-          {detailSpecs.length > 0 && <InfoTable specs={detailSpecs} values={details} onChange={setDetails} />}
-          {gba && <p>To record Game Boy Advance cartridge markings and save memory in Copy Editor,
-            choose Cartridge in Edition → Expected contents.</p>}
+          {itemType === "hardware" && <p>Set model details on Edition. Enter each unit’s serial number and firmware in Copy Editor.</p>}
+          {itemType !== "hardware" && <p>Open Edition for formats, dates, barcodes and release details.</p>}
+          {metadata.multipleEditions && !editing && <p>Discard extra edition drafts to change the item type.</p>}
         </Box>
       </div>
       <Box title="Description">
@@ -62,14 +61,9 @@ export function ItemMetadataPanels({ metadata, active, editing, gba, format }: {
 
     <EditorPanel title="Catalog" active={active}>
       <Box title="Classification">
-        <InfoTable specs={CATALOG_FIELDS} values={item} onChange={setItem} />
-        {itemType === "game" && format === "digital" && <p>Use Edition → Digital release for store and download
-          details. Record your license in Copy Editor → Digital access.</p>}
-        {itemType === "game" && format === "optical disc" && <p>In Edition → Expected contents, choose Disc
-          for each disc to record its region and intended build.</p>}
+        <InfoTable specs={CATALOG_FIELDS}
+          values={item} onChange={metadata.changeCatalog} />
       </Box>
-      {(itemType === "hardware" || itemType === "game") && <PlatformEditor metadata={metadata} />}
-      <Box title="Barcodes"><RowsEditor specs={BARCODE_FIELDS} rows={barcodes} onChange={setBarcodes} /></Box>
     </EditorPanel>
 
     <EditorPanel title="Languages" active={active}>
@@ -81,7 +75,6 @@ export function ItemMetadataPanels({ metadata, active, editing, gba, format }: {
         <Box title="Alternative titles">
           <RowsEditor specs={TITLE_FIELDS} rows={otherTitles} onChange={(rows) => setTitles([mainTitle, ...rows])} />
         </Box>
-        <Box title="Languages"><RowsEditor specs={LANGUAGE_FIELDS} rows={languages} onChange={setLanguages} /></Box>
       </div>
     </EditorPanel>
 
@@ -105,7 +98,7 @@ function PlatformEditor({ metadata }: { metadata: ItemEditor["metadata"] }) {
     }]);
   }
   return <Box title="Platform compatibility">
-    {itemType === "game" && <p>Set the primary platform on General. Use this list for other systems and compatibility limits.</p>}
+    {itemType === "game" && <p>List other systems that run this release and any compatibility limits.</p>}
     {platforms.map((row, index) => <div className={styles.row} key={str(row.id)}>
       <InfoTable specs={[
         { key: "platform_id", label: itemType === "game" ? "Additional platform" : "Related platform",
@@ -129,4 +122,71 @@ function PlatformEditor({ metadata }: { metadata: ItemEditor["metadata"] }) {
     </div>)}
     <Button type="button" className={styles.button} onClick={addPlatform}>Add platform</Button>
   </Box>;
+}
+
+
+type EditionPickerProps = Pick<ItemEditor, "metadata" | "releases" | "selected" | "chooseRelease" | "addRelease"
+  | "discardRelease" | "gba" | "format" | "references">;
+
+export function EditionPicker({ metadata, releases, selected, chooseRelease, addRelease, discardRelease,
+  references, format, gba }: EditionPickerProps) {
+  const { item, details, setDetails, changeCatalog } = metadata;
+  const current = releases[selected];
+  const detailSpecs = metadata.itemType ? DETAILS_FIELDS[metadata.itemType] : [];
+  return <>
+    <div className={styles.releasePicker}>
+      <select className={styles.partsList} size={3} aria-label="Item editions" value={selected}
+        onChange={(event) => chooseRelease(Number(event.target.value))}>
+        {releases.map((row, index) => {
+          const platform = references.options["game-platforms"].find((option) =>
+            option.value === row.details.game_platform_id)?.label;
+          const medium = references.options.formats.find((option) => option.value === row.fields.format_id)?.label;
+          const name = [row.edition.fields.edition_label, platform, medium, row.fields.release_date]
+            .filter(Boolean).join(" · ");
+          return <option key={row.key} value={index}>{index + 1}. {name || "Unnamed edition"}</option>;
+        })}
+      </select>
+      <div className={styles.releaseCommands}>
+        <Button type="button" onClick={addRelease}>Add edition</Button>
+        {selected > 0 && !current.saved && <Button type="button" onClick={discardRelease}>Discard draft</Button>}
+      </div>
+    </div>
+    <Box title={`Release ${selected + 1} of ${releases.length}`}>
+      <div className={styles.columns} key={current.key}>
+        {detailSpecs.length > 0 && <InfoTable specs={detailSpecs} values={details} onChange={setDetails} />}
+        <InfoTable specs={RELEASE_FIELDS} values={item} onChange={changeCatalog} />
+      </div>
+      {gba && <p>To record Game Boy Advance cartridge markings and save memory, use Copy Editor → Inventory.
+        {!metadata.requiredPart && " Choose Cartridge under Expected contents first."}</p>}
+      {metadata.itemType === "game" && !item.format_id && <p>Cartridge and Optical Disc set up a required part in
+        Edition. Digital opens the release fields. Choose Add edition for a different release.</p>}
+      {metadata.medium && <p role="status">
+        {metadata.requiredPart
+          ? <>Expected contents includes a required {metadata.medium} part.
+            {metadata.medium === "Cartridge" ? " Open Cartridge details for the family and territory code."
+              : " Open Disc details for the region and intended build."}</>
+          : <>This edition has no required {metadata.medium} part.{" "}
+            <Button type="button" onClick={() => metadata.prepareMedium(metadata.medium)}>
+              Set up required {metadata.medium}
+            </Button></>}
+      </p>}
+      {metadata.itemType === "game" && format === "digital" && <p>Use Digital release for store and download
+        details. Record your license in Copy Editor → Digital access.</p>}
+    </Box>
+  </>;
+}
+
+export function EditionLists({ metadata }: { metadata: ItemEditor["metadata"] }) {
+  return <>
+    <EditionGroup title="Barcodes" count={metadata.barcodes.length}>
+      <RowsEditor specs={BARCODE_FIELDS} rows={metadata.barcodes} onChange={metadata.setBarcodes} />
+    </EditionGroup>
+    <EditionGroup title="Supported languages" count={metadata.languages.length}>
+      <RowsEditor specs={LANGUAGE_FIELDS} rows={metadata.languages} onChange={metadata.setLanguages} />
+    </EditionGroup>
+    {(metadata.itemType === "game" || metadata.itemType === "hardware") &&
+      <EditionGroup title="Platform compatibility" count={metadata.platforms.length}>
+        <PlatformEditor metadata={metadata} />
+      </EditionGroup>}
+  </>;
 }

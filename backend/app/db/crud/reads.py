@@ -16,7 +16,8 @@ from app.db.models import (
     OwnedCopy,
     Title,
 )
-from app.db.models.catalog import CatalogIdentifier, CopyComponent, Edition, InventoryPhoto
+from app.db.models.catalog import CatalogIdentifier, CopyComponent, Edition, ItemEdition, InventoryPhoto
+from app.db.schemas.items import ItemEditionRead
 from app.db.schemas.inventory import InventoryRead
 from app.db.schemas.editions import EditionRead
 from app.db.schemas import ItemListEntryRead, ItemRead, ItemSortDirection, ItemSortField, Page
@@ -86,6 +87,8 @@ def _to_read(session: Session, item: Item) -> ItemRead:
         read.digital_release = read_digital_release(session, item.id)
     copies = {copy.id: copy for copy in read.owned_copies}
     if copies:
+        for copy in copies.values():
+            copy.edition_id = item.id
         if read.item_type.name == "game":
             read_digital_copies(session, item.id, copies)
         read_firmware(session, item.id, copies)
@@ -125,7 +128,21 @@ def _to_read(session: Session, item: Item) -> ItemRead:
 
 def get_item(session: Session, item_id: int) -> ItemRead:
     """Raises NotFoundError (-> 404) if the item doesn't exist."""
-    return _to_read(session, _load_item(session, item_id))
+    read = _to_read(session, _load_item(session, item_id))
+    parent = session.exec(select(ItemEdition.parent_id).where(ItemEdition.item_id == item_id)).first()
+    if parent is not None:
+        shared = _to_read(session, _load_item(session, parent))
+        for field in ("titles", "selected_language", "description", "genres", "tags", "franchises",
+                      "author_credits", "company_credits", "cover_image_path", "icon_image_path", "page_layout"):
+            setattr(read, field, getattr(shared, field))
+        return read
+    links = select(ItemEdition).where(ItemEdition.parent_id == item_id).order_by(ItemEdition.item_id)
+    for link in session.exec(links):
+        record = _to_read(session, _load_item(session, link.item_id))
+        read.additional_editions.append(ItemEditionRead(
+            key=link.id, **{name: getattr(record, name) for name in ItemEditionRead.model_fields if name != "key"}
+        ))
+    return read
 
 
 def display_title_column():
@@ -151,16 +168,17 @@ def item_list_query():
     type_name = (
         select(ItemType.name).where(ItemType.id == Item.item_type_id).scalar_subquery()
     )
-    owned_copy_count = (
-        select(func.count()).select_from(OwnedCopy).where(OwnedCopy.item_id == Item.id).scalar_subquery()
-    )
+    releases = select(ItemEdition.item_id).where(ItemEdition.parent_id == Item.id).correlate(Item)
+    owned_copy_count = select(func.count()).select_from(OwnedCopy).where(
+        or_(OwnedCopy.item_id == Item.id, OwnedCopy.item_id.in_(releases))
+    ).correlate(Item).scalar_subquery()
     return select(
         Item.id,
         display_title_column(),
         type_name.label("item_type"),
         Item.release_date,
         Item.date_added,
-        or_(Item.is_owned.is_(True), Item.owned_copies.any()).label("is_owned"),
+        or_(Item.is_owned.is_(True), owned_copy_count > 0).label("is_owned"),
         owned_copy_count.label("owned_copy_count"),
         Item.icon_image_path,
         Item.description,
@@ -188,7 +206,7 @@ def get_item_list(
 ) -> Page[ItemListEntryRead]:
     query = item_list_query()
     count_query = select(func.count()).select_from(Item)
-    filters = []
+    filters = [Item.id.not_in(select(ItemEdition.item_id))]
     if item_type is not None:
         type_id = select(ItemType.id).where(ItemType.name == item_type).scalar_subquery()
         filters.append(Item.item_type_id == type_id)

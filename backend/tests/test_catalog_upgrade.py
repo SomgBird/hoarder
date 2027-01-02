@@ -209,6 +209,8 @@ class CatalogUpgradeTests(unittest.TestCase):
         media = {photo["file_path"]: (self.root / photo["file_path"].lstrip("/")).read_bytes()
                  for photo in saved["owned_copies"][0]["photos"]}
         with closing(sqlite3.connect(self.db)) as connection, connection:
+            connection.execute("DROP TABLE item_edition")
+            connection.execute("PRAGMA user_version=5")
             connection.execute("ALTER TABLE inventory_photo RENAME TO row_links")
             historical = [row for row in database.field_photo_schema() if row[2] == "inventory_photo"]
             connection.execute(next(row[3] for row in historical if row[0] == "table"))

@@ -6,14 +6,14 @@
 
 **Collector outcome** — Save a search for a particular edition before owning it. Later add a loose cartridge and a boxed copy to that item. See the same edition code on both, which manual is missing, which cartridge was tested and which console can run it. Restart or restore and follow the original item link. The notes, photos, tests and serials still belong to the right copy.
 
-**Current implementation** — [SQLite schema 5](CATALOG_DATABASE.md#version-policy) is current. Schema 2 introduced Tracker, 3 added the catalog and hardware, 4 separated completeness from condition and 5 linked photos to inventory rows. The ZIP format remains version 1.
+**Current implementation** — [SQLite schema 7](CATALOG_DATABASE.md#version-policy) is current. Schema 2 introduced Tracker, 3 added the catalog and hardware, 4 separated completeness from condition, 5 linked photos to inventory rows, 6 added game editions and 7 made [multiple editions available to every type](CATALOG_DATABASE.md#multiple-item-editions). The ZIP format remains version 1.
 
 | Area | Implemented | Remaining |
 | --- | --- | --- |
 | [Tracker and Shopping List](../releases/alpha-0.2/TRACKER.md#shopping-list) | Wanted items, named searches, check times, inline edition summaries, unchecked filter and group opening with fallback | Compare similarly titled items during release acceptance. |
-| [Catalog](#format-implementation-checklist) | Shared edition, ordered parts, copy inventory, service, tests, hardware basics and detailed game fields | Specialist fields for other formats, broader hardware and game coverage, acquisition and source review |
+| [Catalog](#format-implementation-checklist) | Multiple editions on all nine item types, ordered parts, copy inventory, service, tests, hardware basics and detailed game fields | Specialist fields for other formats, broader hardware and game coverage, acquisition and source review |
 | [Barcodes](../releases/alpha-0.2/BARCODES.md) | Display, selection and printing through the browser, including decoded PDF samples | Physical printer and scanner checks |
-| [Release checks](#database-upgrade-and-release-checks) | [Storage checks](../releases/alpha-0.2/INVENTORY.md#catalog-upgrade-and-backup-verification) and individual workflows | Full format and platform matrix and release-wide theme review |
+| [Release checks](#database-upgrade-and-release-checks) | [Storage checks](../releases/alpha-0.2/INVENTORY.md#catalog-upgrade-and-backup-verification), [game platform and format choices](../releases/alpha-0.2/INVENTORY.md#game-platform-and-format-choices) and individual workflows | Other format checks and release-wide theme review |
 
 **Window redesign** — [Before and after screenshots](../development/windows/index.html) · [Browser and restart checks](../releases/alpha-0.2/INVENTORY.md#window-redesign). Keep the main menu and Collection Manager expanded. In Copy Editor, expand a row for notes, photos and clearing actions. Use **Service & tests** for dated work and checks.
 
@@ -75,7 +75,7 @@ For each format, check the edition line once the collector can save the details 
 
 #### Shared fields and copy inventory
 
-- [x] Edit [edition name, series, volume, printing, variant, packaging, printed release and date precision](CATALOG_DATABASE.md#edition-and-component-api). Keep the exact release date on General.
+- [x] Edit [edition name, series, volume, printing, variant, packaging, printed release and date precision](CATALOG_DATABASE.md#edition-and-component-api). Set the exact release date on Edition for every item type.
 - [x] Add and reorder expected parts with a name, type, material or format, purpose, expected quantity and optional status. Preserve unknown quantities and protect parts referenced by copies.
 - [x] Show the saved edition and expected contents in Explorer Info and Layout preview.
 - [x] Save [per-copy counts, notes and inventory states](CATALOG_DATABASE.md#copy-inventory-api) with photos. Distinguish unchecked, present, missing, partial, substituted and extra parts.
@@ -134,7 +134,7 @@ For each format, check the edition line once the collector can save the details 
 
 [Video game field guide](#video-game-formats) · [Platform and format matrix](#game-platform-and-format-matrix)
 
-- [x] Choose a primary platform and format independently. Record [platform roles, support levels and restrictions](CATALOG_DATABASE.md#hardware-and-platform-support-api).
+- [x] Choose a primary platform and format independently for each edition. Use the compact list above the form on Edition. Select the edition before adding a copy. Record [platform roles, support levels and restrictions](CATALOG_DATABASE.md#hardware-and-platform-support-api).
 - [ ] **All games** — Player counts, controls, peripherals, save method, install and network requirements, bundled titles and updates.
 - [x] **Cartridge** — Record the [expected cartridge or game card family](CATALOG_DATABASE.md#expected-cartridge-family) on each part and reopen it in Info.
 - [x] **Cartridge** — Record the [advertised territory code](CATALOG_DATABASE.md#expected-cartridge-territory-code) on each expected part.
@@ -179,7 +179,8 @@ Apply the [field ownership rules](CATALOG_DATABASE.md#field-ownership) to every 
 | Collector finds | Suggested action |
 | --- | --- |
 | Same product, different serial, wear, battery, handwritten inscription or missing part | Add a copy and record the difference there. |
-| Different publisher-issued format, territory, language edition, cut, separately sold bundle or hardware model | Offer a distinct item with a link to the related release. Keep each item’s own wanted searches. |
+| A separately sold game release on another platform, format or market | Choose [Add edition](CATALOG_DATABASE.md#multiple-item-editions) on the same game. Compatibility alone belongs under Platform compatibility. |
+| Another format, territory, language edition, cut, separately sold bundle or model variant of the same item | Choose Add edition. Use a separate item when the title or product itself differs. |
 | Different disc matrix, software revision, chip vendor or printing key under the same retail code | Start with the observation on that copy. Let the collector choose whether the difference warrants a separately cataloged variant. |
 | A box, cartridge and manual with conflicting codes | Preserve all three transcriptions and locations. Flag the mismatch for review without relabeling the edition or declaring a counterfeit. |
 | Only a title or a storefront listing | Allow a wanted item without a copy, format or platform. Filling in identifiers later keeps the same address and searches. |
@@ -242,6 +243,8 @@ Record release, publisher, developer, localizer, original and target platforms, 
 | game | Digital | Store/service, public product and package IDs, base/DLC/bundle, version, build, OS and architecture, distribution and access model, size, network and offline requirements | Obtained date, entitlement/expiry, installed build, updates, verified offline behavior, local report or file digest. Omit passwords and redeemable keys. |
 
 ## Game platform and format matrix
+
+[Verified selection and restart](../releases/alpha-0.2/INVENTORY.md#game-platform-and-format-choices) for all 90 named pairs plus custom and unset choices.
 
 Read each cell **in addition to** the [three format rows](#video-game-formats). These are prompts to investigate for a particular release. They do not certify that every combination shipped, that a store still works or that every model plays a given release.
 

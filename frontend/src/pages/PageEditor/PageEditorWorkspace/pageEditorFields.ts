@@ -14,13 +14,15 @@ export interface FieldSpec {
 }
 
 // Item properties grouped by editor tab.
+const RELEASE_DATE: FieldSpec = { key: "release_date", label: "Release date", kind: "date" };
+const FORMAT: FieldSpec = { key: "format_id", label: "Format", kind: "reference", reference: "formats" };
+export const RELEASE_FIELDS = [FORMAT, RELEASE_DATE];
+
 export const GENERAL_FIELDS: FieldSpec[] = [
-  { key: "release_date", label: "Release date", kind: "date" },
   { key: "is_owned", label: "Owned", kind: "bool" },
 ];
 
 export const CATALOG_FIELDS: FieldSpec[] = [
-  { key: "format_id", label: "Format", kind: "reference", reference: "formats" },
   { key: "genre_ids", label: "Genres", kind: "reference", reference: "genres", multiple: true },
   { key: "franchise_ids", label: "Franchises", kind: "reference", reference: "franchises", multiple: true },
   { key: "tags", label: "Tags", kind: "reference", reference: "tags", multiple: true },

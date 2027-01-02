@@ -263,7 +263,7 @@ class ArticleTests(unittest.TestCase):
         # Reproduce the older article schema and preserve the original copy addresses.
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("PRAGMA user_version=0")
-            for table in ("inventory_photo", "catalog_identifier", "detail_record", "item_relation", "platform_support", "hardware",
+            for table in ("item_edition", "inventory_photo", "catalog_identifier", "detail_record", "item_relation", "platform_support", "hardware",
                           "copy_component", "component", "edition", "catalog_source"):
                 db.execute(f'DROP TABLE "{table}"')
             db.execute("CREATE TEMP TABLE original_copies AS SELECT id,item_id,notes FROM owned_copy")

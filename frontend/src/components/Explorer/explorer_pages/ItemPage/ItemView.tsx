@@ -6,7 +6,9 @@ import { ItemBarcodes } from "./ItemBarcodes";
 import { editionRows } from "./editionRows";
 import { detailRows } from "./details";
 import { OwnedCopies } from "@components/OwnedCopies/OwnedCopies";
-import { Fragment, type ReactNode } from "react";
+import { editionItem } from "@components/editionItem";
+import { EditionSelect } from "@components/EditionSelect";
+import { Fragment, useState, type ReactNode } from "react";
 import { AuthoredBlock } from "../AuthoredBlock";
 import { DEFAULT_SECTIONS, type ItemLayoutRead, type SectionName } from "@config/pageLayouts";
 import { ExplorerLink } from "../../ExplorerLink";
@@ -15,10 +17,12 @@ import { groupByRole, isEmpty, type Row } from "./rows";
 interface Props {
   item: ItemRead;
   layout?: ItemLayoutRead | null;
-  barcodeActions?: ReactNode;
+  barcodeActions?: ReactNode | ((id: number) => ReactNode);
 }
 
-function ItemView({ item, layout = item.page_layout, barcodeActions }: Props) {
+function ItemView({ item: parentItem, layout = parentItem.page_layout, barcodeActions }: Props) {
+  const [editionId, setEditionId] = useState<number>();
+  const item = editionItem(parentItem, editionId);
   const cover = coverUrl(item.cover_image_path);
   const title = item.display_title;
 
@@ -70,7 +74,7 @@ function ItemView({ item, layout = item.page_layout, barcodeActions }: Props) {
           <td>{language.name}</td><td>{ui ? "✓" : ""}</td><td>{text ? "✓" : ""}</td><td>{voice ? "✓" : ""}</td>
         </tr>)}
       </tbody></table> : <ul>{item.languages.map(({ language }) => <li key={language.id}>{language.name}</li>)}</ul>}</> : null,
-    barcodes: item.barcodes.length > 0 ? <ItemBarcodes barcodes={item.barcodes} actions={barcodeActions} /> : null,
+    barcodes: item.barcodes.length > 0 ? <ItemBarcodes barcodes={item.barcodes} actions={typeof barcodeActions === "function" ? barcodeActions(item.id) : barcodeActions} /> : null,
   };
   const blocks: ItemLayoutRead["blocks"] = layout?.blocks ?? DEFAULT_SECTIONS.map((section, index) => ({
     id: section, kind: "section", section, column: index < 3 ? "main" : "sidebar",
@@ -85,6 +89,7 @@ function ItemView({ item, layout = item.page_layout, barcodeActions }: Props) {
   }
   return <div className={styles.view} data-page-theme={layout?.theme ?? "classic"}>
     <h1>{title}</h1>
+    <EditionSelect parentItem={parentItem} selected={item.id} onSelect={setEditionId} />
     {item.tags.length > 0 && <ul className={styles.tags}>{item.tags.map((tag) =>
       <li key={tag.id} className={styles.tag} title={tag.description ?? undefined}>{tag.name}</li>)}</ul>}
     <hr />
